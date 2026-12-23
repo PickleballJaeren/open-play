@@ -24,6 +24,8 @@ const tjenester = getFunctions(app, REGION);
 
 const spillerne = collection(db, 'klubber', KLUBB.id, 'spillere');
 const resultatene = collection(db, 'klubber', KLUBB.id, 'resultater');
+const testene = collection(db, 'klubber', KLUBB.id, 'tester');
+const innstillinger = collection(db, 'klubber', KLUBB.id, 'innstillinger');
 const spillerRef = id => doc(db, 'klubber', KLUBB.id, 'spillere', id);
 const okter = collection(db, 'klubber', KLUBB.id, 'okter');
 const pameldteTil = oktId => collection(okter, oktId, 'pameldinger');
@@ -103,6 +105,7 @@ export async function slettSpiller(id) {
     if (!o.data().aktiv) pameldte.docs.filter(p => p.id === id || p.data().med?.includes(id)).forEach(p => jobber.push(slett(p)));
     bytt(o);
   }));
+  (await getDocsFromServer(query(testene, where('spiller', '==', id)))).docs.forEach(d => jobber.push(slett(d)));
   await skrivAlle([...jobber, b => b.delete(spillerRef(id))]);
 }
 
@@ -353,6 +356,25 @@ export async function meldPaFlere(oktId, ider, { sone, maate, ovelse }) {
   }
   return antall;
 }
+
+// ---------- Ferdighetstester. Se tester.js ----------
+
+export async function hentTester(spillerId) {
+  const snap = await getDocs(query(testene, where('spiller', '==', spillerId)));
+  if (snap.empty && snap.metadata.fromCache) throw Object.assign(new Error('uten nett'), { code: 'unavailable' });
+  return snap.docs.map(d => { const { uid, tid, ...r } = d.data(); return { ...r, id: d.id, tid: tid?.toMillis() ?? Date.now(), min: uid === auth.currentUser.uid }; });
+}
+/** Databasereglene slår opp hver spiller, og har et tak på 20 oppslag per gang. */
+export async function lagreTester(liste) {
+  for (let i = 0; i < liste.length; i += 10) {
+    await runTransaction(db, async tx => {
+      liste.slice(i, i + 10).forEach(r => tx.set(doc(testene), { ...r, tid: serverTimestamp(), uid: auth.currentUser.uid }));
+    });
+  }
+}
+export async function slettTest(id) { await runTransaction(db, async tx => { tx.delete(doc(testene, id)); }); }
+export async function hentTestgrenser() { return (await getDocs(innstillinger)).docs.find(d => d.id === 'testgrenser')?.data() ?? {}; }
+export async function lagreTestgrenser(g) { await runTransaction(db, async tx => { tx.set(doc(innstillinger, 'testgrenser'), g); }); }
 
 export async function laasOpp(pin) {
   try {

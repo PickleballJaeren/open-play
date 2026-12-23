@@ -1,6 +1,6 @@
 # Open Play
 
-App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano), **trinn 4** (Nivåspill med rating), **trinn 5** (Teknikk med rating), **trinn 6** (spillerprofil), **trinn 7** (storskjerm), todelte treninger og arkiv for alle, og sletting og nullstilling for admin.
+App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano), **trinn 4** (Nivåspill med rating), **trinn 5** (Teknikk med rating), **trinn 6** (spillerprofil), **trinn 7** (storskjerm), todelte treninger, ferdighetstester og arkiv for alle, og sletting og nullstilling for admin.
 
 **Storskjerm i hallen:** åpne `https://open-play-jaeren.web.app/#storskjerm` på TV-en og trykk Fullskjerm. Den trenger ingen innlogging. QR-koden i `qr.svg` peker på `https://open-play-jaeren.web.app`, og må lages på nytt hvis adressen endres.
 
@@ -84,6 +84,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Endre banene: bytte ut, bytte plass, flytte, og justere runde 1 før start | `skjerm-endre.js` |
 | Regler for todelte treninger (testet) | `deler.js` |
 | Todelt trening: påmelding, pausen, fordeling og start av del 2 | `skjerm-deler.js` |
+| Ferdighetstester: regler, nivåer og grenser (testet) | `tester.js` |
+| Ferdighetstester: ta test, utvikling og admins registrering | `skjerm-tester.js` |
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
 | Baner, opprykk og rating i Nivåspill (testet) | `nivaspill.js` |
 | Baner, sluttrekkefølge og rating i Teknikk (testet) | `teknikk.js` |
@@ -104,6 +106,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Mens påmeldingen er åpen, kan alle også melde på og av andre. Det trengs for at en venn eller gruppe skal bli med samtidig. Når den er stengt, kan bare admin.
 - Den som velger en venn eller en fast gruppe, melder på alle samtidig. Alle i paret kan gå over til Miks meg med én knapp, og da gjør de andre det også. Har noen alt valgt Miks meg, kan bare admin sette dem i et par.
 - I en todelt trening er hver del en egen trening i databasen, koblet med feltet `kveld`. For del 2 lagres bare det spillerne velger selv. Resten regnes ut fra del 1, og skrives når admin starter del 2.
+- Ferdighetstestene påvirker ikke ratingen. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.
 - Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, eller nullstiller den. Åpnes det igjen, settes ratingen tilbake først.

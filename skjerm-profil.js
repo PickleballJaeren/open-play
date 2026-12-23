@@ -1,4 +1,4 @@
-// Min utvikling: profilen til en spiller, med en fane for Nivåspill og en for Teknikk.
+// Min utvikling: profilen til en spiller, med faner for Nivåspill, Teknikk og tester (skjerm-tester.js).
 import { esc, topp, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
@@ -19,15 +19,16 @@ async function hent(id) {
   if (hentet === denne) tilstand.tegn();
 }
 
+export const faner = (id, naa) => `<nav class="faner to" aria-label="Velg">${[['profil', 'Nivåspill', 'niva'], ['profilteknikk', 'Teknikk', ''], ['profiltester', 'Tester', 'testfane']].map(([skjerm, navnet, kl]) => `<a href="#${skjerm}/${encodeURIComponent(id)}" class="${kl}" ${skjerm === naa ? 'aria-current="page"' : ''}>${navnet}</a>`).join('')}</nav>`;
+
 function side(id, ny, sone, inne) {
   const s = tilstand.spillere?.find(x => x.id === id);
   if (!tilstand.spillere) return `${topp('Min utvikling', '')}<p class="laster">Henter …</p>`;
   if (!s) return `${topp('Min utvikling', '')}<p>Fant ikke spilleren.</p><a class="knapp" href="#hjem">Til forsiden</a>`;
   if (ny) punkt = null;
   if (hentet.id !== id || (ny && (hentet.feil || Date.now() - hentet.tid > 30000))) hent(id);
-  const fane = (skjerm, navnet) => `<a href="#${skjerm}/${encodeURIComponent(id)}" class="${skjerm === 'profil' ? 'niva' : ''}" ${(skjerm === 'profil') === (sone === 'niva') ? 'aria-current="page"' : ''}>${navnet}</a>`;
   return `${topp(s.navn, id === hentMeg() ? 'Min utvikling' : 'Profil', id === hentMeg() ? '#hjem' : `#rating/${sone === 'niva' ? 'niva' : 'allround'}`)}
-  <nav class="faner to" aria-label="Velg rating">${fane('profil', 'Nivåspill')}${fane('profilteknikk', 'Teknikk')}</nav>
+  ${faner(id, sone === 'niva' ? 'profil' : 'profilteknikk')}
   ${hentet.feil ? `<p class="varsel">${esc(hentet.feil)}</p><button class="knapp" data-gjor="profilIgjen" data-id="${esc(id)}">Prøv igjen</button>` : hentet.liste ? inne(s, hentet.liste) : '<p class="laster">Henter …</p>'}`;
 }
 

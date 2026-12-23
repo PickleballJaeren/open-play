@@ -59,6 +59,7 @@ export async function slettSpiller(id) {
   const merke = nyttMerke(), bytt = d => ({ ...d, ...endredeFelter(d, id, merke) });
   skriv('historikk', Object.fromEntries(Object.entries(les('historikk')).filter(([, r]) => r.spiller !== id).map(([k, r]) => [k, bytt(r)])));
   skriv('arkiv', Object.fromEntries(Object.entries(les('arkiv')).map(([k, a]) => [k, { okt: bytt(a.okt), runder: a.runder.map(bytt) }])));
+  skriv('tester', Object.fromEntries(Object.entries(les('tester')).filter(([, r]) => r.spiller !== id)));
   delete spillere[id];
   lagre();
 }
@@ -186,6 +187,14 @@ export async function meldPaFlere(oktId, ider, valg) {
   lagreTrening();
   return nye.length;
 }
+export async function hentTester(id) { return Object.entries(les('tester')).filter(([, r]) => r.spiller === id).map(([k, r]) => ({ ...r, id: k, min: r.selv })); }
+export async function lagreTester(liste) {
+  if (liste.some(r => !r.selv)) krevAdmin();
+  skriv('tester', { ...les('tester'), ...Object.fromEntries(liste.map((r, i) => [`t${Date.now()}-${i}`, { ...r, tid: Date.now() }])) });
+}
+export async function slettTest(id) { const { [id]: _, ...resten } = les('tester'); skriv('tester', resten); }
+export async function hentTestgrenser() { return les('testgrenser'); }
+export async function lagreTestgrenser(g) { krevAdmin(); skriv('testgrenser', g); }
 export async function laasOpp(pin) {
   if (pin !== PROVEPIN) throw brukerfeil('Feil PIN. I prøvemodus er den 123456.');
   admin = true; adminLyttere.forEach(cb => cb(true));

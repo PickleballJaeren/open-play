@@ -31,3 +31,10 @@ export function settPlan(p) {
   planIMinnet = p;
   try { p ? localStorage.setItem(PLAN, JSON.stringify(p)) : localStorage.removeItem(PLAN); } catch { /* bare i minnet */ }
 }
+const TEST = `openplay_test_${KLUBB.id}`;        // ferdighetstesten som tas nå
+let testIMinnet = null;
+export function hentTestutkast() { try { return JSON.parse(localStorage.getItem(TEST)) ?? testIMinnet; } catch { return testIMinnet; } }
+export function settTestutkast(t) {
+  testIMinnet = t;
+  try { t ? localStorage.setItem(TEST, JSON.stringify(t)) : localStorage.removeItem(TEST); } catch { /* bare i minnet */ }
+}

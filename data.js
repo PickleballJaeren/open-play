@@ -27,6 +27,9 @@
 //   slettSpiller(id)                bare admin. For godt, og anonym i de andres kamper
 //   nullstillRating(id | null, soner, historikk)  bare admin. null = alle
 //   hentArkiv() / hentRunder(oktId) / slettTrening(oktId)  avsluttede treninger
+//   hentTester(spillerId)           -> [resultat] med id, og min: true når denne telefonen la det inn. Se tester.js
+//   lagreTester([resultat]) / slettTest(id)
+//   hentTestgrenser() / lagreTestgrenser(grenser)  bare admin lagrer
 //   laasOpp(pin) / laas()
 import { FIREBASE } from './konfig.js';
 export const PROVEMODUS = !FIREBASE.apiKey;

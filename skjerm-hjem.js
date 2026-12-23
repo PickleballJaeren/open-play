@@ -70,6 +70,7 @@ export function hjem() {
     <a class="valg" href="#pameldte"><span class="vokser">Påmeldte</span>${ikon('videre')}</a>
     <a class="valg" href="#baner"><span class="vokser">Fordel baner</span>${ikon('videre')}</a>
     <a class="valg" href="#trening"><span class="vokser">Endre treningen</span>${ikon('videre')}</a>` : ''}
+    <a class="valg" href="#testkveld"><span class="vokser">Registrer tester</span>${ikon('videre')}</a>
     <a class="valg" href="#storskjerm"><span class="vokser">Storskjerm</span>${ikon('videre')}</a>
     <a class="valg" href="#spillere"><span class="vokser">Spillere</span>${ikon('videre')}</a></nav>` : ''}`;
 }

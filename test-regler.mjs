@@ -361,3 +361,43 @@ test('del 2 kan fjernes så lenge ingen har spilt i den', async () => {
   await todelt({}, { niva: { status: 'spiller', siste: false }, soner: ['niva'] });
   await assertFails(deleteDoc(doc(admin(), O2)));
 });
+
+// ---------- Ferdighetstester ----------
+const T = id => `klubber/${K}/tester/${id}`;
+const prove = (uid, mer = {}) => ({ spiller: 'dina-hagen', test: 'dink', verdi: 12.4, niva: 3, forsok: [11, 14, 9, 15, 13], truffet: null, selv: true, dato: '2027-01-07', tid: serverTimestamp(), uid, ...mer });
+
+test('alle kan registrere en test for seg selv, men bare admin som admin', async () => {
+  await finnes();
+  await assertSucceeds(setDoc(doc(spiller('a'), T('1')), prove('a')));
+  await assertSucceeds(getDoc(doc(spiller('b'), T('1'))));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), T('1'))));
+  await assertFails(setDoc(doc(spiller('a'), T('2')), prove('a', { selv: false })));
+  await assertSucceeds(setDoc(doc(admin(), T('2')), prove('sjef', { selv: false, forsok: null })));
+  await assertFails(setDoc(doc(spiller('a'), T('3')), prove('b')));
+  await assertFails(updateDoc(doc(spiller('a'), T('1')), { verdi: 40 }));
+});
+test('ugyldige testresultater avvises', async () => {
+  await finnes();
+  const shot = mer => prove('a', { test: 'shot', forsok: null, truffet: 13, verdi: 52, ...mer });
+  await assertSucceeds(setDoc(doc(spiller('a'), T('1')), shot()));
+  for (const feil of [shot({ verdi: 60 }), shot({ truffet: 26, verdi: 104 }), prove('a', { test: 'noe' }), prove('a', { niva: 5 }), prove('a', { verdi: 200 }), prove('a', { forsok: [] }), prove('a', { spiller: 'finnes-ikke' }), prove('a', { ekstra: 1 })]) {
+    await assertFails(setDoc(doc(spiller('a'), T('x')), feil));
+  }
+});
+test('en test kan slettes av den som la den inn samme dag, og av admin', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    for (const id of ['1', '2']) await setDoc(doc(c.firestore(), T(id)), prove('a'));
+    await setDoc(doc(c.firestore(), T('gammel')), prove('a', { tid: new Date(Date.now() - 25 * 3600e3) }));
+  });
+  await assertFails(deleteDoc(doc(spiller('b'), T('1'))));
+  await assertSucceeds(deleteDoc(doc(spiller('a'), T('1'))));
+  await assertFails(deleteDoc(doc(spiller('a'), T('gammel'))));
+  await assertSucceeds(deleteDoc(doc(admin(), T('gammel'))));
+});
+test('bare admin endrer testgrensene', async () => {
+  const G = `klubber/${K}/innstillinger/testgrenser`, g = { dink: [5, 10, 17], volley: [4, 8, 13], shot: [25, 45, 65] };
+  await assertFails(setDoc(doc(spiller('a'), G), g));
+  await assertSucceeds(setDoc(doc(admin(), G), g));
+  await assertSucceeds(getDoc(doc(spiller('a'), G)));
+  await assertFails(setDoc(doc(admin(), G), { ...g, dink: [10, 5, 17] }));
+});
