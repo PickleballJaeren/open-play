@@ -1,6 +1,6 @@
 # Open Play
 
-App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano), **trinn 4** (Nivåspill med rating) og **trinn 5** (Teknikk med rating). Spillerprofil kommer i trinn 6.
+App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano), **trinn 4** (Nivåspill med rating), **trinn 5** (Teknikk med rating) og **trinn 6** (spillerprofil). Storskjerm kommer i trinn 7.
 
 Så lenge `konfig.js` er tom, går appen i prøvemodus og lagrer bare på enheten.
 
@@ -82,6 +82,7 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
 | Baner, opprykk og rating i Nivåspill (testet) | `nivaspill.js` |
 | Baner, sluttrekkefølge og rating i Teknikk (testet) | `teknikk.js` |
+| Tallene i spillerprofilen (testet) | `profil.js` |
 | Nedtellingen som starter neste runde | `neste-runde.js` |
 | Eneste fil som snakker med Firebase | `data-firebase.js` |
 | Prøvemodus uten Firebase | `data-lokal.js` |

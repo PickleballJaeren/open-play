@@ -118,6 +118,19 @@ summary{gap:12px}summary>.vokser{flex:1}summary>.dempet{font-weight:400}
 .faner{display:flex;flex-wrap:wrap;gap:8px}.faner a{display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--kant);color:var(--tekst);font-size:15px;font-weight:600;text-decoration:none}
 .faner a[aria-current]{background:var(--teknikk);border-color:var(--teknikk);color:#06121f}.faner .niva[aria-current]{background:var(--niva);border-color:var(--niva)}
 .faner a.niva:not([aria-current]){background:none}
+.navnlenke{color:inherit;text-decoration:underline;text-decoration-color:var(--kant);text-underline-offset:4px;padding:6px 0;margin:-6px 0}
+.faner.to{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--kant);border-radius:16px;background:var(--felt)}
+.faner.to a{border:0;border-radius:12px}
+.tallrad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tallrad div{padding:12px 6px;border-radius:14px;border:1px solid var(--kant);background:var(--flate);text-align:center;font-size:14px;color:var(--dempet)}
+.tallrad b{display:block;font:500 22px var(--tall);color:var(--tekst)}
+.ratingplakat{display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:12px}.ratingplakat b{display:block;font:400 76px/.95 var(--tittel)}.ratingplakat p{text-align:right;font-weight:600}
+.graf{display:block;width:100%;height:auto;overflow:visible}.graf text{fill:var(--dempet);font:500 13px var(--tall)}
+.graf .akse{stroke:var(--kant)}.graf .linjen{fill:none;stroke:var(--farge);stroke-width:2;stroke-linejoin:round}
+.graf .punkt{fill:var(--farge);stroke:var(--flate);stroke-width:2}.graf .valgtpunkt{fill:var(--tekst)}.graf .treff{fill:transparent;cursor:pointer}
+.smaa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.smaa .kort{padding:12px;min-width:0}.smaa .rad{gap:4px;margin-bottom:6px;justify-content:space-between}
+.rad.brytes{flex-wrap:wrap;justify-content:space-between}.rad.brytes h3{white-space:nowrap}
+.utfall{display:flex;gap:6px}.utfall span{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;font-weight:700;background:var(--kant)}
+.utfall .V{background:#14532d}.utfall .T{background:#4c1d24}
 .laster{padding:64px 0;text-align:center;color:var(--dempet)}
 .linje{position:sticky;top:0;z-index:5;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#7c2d12;font-size:15px;text-align:center}
 .linje.prove{background:#3b3208}

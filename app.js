@@ -11,16 +11,17 @@ import { bane, stilling } from './skjerm-bane.js';
 import { nivabane, nivaresultat } from './skjerm-niva.js';
 import { teknikkbane, teknikkslutt, teknikkbytt, teknikkValg } from './skjerm-teknikk.js';
 import { rating } from './skjerm-rating.js';
+import { profil, profilteknikk, profilValg } from './skjerm-profil.js';
 import { poeng, poengValg } from './skjerm-poeng.js';
 import { styr, bytt, styrValg } from './skjerm-styr.js';
 import { folgMed } from './neste-runde.js';
 import { ryddPameldte } from './pamelding.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, poeng, styr, bytt };
+const skjermer = { hjem, hvem, spillere, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, poeng, styr, bytt };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...pameldingValg, ...treningValg, ...poengValg, ...teknikkValg, ...styrValg,
+  ...hvemValg, ...spillereValg, ...pameldingValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...styrValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {

@@ -11,7 +11,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, onSnapshot, query, where, runTransaction, serverTimestamp, deleteField,
+  collection, doc, getDocs, onSnapshot, query, where, runTransaction, serverTimestamp, deleteField,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 
@@ -97,6 +97,14 @@ export async function lagreOkt(id, felter) {
 
 export function lyttRunder(oktId, cb, feil) {
   return onSnapshot(runderTil(oktId), snap => cb(snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.nr - b.nr)), feil);
+}
+
+/** Alle kveldene til én spiller i Nivåspill og Teknikk, til profilen. */
+export async function hentHistorikk(spillerId) {
+  const snap = await getDocs(query(collection(db, 'klubber', KLUBB.id, 'resultater'), where('spiller', '==', spillerId)));
+  // Uten nett gir databasen et tomt svar i stedet for en feil.
+  if (snap.empty && snap.metadata.fromCache) throw Object.assign(new Error('uten nett'), { code: 'unavailable' });
+  return snap.docs.map(d => ({ ...d.data(), tid: d.data().tid?.toMillis() ?? 0 }));
 }
 
 /** Første runde og status på treningen skrives samlet, så treningen aldri blir halvveis startet. */

@@ -43,6 +43,7 @@ export function hjem() {
     <a class="knapp smal" href="#hvem">Bytt</a></div>`
     : `<section class="kort stabel"><h2>Hvem er du?</h2><p>Finn navnet ditt i listen, eller legg det inn første gang.</p><a class="knapp hoved" href="#hvem">Velg deg selv</a></section>`}
   ${trening(meg)}
+  ${meg ? `<a class="valg" href="#profil/${encodeURIComponent(meg.id)}"><span class="vokser">Min utvikling</span>${ikon('videre')}</a>` : ''}
   ${spillere?.some(s => s.rating !== undefined || s.teknikk) ? `<a class="valg" href="#rating"><span class="vokser">Ratinglister</span>${ikon('videre')}</a>` : ''}
   ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>
     ${okt ? `<a class="valg" href="#styr"><span class="vokser">Styr treningen</span>${ikon('videre')}</a>

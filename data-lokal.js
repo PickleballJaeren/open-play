@@ -80,12 +80,20 @@ export async function endreRunde(oktId, id, endring) {
   runder = runder.map(r => (r.id === id ? { ...r, ...endring(r) } : r));
   lagreTrening();
 }
+const historikk = () => { try { return JSON.parse(localStorage.getItem(`${NOKKEL}_historikk`)) ?? {}; } catch { return {}; } };
+function lagreHistorikk(sone, liste) {
+  const h = Object.fromEntries(Object.entries(historikk()).filter(([, r]) => r.okt !== okt.id || r.sone !== sone));
+  liste.forEach(({ id, ...r }) => { h[`${okt.id}-${sone}-${id}`] = { ...r, spiller: id, okt: okt.id, dato: okt.dato, sone, tid: Date.now() }; });
+  try { localStorage.setItem(`${NOKKEL}_historikk`, JSON.stringify(h)); } catch { /* valgfritt */ }
+}
+export async function hentHistorikk(id) { return Object.values(historikk()).filter(r => r.spiller === id); }
 export async function avsluttSone(oktId, sone, tomRunde, resultat = null) {
   krevAdmin();
   runder = runder.filter(r => r.id !== tomRunde);
   const liste = resultat?.map(({ id, plass, fra, til }) => ({ id, plass, fra, til, ny: spillere[id].rating === undefined }));
   okt = { ...okt, [sone]: { status: 'ferdig', siste: false, ...(liste ? { resultat: liste } : {}) } };
   liste?.forEach(r => { spillere[r.id] = { ...spillere[r.id], rating: r.til }; });
+  if (resultat) lagreHistorikk(sone, resultat.map(r => ({ ...r, antall: resultat.length })));
   lagre();
   lagreTrening();
 }
@@ -94,12 +102,14 @@ export async function avsluttTeknikk(oktId, ider, beregn) {
   const liste = beregn(id => spillere[id]);
   okt = { ...okt, teknikk: { ...okt.teknikk, status: 'ferdig', resultat: liste.map(({ teknikk, ...r }) => r) } };
   liste.forEach(r => { spillere[r.id] = { ...spillere[r.id], teknikk: r.teknikk ?? undefined }; });
+  lagreHistorikk('teknikk', liste.map(({ teknikk, foer, vei, ...r }) => r));
   lagre();
   lagreTrening();
 }
 export async function gjenapneSone(oktId, sone) {
   krevAdmin();
   const { resultat = [], ...status } = okt[sone];
+  lagreHistorikk(sone, []);
   resultat.forEach(r => { spillere[r.id] = { ...spillere[r.id], ...(sone === 'teknikk' ? { teknikk: r.foer ?? undefined } : { rating: r.ny ? undefined : r.fra }) }; });
   okt = { ...okt, [sone]: { ...status, status: 'spiller', siste: true } };
   lagre();

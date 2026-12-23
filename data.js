@@ -16,6 +16,7 @@
 //   nesteRunde(oktId, runde)        gjør ingenting hvis noen andre alt har laget den
 //   endreRunde(oktId, id, endring)  endring(runde) gir feltene som skal skrives
 //   avsluttSone(oktId, sone, tomRunde, resultat)  bare admin. resultat gir ny rating i Nivåspill
+//   hentHistorikk(spillerId)        -> [resultat], til profilen. Se profil.js
 //   avsluttTeknikk(oktId, ider, beregn)  bare admin. beregn(spiller) gir listen fra resultat() i teknikk.js
 //   gjenapneSone(oktId, sone)       bare admin. Setter ratingen tilbake
 //   avbrytSone(oktId, sone, ider)   bare admin

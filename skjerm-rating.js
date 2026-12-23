@@ -20,6 +20,6 @@ export function rating(id) {
   const liste = spillere.map(s => ({ s, v: valgt.verdi(s) })).filter(x => x.v != null).sort((a, b) => b.v - a.v);
   return `${topp('Ratinglister', valgt.navn)}
   <nav class="faner" aria-label="Velg liste">${LISTER.map(l => `<a href="#rating/${l.id}" class="${l.id}" ${l === valgt ? 'aria-current="page"' : ''}>${l.navn}</a>`).join('')}</nav>
-  ${liste.length ? `<ol class="stilling">${liste.map(({ s, v }) => `<li class="${s.id === meg ? 'meg' : ''}"><span class="tall dempet">${liste.findIndex(x => x.v === v) + 1}</span><span class="vokser">${esc(s.navn)}</span><span class="tall">${v}</span></li>`).join('')}</ol>` : '<p>Ingen er på denne listen ennå.</p>'}
-  <p class="dempet liten">${valgt.info}</p>`;
+  ${liste.length ? `<ol class="stilling">${liste.map(({ s, v }) => `<li class="${s.id === meg ? 'meg' : ''}"><span class="tall dempet">${liste.findIndex(x => x.v === v) + 1}</span><a class="vokser navnlenke" href="#${valgt.id === 'niva' ? 'profil' : 'profilteknikk'}/${encodeURIComponent(s.id)}">${esc(s.navn)}</a><span class="tall">${v}</span></li>`).join('')}</ol>` : '<p>Ingen er på denne listen ennå.</p>'}
+  <p class="dempet liten">${valgt.info} Trykk på et navn for å åpne profilen.</p>`;
 }
