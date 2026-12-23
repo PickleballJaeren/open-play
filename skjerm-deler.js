@@ -3,7 +3,7 @@ import { esc, topp, toast, dialog, lagre, brukerfeil, feiltekst } from './ui.js'
 import { tilstand } from './tilstand.js';
 import { hentMeg, hentPlan, settPlan } from './lager.js';
 import { data } from './data.js';
-import { SONER, MAATER, OVELSER, finn, datotekst, klokke, tell, foreslaBaner, banetekst, banenumre, opptatt } from './pamelding.js';
+import { SONER, MAATER, OVELSER, finn, datotekst, klokke, tell, foreslaBaner, banetekst, banenumre, sumBaner, opptatt, medMakker } from './pamelding.js';
 import { KOMMER, bestemt, standard, egetValg, laaste, erStartet, ikkeStartet, plantekst, planinfo, planmerke, foreslaFordeling } from './deler.js';
 import { navn, og, valgtekst, makkerkort, velgSpiller, stopp } from './skjerm-pamelding.js';
 import { NAVN, runderI, rating, hindring } from './neste-runde.js';
@@ -11,8 +11,11 @@ import { banerI } from './nivaspill.js';
 import { minKamp } from './runde.js';
 import { krevRunde } from './skjerm-endre.js';
 import { startTeknikkNaa } from './skjerm-teknikk.js';
+import { startTestNaa } from './skjerm-testbane.js';
+import { testnavn } from './tester.js';
+import { banenr, halvdel } from './testbane.js';
 
-const REKKE = ['sosial', 'niva', 'teknikk'].map(s => finn(SONER, s));
+const REKKE = ['sosial', 'niva', 'teknikk', 'test'].map(s => finn(SONER, s));
 const i1 = id => tilstand.pameldte?.find(p => p.id === id);
 const i2 = id => tilstand.pameldte2?.find(p => p.id === id);
 /** Brukes tidslinjen og den felles påmeldingssiden, eller den vanlige? */
@@ -24,16 +27,16 @@ const gjelder = d => (d === 2 ? { okt: tilstand.okt2, pameldte: tilstand.pameldt
 // ---------- Velge aktivitet i en del ----------
 // valgt: { spiller, kveld, 1: valg | null, 2: valg | 'samme' | null }. Det som er trykket, men ikke lagret.
 let valgt = {};
-const klar = v => v === 'samme' || (!!v && (v.sone === 'sosial' ? v.med.filter(Boolean).length === finn(MAATER, v.maate).andre : v.sone !== 'teknikk' || !!v.ovelse));
+const klar = v => v === 'samme' || (!!v && (medMakker(v.sone) ? v.med.filter(Boolean).length === finn(MAATER, v.maate).andre : v.sone !== 'teknikk' || !!v.ovelse));
 const rent = v => ({ ...v, med: (v.med ?? []).filter(Boolean) });
 const likt = (a, b) => !!a && !!b && ['sone', 'maate', 'ovelse'].every(k => (a[k] ?? null) === (b[k] ?? null)) && [...a.med].sort().join() === [...b.med].sort().join();
 
 function delvalg(d) {
   const { okt, pameldte } = gjelder(d), v = valgt[d] === 'samme' ? null : valgt[d];
   return REKKE.filter(s => okt.soner.includes(s.id)).map(s => {
-    const pa = v?.sone === s.id, ovelser = OVELSER.filter(o => okt.ovelser.includes(o.id)), { andre } = pa && s.id === 'sosial' ? finn(MAATER, v.maate) : {};
+    const pa = v?.sone === s.id, ovelser = OVELSER.filter(o => okt.ovelser.includes(o.id)), { andre } = pa && medMakker(s.id) ? finn(MAATER, v.maate) : {};
     return `<button class="valg delsone ${s.id}" data-gjor="delSone" data-del="${d}" data-id="${s.id}" aria-pressed="${pa}"><strong class="vokser ${s.id}tekst">${s.navn}</strong><span class="dempet liten">${pameldte.filter(p => p.sone === s.id).length} ${d === 2 ? 'valgt' : 'påmeldt'}</span></button>
-    ${pa && s.id === 'sosial' ? `<div class="stabel undervalg"><div class="velger" role="group" aria-label="Hvordan vil du spille?">${['miks', 'venn', 'fire'].map(m => `<button data-gjor="delMaate" data-del="${d}" data-id="${m}" aria-pressed="${v.maate === m}">${{ miks: 'Miks meg', venn: 'Med en venn', fire: 'Fast med fire' }[m]}</button>`).join('')}</div>
+    ${pa && medMakker(s.id) ? `<div class="stabel undervalg">${s.id === 'test' ? `<p class="liten">${testnavn(okt.tester)}</p>` : ''}<div class="velger ${s.id === 'test' ? 'to' : ''}" role="group" aria-label="Hvem vil du være sammen med?">${(s.id === 'test' ? ['miks', 'venn'] : ['miks', 'venn', 'fire']).map(m => `<button data-gjor="delMaate" data-del="${d}" data-id="${m}" aria-pressed="${v.maate === m}">${{ miks: s.id === 'test' ? 'Finn en til meg' : 'Miks meg', venn: 'Med en venn', fire: 'Fast med fire' }[m]}</button>`).join('')}</div>
       ${Array.from({ length: andre }, (_, i) => `<button class="valg ${v.med[i] ? '' : 'tom'}" data-gjor="delMed" data-del="${d}" data-id="${i}"><span class="vokser">${v.med[i] ? esc(navn(v.med[i])) : 'Velg spiller'}</span>${v.med[i] ? '<span class="dempet">Bytt</span>' : ''}</button>`).join('')}</div>` : ''}
     ${pa && s.id === 'teknikk' && ovelser.length > 1 ? `<div class="fliser undervalg" role="group" aria-label="Øvelse">${ovelser.map(o => `<button class="flis teknikkflis" data-gjor="delOvelse" data-del="${d}" data-id="${o.id}" aria-pressed="${v.ovelse === o.id}">${o.navn}</button>`).join('')}</div>` : ''}`;
   }).join('');
@@ -112,7 +115,7 @@ export function pameldtDelt(min) {
   const { okt, okt2, admin, fase } = tilstand, plakat = (d, o, p) => {
     if (!p || p.sone === KOMMER) return `<section class="kort plan"><strong>${d ? `Del ${d}: ` : ''}${bestemt(o) ? plantekst(o) : 'Du har ikke valgt ennå'}</strong><br><span class="dempet liten">${planinfo(o)}</span></section>`;
     const b = banetekst(banenumre(o.fordeling)[p.sone]);
-    return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${NAVN[p.sone]}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? 'Miks meg' : 'Du får bane etter rating', bestemt(o) ? 'Bestemt av admin' : ''].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
+    return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${NAVN[p.sone]}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'test' ? testnavn(o.tester) : p.sone === 'sosial' ? 'Miks meg' : 'Du får bane etter rating', bestemt(o) ? 'Bestemt av admin' : ''].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
   };
   const kan = okt2 ? ((okt.apen || admin) && !bestemt(okt)) || ((okt2.apen || admin) && !bestemt(okt2)) : false;
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
@@ -126,8 +129,8 @@ export function pameldtDelt(min) {
 }
 
 // ---------- Pausen og starten på del 2 ----------
-const RESULTAT = { sosial: 'stilling', niva: 'nivaresultat', teknikk: 'teknikkbane' };
-const BANE = { sosial: 'bane', niva: 'nivabane', teknikk: 'teknikkbane' };
+const RESULTAT = { sosial: 'stilling', niva: 'nivaresultat', teknikk: 'teknikkbane', test: 'testbane' };
+const BANE = { sosial: 'bane', niva: 'nivabane', teknikk: 'teknikkbane', test: 'testbane' };
 
 export function del2side(_, ny) {
   const { okt, okt2, pameldte, pameldte2, runder, spillere, fase } = tilstand, id = hentMeg();
@@ -149,14 +152,14 @@ export function del2side(_, ny) {
   const uten = p.sone === KOMMER;
   return `${topp('Del 2', fase === 'pause' ? 'Del 1 er ferdig' : 'Starter snart')}
   <section class="plakat ${uten ? 'ventplakat' : p.sone}"><strong>${uten ? 'Neste' : 'Nå blir det'}</strong><div class="plakattittel">${uten ? (bestemt(o) ? plantekst(o) : 'Ikke valgt') : NAVN[p.sone]}</div>
-    ${!uten && p.sone === 'teknikk' ? `<strong>${finn(OVELSER, p.ovelse)?.navn}</strong>` : ''}${p.med.length ? `<strong>Med ${esc(og(p.med.map(navn)))}</strong>` : ''}</section>
+    ${!uten && p.sone === 'teknikk' ? `<strong>${finn(OVELSER, p.ovelse)?.navn}</strong>` : !uten && p.sone === 'test' ? `<strong>${testnavn(o.tester)}</strong>` : ''}${p.med.length ? `<strong>Med ${esc(og(p.med.map(navn)))}</strong>` : ''}</section>
   <p class="kort">${uten ? (okt.del === 2 ? 'Snakk med admin, så får du en plass.' : o.soner.length ? 'Admin fordeler spillerne. Du får beskjed her.' : 'Planen kommer her så snart admin har bestemt seg.') : 'Banen din kommer her når admin starter.'}</p>
   <div class="bunn">${bunn}</div>`;
 }
 
 /** Hvor spilleren begynner i del 2. */
 function banen(p, bunn) {
-  const id = p.id, { okt } = tilstand, r = p.sone === 'teknikk' ? null : runderI(p.sone).at(-1);
+  const id = p.id, { okt } = tilstand, r = ['teknikk', 'test'].includes(p.sone) ? null : runderI(p.sone).at(-1);
   let bane = null, med = [], under = '';
   if (p.sone === 'niva') {
     const b = r && banerI(r).find(x => x.ider.includes(id));
@@ -164,6 +167,9 @@ function banen(p, bunn) {
   } else if (p.sone === 'sosial') {
     const k = minKamp(r, id);
     if (k) { const [mitt, deres] = k.a.includes(id) ? [k.a, k.b] : [k.b, k.a]; bane = `Bane ${k.bane}`; med = [...mitt, ...deres]; under = `Du spiller med ${navn(mitt.find(x => x !== id))}.`; }
+  } else if (p.sone === 'test') {
+    const g = okt.test.grupper?.find(x => x.spillere.includes(id));
+    if (g) { bane = `Bane ${banenr(g.bane)}`; med = g.spillere; under = `${halvdel(g.bane)[0].toUpperCase()}${halvdel(g.bane).slice(1)}. ${testnavn(okt.tester)}.`; }
   } else {
     const g = okt.teknikk.grupper?.find(x => x.baner.some(b => b.spillere.includes(id))), b = g?.baner.find(x => x.spillere.includes(id));
     if (b) { bane = `Bane ${b.bane}`; med = b.spillere; under = finn(OVELSER, g.ovelse).navn; }
@@ -171,13 +177,13 @@ function banen(p, bunn) {
   const ferdig = okt[p.sone].status === 'ferdig';
   return `${topp('Del 2', NAVN[p.sone])}
   <section class="plakat ${p.sone}"><strong>Nå er det ${NAVN[p.sone]}</strong><span>${bane ? (r?.nr > 1 || ferdig ? 'Banen din er' : 'Du starter på') : ''}</span><span class="plakatstor">${bane ?? (r?.hviler.includes(id) ? 'Du venter' : 'Snart')}</span></section>
-  ${bane ? `<section class="kort"><h3>På banen din</h3><p class="navneliste">${med.map(x => `<span class="${x === id ? 'gul' : ''}">${esc(navn(x))}</span>`).join('')}</p></section><p>${esc(under)}</p>` : '<p class="kort">Du er med fra neste runde.</p>'}
+  ${bane ? `<section class="kort"><h3>På banen din</h3><p class="navneliste">${med.map(x => `<span class="${x === id ? 'gul' : ''}">${esc(navn(x))}</span>`).join('')}</p></section><p>${esc(under)}</p>` : `<p class="kort">${r ? 'Du er med fra neste runde.' : 'Snakk med admin, så får du en plass.'}</p>`}
   <div class="bunn">${bunn}<a class="knapp hoved" href="#${ferdig ? RESULTAT[p.sone] : BANE[p.sone]}">${ferdig ? 'Se resultatet' : 'Se banen min'}</a></div>`;
 }
 
 /** Smal linje øverst på andre skjermer i pausen, så ingen går glipp av del 2. */
 export function pauselinje(skjerm) {
-  if (tilstand.fase !== 'pause' || !i1(hentMeg()) || !['bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'poeng'].includes(skjerm)) return '';
+  if (tilstand.fase !== 'pause' || !i1(hentMeg()) || !['bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'testbane', 'poeng'].includes(skjerm)) return '';
   return `<a class="knapp hoved" href="#del2">${bestemt(tilstand.okt2) ? 'Se hva du skal i del 2' : 'Velg hva du vil i del 2'}</a>`;
 }
 
@@ -189,7 +195,7 @@ export function folgFase(skjerm) {
   const naa = `${okt.kveld ?? okt.id}/${fase}`, [kveld] = (sistFase ?? '').split('/');
   const nytt = sistFase && sistFase !== naa && kveld === naa.split('/')[0] && fase !== 'del1';
   sistFase = naa;
-  if (nytt && min && ['hjem', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'pameldt', 'pameldte', 'meld', 'arkiv'].includes(skjerm) && !(tilstand.admin && skjerm === 'pameldte')) location.hash = '#del2';
+  if (nytt && min && ['hjem', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'testbane', 'pameldt', 'pameldte', 'meld', 'arkiv'].includes(skjerm) && !(tilstand.admin && skjerm === 'pameldte')) location.hash = '#del2';
 }
 
 // ---------- Admin: del 2 under Styr treningen ----------
@@ -209,7 +215,7 @@ export function delkort() {
     ${okt.soner.length ? '' : `<p class="varsel">Bestem hva spillerne skal gjøre før du starter. ${pameldte.length} kommer.</p><a class="knapp" href="#trening">Bestem planen</a>`}${flere(1, okt, pameldte)}</section>` : '';
   if (!okt2) return { en, to: '' };
   const spiller = SONER.filter(s => okt[s.id]?.status === 'spiller').map(s => s.navn), uvalgt = pameldte2.filter(p => p.sone === KOMMER), kan = !spiller.length && erStartet(okt) && (!bestemt(okt2) || okt2.soner.length);
-  const f = foreslaBaner(tell(pameldte2), okt.baner), antall = f.niva + f.sosial + f.teknikk;
+  const f = foreslaBaner(tell(pameldte2), okt.baner), antall = sumBaner(f);
   const to = `<section class="kort stabel ${fase === 'pause' ? 'pausekort' : ''}"><div class="rad"><h2 class="vokser">Del 2</h2><span class="liten ${fase === 'pause' ? 'velgselv' : 'dempet'}">${fase === 'pause' ? 'Klar til start' : 'Etter del 1'}</span></div>
     <p><strong>${bestemt(okt2) ? plantekst(okt2) : 'Spillerne velger selv'}</strong>${bestemt(okt2) && okt2.soner.length === 1 ? `<br>${pameldte2.length} spillere${antall ? ` på ${antall} ${antall === 1 ? 'bane' : 'baner'}` : ''}` : ''}</p>
     ${bestemt(okt2) && okt2.soner.length < 2 || uvalgt.length === pameldte2.length ? '' : `<p>${deltall(pameldte2)}</p>`}
@@ -266,8 +272,8 @@ export const delerValg = {
   delOvelse: el => sett(el, { ovelse: el.dataset.id }),
   delMed: el => {
     const d = Number(el.dataset.del), i = Number(el.dataset.id), jeg = valgt.spiller, andre = valgt[d].med.filter((x, j) => x && j !== i);
-    const { okt2, kart, kart2, pameldte2, admin } = tilstand, sjekk = d === 2 ? laaste(pameldte2, kart2, okt2) : kart;
-    velgSpiller('Velg spiller', [jeg, ...andre], m => (d === 2 && !i1(m) ? 'Ikke påmeldt i dag' : opptatt(sjekk, [jeg, ...andre, m], m, navn, admin)), m => {
+    const { okt2, kart, kart2, pameldte2, admin } = tilstand, { sone } = valgt[d], sjekk = d === 2 ? laaste(pameldte2, kart2, okt2, sone) : kart;
+    velgSpiller('Velg spiller', [jeg, ...andre], m => (d === 2 && !i1(m) ? 'Ikke påmeldt i dag' : opptatt(sjekk, [jeg, ...andre, m], m, navn, admin, sone)), m => {
       valgt[d] = { ...valgt[d], med: [...andre.slice(0, i), m, ...andre.slice(i)] };
       endretValg(d);
     });
@@ -326,7 +332,7 @@ export const delerValg = {
       await vent(() => tilstand.okt?.id === okt2.id && tilstand.pameldte && tilstand.runder);
       const feil = [];
       for (const s of SONER.map(x => x.id).filter(x => fordeling[x])) {
-        try { if (s === 'teknikk') await startTeknikkNaa(); else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
+        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
       }
       toast(feil.length ? feil.join(' ') : 'Del 2 er i gang');
     });

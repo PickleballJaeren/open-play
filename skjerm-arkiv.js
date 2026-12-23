@@ -6,6 +6,7 @@ import { hentMeg } from './lager.js';
 import { OVELSER, finn, datotekst, klokke } from './pamelding.js';
 import { NAVN } from './neste-runde.js';
 import { navn } from './skjerm-pamelding.js';
+import { testnavn } from './tester.js';
 import { pluss } from './skjerm-niva.js';
 import { stilling } from './americano.js';
 
@@ -33,7 +34,7 @@ function kvelder() {
   for (const o of liste) { const id = o.kveld ?? o.id; k.set(id, [...(k.get(id) ?? []), o]); }
   return [...k].map(([id, deler]) => ({ ...deler[0], id, deler: deler.sort((a, b) => (a.del ?? 1) - (b.del ?? 1)) }));
 }
-const spilt = o => ['niva', 'sosial', 'teknikk'].filter(s => o[s]);
+const spilt = o => ['niva', 'sosial', 'teknikk', 'test'].filter(s => o[s]);
 const rad = (plass, id, tall, mer) => `<li class="${id === hentMeg() ? 'meg' : ''}">${plass === null ? '' : `<span class="tall dempet">${plass}</span>`}<span class="vokser">${esc(navn(id))}</span><span class="tall">${tall}</span>${mer === undefined ? '' : `<span class="tall endring ${mer > 0 ? 'opp' : mer < 0 ? 'ned' : 'dempet'}">${pluss(mer)}</span>`}</li>`;
 const del = (sone, tittel, rader) => `<section class="stabel"><h2 class="${sone}tekst">${tittel}</h2>${rader.length ? `<ol class="stilling">${rader.join('')}</ol>` : '<p class="dempet">Ingen resultater.</p>'}</section>`;
 
@@ -67,7 +68,9 @@ function resultater(o) {
   const sosiale = runder[id]?.filter(r => r.sone === 'sosial');
   return `${o.niva ? del('niva', 'Nivåspill', (o.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, r.til - r.fra))) : ''}
   ${o.sosial ? (sosiale ? del('sosial', 'Sosial Americano', stilling(sosiale).map(x => rad(x.plass, x.id, x.poeng))) : '<p class="laster">Henter …</p>') : ''}
-  ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, r.slutt, r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}`;
+  ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, r.slutt, r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}
+  ${o.test ? `<section class="stabel"><h2 class="testtekst">Ferdighetstest</h2><p class="dempet">${testnavn(o.tester)}. Resultatene ligger i profilen til hver spiller.</p>
+    <ul class="stilling">${(o.test.grupper ?? []).flatMap(g => g.spillere).sort((a, b) => navn(a).localeCompare(navn(b), 'nb')).map(x => `<li>${tilstand.spillere.some(s => s.id === x) ? `<a class="lenketekst" href="#profiltester/${encodeURIComponent(x)}">${esc(navn(x))}</a>` : esc(navn(x))}</li>`).join('')}</ul></section>` : ''}`;
 }
 
 export const arkivValg = {
@@ -75,7 +78,7 @@ export const arkivValg = {
   slettTrening: el => {
     const o = kvelder().find(x => x.id === el.dataset.id);
     dialogSlett(`<h2>Slette ${esc(datotekst(o.dato).toLowerCase())}?</h2>
-      <p>Treningen forsvinner fra arkivet og fra profilene til spillerne. Ratingen deres endres ikke.</p>`, 'Slett treningen', async () => {
+      <p>Treningen forsvinner fra arkivet og fra profilene til spillerne. Ratingen deres endres ikke.${o.deler.some(d => d.test) ? ' Ferdighetstestene beholdes i Min utvikling.' : ''}</p>`, 'Slett treningen', async () => {
       for (const d of o.deler) await data.slettTrening(d.id);
       liste = liste.filter(x => !o.deler.some(d => d.id === x.id));
       toast('Treningen er slettet');

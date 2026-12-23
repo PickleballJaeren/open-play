@@ -12,7 +12,7 @@ import { bestemt } from './deler.js';
 function status(sone, okt, min) {
   if (!okt[sone]) return '';
   const min_ = min?.sone === sone, ferdig = okt[sone].status === 'ferdig';
-  const til = { sosial: ['bane', 'stilling'], niva: ['nivabane', 'nivaresultat'], teknikk: ['teknikkbane', 'teknikkbane'] }[sone][min_ && !ferdig ? 0 : 1];
+  const til = { sosial: ['bane', 'stilling'], niva: ['nivabane', 'nivaresultat'], teknikk: ['teknikkbane', 'teknikkbane'], test: ['testbane', 'testbane'] }[sone][min_ && !ferdig ? 0 : 1];
   return `<a class="knapp ${min_ ? 'hoved' : ''}" href="#${til}">${min_ ? (ferdig ? 'Se resultatet' : 'Se banen min') : `${NAVN[sone]}: ${ferdig ? 'resultat' : 'se banene'}`}</a>`;
 }
 
@@ -26,7 +26,7 @@ function kveld(meg) {
       <p class="dempet">${klokke(okt.fra)}–${klokke(okt.til)} · <a class="lenketekst" href="#pameldte">${pameldte.length} kommer</a> · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}</p></div>
     ${tidslinje(min)}
     ${tilDel2 ? `<a class="knapp hoved" href="#del2">${fase === 'pause' && !bestemt(okt2) ? 'Velg til del 2' : 'Se del 2'}</a>` : ''}
-    ${['sosial', 'niva', 'teknikk'].map(x => status(x, okt, tilDel2 ? null : min)).join('')}
+    ${['sosial', 'niva', 'teknikk', 'test'].map(x => status(x, okt, tilDel2 ? null : min)).join('')}
     ${min ? `${makkerkort(min)}<a class="knapp ${pause || okt[min.sone] ? '' : 'hoved'}" href="#pameldt">Se påmeldingen min</a>`
     : meg ? (kan && fase !== 'pause' ? `<a class="knapp hoved" href="#${okt.del === 2 ? 'aktivitet' : 'meld'}">Meld deg på</a>` : '<p>Du er ikke påmeldt. Snakk med admin hvis du vil være med.</p>') : ''}
   </section>`;
@@ -46,8 +46,8 @@ function trening(meg) {
   return `<section class="kort stabel"><div><h2>${esc(datotekst(okt.dato))}</h2>
       <p class="dempet">${klokke(okt.fra)}–${klokke(okt.til)} · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}${okt.apen ? '' : ' · påmeldingen er stengt'}</p></div>
     <a class="soner" href="#pameldte" aria-label="Se hvem som kommer">${SONER.filter(s => okt.soner.includes(s.id)).map(s => `<span class="sone ${s.id}"><b>${pameldte ? pameldte.filter(p => p.sone === s.id).length : '–'}</b>${s.navn}${baner[s.id].length ? `<small>${banetekst(baner[s.id])}</small>` : ''}</span>`).join('')}</a>
-    ${['sosial', 'niva', 'teknikk'].map(x => status(x, okt, min)).join('')}
-    ${min ? `<p>Du er påmeldt <strong>${min.med.length ? NAVN.sosial : esc(valgtekst(min))}</strong>.</p>${makkerkort(min)}<a class="knapp ${min && okt[min.sone] ? '' : 'hoved'}" href="#pameldt">Se påmeldingen min</a>`
+    ${['sosial', 'niva', 'teknikk', 'test'].map(x => status(x, okt, min)).join('')}
+    ${min ? `<p>Du er påmeldt <strong>${min.med.length ? NAVN[min.sone] : esc(valgtekst(min))}</strong>.</p>${makkerkort(min)}<a class="knapp ${min && okt[min.sone] ? '' : 'hoved'}" href="#pameldt">Se påmeldingen min</a>`
     : meg && pameldte ? (okt.apen || admin ? '<a class="knapp hoved" href="#aktivitet">Meld deg på</a>' : '<p>Du er ikke påmeldt. Snakk med admin hvis du vil være med.</p>') : ''}
   </section>`;
 }

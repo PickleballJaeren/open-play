@@ -70,5 +70,5 @@ test('tekster, feil og fordeling', () => {
   const n = k => Object.values(foreslaFordeling(Array.from({ length: k }, (_, i) => `s${i}`), ['teknikk', 'niva'], id => -Number(id.slice(1)))).reduce((o, s) => ({ ...o, [s]: (o[s] ?? 0) + 1 }), {});
   assert.deepEqual([n(22), n(9), n(4)], [{ niva: 12, teknikk: 10 }, { niva: 4, teknikk: 5 }, { niva: 4 }]);
   assert.equal(foreslaFordeling(['s0', 's9'], ['niva'], () => 1).s0, 'niva');
-  assert.deepEqual(foreslaBaner(tell([{ sone: 'kommer' }]), 3), { niva: 0, sosial: 0, teknikk: 0 });
+  assert.deepEqual(foreslaBaner(tell([{ sone: 'kommer' }]), 3), { niva: 0, sosial: 0, teknikk: 0, test: 0 });
 });

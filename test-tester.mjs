@@ -32,4 +32,5 @@ test_('det admin skriver, og grensene', () => {
   assert.match(grensefeil({ ...STANDARD, shot: [25, 45, 101] }), /1 til 100/);
   assert.match(grensefeil({ ...STANDARD, volley: [4, NaN, 13] }), /hele tall/);
   assert.deepEqual([vis(test('shot'), 52), vis(test('dink'), 12), enhet(test('dink'), 4.6)], ['52 %', '12', '4,6 dinker']);
+  assert.equal(enhet(test('dink'), 1), '1 dink');
 });

@@ -6,7 +6,7 @@
   color-scheme:dark;
   --bunn:#050f1f;--flate:#0b1a30;--felt:#060e1c;--kant:#24364f;
   --tekst:#f1f5f9;--dempet:#a8b5c8;--bla:#2563eb;--lenke:#7fb0ff;--gul:#eab308;
-  --sosial:#22c55e;--niva:#f97316;--teknikk:#a78bfa;--fare:#ff9a9a;--farebunn:#c81e1e;
+  --sosial:#22c55e;--niva:#f97316;--teknikk:#a78bfa;--test:#38bdf8;--fare:#ff9a9a;--farebunn:#c81e1e;
   --tittel:'Bebas Neue',Impact,sans-serif;--tall:'DM Mono',ui-monospace,monospace;
 }
 *{box-sizing:border-box;margin:0}
@@ -44,13 +44,13 @@ input.pin{min-height:64px;text-align:center;font:500 32px var(--tall);letter-spa
 .velger button b{display:block;font:500 18px var(--tall)}
 .velger button[aria-pressed=true]{border:2px solid var(--niva);background:#33211b}
 .feil{color:var(--fare);min-height:22px;font-size:15px}
-.soner{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.soner{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px}
 .sone{padding:14px 8px;border-radius:12px;color:#06121f;font-weight:600;font-size:15px;line-height:1.25;text-align:center;display:grid;place-items:center;min-height:64px}
-.sosial{background:var(--sosial)}.niva{background:var(--niva)}.teknikk{background:var(--teknikk)}
+.sosial{background:var(--sosial)}.niva{background:var(--niva)}.teknikk{background:var(--teknikk)}.test{background:var(--test)}
 h3{font-size:15px;font-weight:600;color:var(--dempet)}
 .midt{text-align:center}.varsel{color:#fdba74}
 .tall{font:500 18px var(--tall)}h2 .tall{font-size:20px;color:var(--dempet);letter-spacing:0}
-.nivatekst{color:var(--niva)}.sosialtekst{color:var(--sosial)}.teknikktekst{color:var(--teknikk)}
+.nivatekst{color:var(--niva)}.sosialtekst{color:var(--sosial)}.teknikktekst{color:var(--teknikk)}.testtekst{color:var(--test)}
 a.soner{text-decoration:none;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .sone b{display:block;font:500 24px/1.2 var(--tall)}.sone small{display:block;font-size:14px;margin-top:4px}
 .valg>.vokser{flex:1;min-width:0}.valg svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--dempet);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -61,7 +61,7 @@ a.valg{color:inherit;text-decoration:none}
 .sosialvalg[aria-pressed=true]{border-color:var(--sosial);background:#0d2b2a}
 .teknikkvalg[aria-pressed=true]{border-color:var(--teknikk);background:#1b1f42}
 .sonekort{--sone:var(--niva);display:flex;flex-direction:column;gap:6px;width:100%;padding:18px;border-radius:18px;border:2px solid var(--sone);background:color-mix(in srgb,var(--sone) 12%,var(--bunn));color:var(--tekst);text-align:left;text-decoration:none}
-.sonekort.sosial{--sone:var(--sosial)}.sonekort.teknikk{--sone:var(--teknikk)}
+.sonekort.sosial{--sone:var(--sosial)}.sonekort.teknikk{--sone:var(--teknikk)}.sonekort.test{--sone:var(--test)}
 .sonenavn{font:400 28px/1.1 var(--tittel);letter-spacing:1px;color:var(--sone)}
 .plakat{display:flex;flex-direction:column;gap:8px;padding:24px 20px;border-radius:20px;color:#06121f;overflow-wrap:anywhere}
 .plakattittel{font:400 44px/1 var(--tittel);letter-spacing:1px}.plakatbane{font:400 34px/1.1 var(--tittel);letter-spacing:1px}
@@ -132,7 +132,7 @@ summary{gap:12px}summary>.vokser{flex:1}summary>.dempet{font-weight:400}
 .utfall{display:flex;gap:6px}.utfall span{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;font-weight:700;background:var(--kant)}
 .utfall .V{background:#14532d}.utfall .T{background:#4c1d24}
 .fliser{display:flex;flex-wrap:wrap;gap:8px}.flis{flex:1 1 30%;min-height:52px;padding:6px 10px;border-radius:12px;border:2px solid var(--kant);background:var(--flate);font-weight:600;line-height:1.2}
-.nivaflis[aria-pressed=true]{background:var(--niva);border-color:var(--niva);color:#06121f}.sosialflis[aria-pressed=true]{background:var(--sosial);border-color:var(--sosial);color:#06121f}.teknikkflis[aria-pressed=true]{background:var(--teknikk);border-color:var(--teknikk);color:#06121f}
+.nivaflis[aria-pressed=true]{background:var(--niva);border-color:var(--niva);color:#06121f}.sosialflis[aria-pressed=true]{background:var(--sosial);border-color:var(--sosial);color:#06121f}.testflis[aria-pressed=true]{background:var(--test);border-color:var(--test);color:#06121f}.teknikkflis[aria-pressed=true]{background:var(--teknikk);border-color:var(--teknikk);color:#06121f}
 .avkrysning i{display:grid;place-items:center;flex:none;width:26px;height:26px;border:2px solid var(--dempet);border-radius:7px;font-style:normal;font-weight:700;line-height:1}
 .valg.avkrysning[aria-pressed=true]{border-color:var(--bla)}.avkrysning[aria-pressed=true] i{background:var(--bla);border-color:var(--bla)}
 .festet{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--bunn)}
@@ -159,16 +159,22 @@ dialog form{display:flex;flex-direction:column;gap:14px}
 .slagene{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.slagene i{display:grid;place-items:center;height:28px;border:2px solid var(--kant);border-radius:8px;font-style:normal;font-weight:700;color:#06121f}.slagene .inne{background:var(--sosial);border-color:var(--sosial)}.slagene .bom{background:var(--kant)}.slagene .naa{border-color:var(--gul)}
 .slagknapp{min-height:104px;border:2px solid var(--kant);border-radius:18px;background:var(--flate);font:400 32px/1.05 var(--tittel);letter-spacing:1px}.slagknapp.inne{border-color:var(--sosial);background:var(--sosial);color:#06121f}.slagknapp:disabled{opacity:.5}
 .testrad{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;border:1px solid var(--kant);border-radius:12px;background:var(--flate)}.testrad label{flex:1;min-width:0;margin:0;font-size:16px;font-weight:400;color:var(--tekst);overflow-wrap:anywhere}.testrad input{width:84px;min-height:46px;padding:0 6px;text-align:center;font:500 20px var(--tall)}.testrad input::placeholder{font-size:14px;color:var(--dempet)}
+/* Ferdighetstest som aktivitet */
+.soner:has(.test),a.soner:has(.test),.fordeling:has(.test){grid-template-columns:repeat(auto-fit,minmax(116px,1fr))}
+.testplan strong{font-size:20px}.testvalgt[aria-pressed=true]{border-color:var(--test);background:#0c2a40}
+.halvdeler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.halvdeler>div{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:128px;padding:12px 8px;border:2px solid var(--kant);border-radius:12px;color:var(--dempet);text-align:center;overflow-wrap:anywhere}.halvdeler .min{border-color:var(--test);background:#0c2a40;color:var(--tekst)}.halvdeler strong{font-size:17px;font-weight:600}
+.testrader{display:flex;flex-direction:column;gap:10px}.testrader .kort{color:inherit;text-decoration:none}.testrader .neste{border:2px solid var(--test)}.testrader svg{width:20px;height:20px;fill:none;stroke:var(--dempet);stroke-width:2}
+.testpar{display:flex;flex-direction:column;gap:4px;padding-top:12px;border-top:1px solid var(--kant)}
 /* Todelt trening */
 .fordeling{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
-.delsone[aria-pressed=true]{border-color:var(--sone);background:color-mix(in srgb,var(--sone) 14%,var(--bunn))}.delsone{--sone:var(--niva);background:var(--flate);min-height:56px;font-size:18px}.delsone.sosial{--sone:var(--sosial)}.delsone.teknikk{--sone:var(--teknikk)}
+.delsone[aria-pressed=true]{border-color:var(--sone);background:color-mix(in srgb,var(--sone) 14%,var(--bunn))}.delsone{--sone:var(--niva);background:var(--flate);min-height:56px;font-size:18px}.delsone.sosial{--sone:var(--sosial)}.delsone.teknikk{--sone:var(--teknikk)}.delsone.test{--sone:var(--test)}
 .undervalg{padding-left:12px;border-left:2px solid var(--kant)}.undervalg .velger button[aria-pressed=true]{border-color:var(--gul);background:#2a2612}
 .velgselv,.gul{color:var(--gul);font-weight:600}
-.plan{border-width:2px}.nivaplan{border-color:var(--niva);background:#33211b}.sosialplan{border-color:var(--sosial);background:#0d2b2a}.teknikkplan{border-color:var(--teknikk);background:#1f2044}
+.plan{border-width:2px}.nivaplan{border-color:var(--niva);background:#33211b}.sosialplan{border-color:var(--sosial);background:#0d2b2a}.teknikkplan{border-color:var(--teknikk);background:#1f2044}.testplan{border:2px solid var(--test);background:#0c2a40}
 .tidslinje{list-style:none;padding:0;display:flex;flex-direction:column}
 .tidslinje li{--c:var(--dempet);position:relative;padding:0 0 18px 30px;overflow-wrap:anywhere}.tidslinje li:last-child{padding-bottom:4px}
 .tidslinje i{position:absolute;left:1px;top:6px;width:14px;height:14px;border-radius:7px;background:var(--c)}.tidslinje li:not(:last-child)::after{content:'';position:absolute;left:7px;top:26px;bottom:2px;width:2px;background:var(--kant)}
-.tidslinje .niva,.tidslinje .sosial,.tidslinje .teknikk{background:none}.tidslinje .niva{--c:var(--niva)}.tidslinje .sosial{--c:var(--sosial)}.tidslinje .teknikk{--c:var(--teknikk)}
+.tidslinje .niva,.tidslinje .sosial,.tidslinje .teknikk,.tidslinje .test{background:none}.tidslinje .test{--c:var(--test)}.tidslinje .niva{--c:var(--niva)}.tidslinje .sosial{--c:var(--sosial)}.tidslinje .teknikk{--c:var(--teknikk)}
 .tidslinje .velg i{background:none;border:3px solid var(--gul)}.tidslinje .senere i{background:none;border:3px solid var(--dempet)}.tidslinje strong{font-size:18px}
 .brikker{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.brikke{padding:4px 10px;border-radius:12px;background:#15263f;font-size:14px;font-weight:600;white-space:nowrap}
 .varselkort{border:2px solid var(--gul);background:#2a2612}.varselkort h3{color:var(--tekst);font-size:18px}.pausekort{border:2px solid var(--gul)}
@@ -178,13 +184,13 @@ dialog form{display:flex;flex-direction:column;gap:14px}
 .velgere{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .velgere label{display:grid;place-items:center;min-height:48px;margin:0;padding:4px 6px;border:2px solid var(--kant);border-radius:12px;background:var(--felt);color:var(--tekst);font-weight:400;text-align:center;cursor:pointer}
 .velgere input{position:absolute;width:1px;min-height:0;height:1px;padding:0;opacity:0}.velgere label:has(:checked){border-color:var(--gul);background:#2a2612}.velgere label:has(:focus-visible){outline:2px solid var(--lenke);outline-offset:2px}.velgere label:has(:disabled){opacity:.6}
-.over{margin-bottom:6px}.del{display:flex;flex-direction:column;gap:6px}.del legend{font:400 26px/1 var(--tittel);letter-spacing:1px;color:var(--tekst);margin-bottom:8px}.del .ovelser h3{margin-top:10px}
+.over{margin-bottom:6px}.del{display:flex;flex-direction:column;gap:6px}.del legend{font:400 26px/1 var(--tittel);letter-spacing:1px;color:var(--tekst);margin-bottom:8px}.del .ovelser h3,.del .testene h3{margin-top:10px}
 form:has([name=deler][value="1"]:checked) .del2,form:has([name=deler][value="1"]:checked) .baretodelt{display:none}
-.del:has([value=fri]:checked) .bareadmin,.del:has([value=admin]:checked) .barefri,.del:not(:has([value=teknikk]:checked)) .ovelser{display:none}
+.del:has([value=fri]:checked) .bareadmin,.del:has([value=admin]:checked) .barefri,.del:not(:has([value=teknikk]:checked)) .ovelser,.del:not(:has([value=test]:checked)) .testene{display:none}
 /* Storskjerm. --u er en hundredel av bredden på en 16:9-skjerm, så alt vokser med skjermen. */
 body.tv{--u:min(1vw,1.7778vh);height:100dvh;overflow:hidden}
 body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var(--u)*1.7) calc(var(--u)*2.4);font-size:calc(var(--u)*1.45);line-height:1.25}
-.tv-niva{--c:var(--niva)}.tv-sosial{--c:var(--sosial)}.tv-teknikk{--c:var(--teknikk)}.tv-ledig{--c:#3b4f6d}
+.tv-niva{--c:var(--niva)}.tv-sosial{--c:var(--sosial)}.tv-teknikk{--c:var(--teknikk)}.tv-test{--c:var(--test)}.tv-ledig{--c:#3b4f6d}
 .tvtopp{display:flex;align-items:center;gap:calc(var(--u)*2)}.tvtopp h1{flex:1;font-size:calc(var(--u)*4.2);line-height:1;letter-spacing:.03em;color:var(--gul);white-space:nowrap}
 .tvtopp time{font:500 calc(var(--u)*3)/1 var(--tall)}
 .tvsoneinfo{display:flex;align-items:center;gap:.5em;font-weight:600;white-space:nowrap}.tvsoneinfo i{width:.8em;height:.8em;border-radius:.2em;background:var(--c)}.tvsoneinfo span{font-weight:400;color:var(--dempet)}

@@ -401,3 +401,30 @@ test('bare admin endrer testgrensene', async () => {
   await assertSucceeds(getDoc(doc(spiller('a'), G)));
   await assertFails(setDoc(doc(admin(), G), { ...g, dink: [10, 5, 17] }));
 });
+
+// ---------- Ferdighetstest som aktivitet ----------
+test('Ferdighetstest i treningen: bare gyldige tester, baner og oppsett', async () => {
+  await klargjor();
+  const med = { soner: ['niva', 'sosial', 'teknikk', 'test'], tester: ['dink', 'shot'] };
+  await assertFails(updateDoc(doc(spiller('a'), O), med));
+  await assertSucceeds(updateDoc(doc(admin(), O), med));
+  await assertFails(updateDoc(doc(admin(), O), { tester: ['noe'] }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { fordeling: { niva: 3, sosial: 2, teknikk: 0, test: 2 } }));
+  await assertFails(updateDoc(doc(admin(), O), { fordeling: { niva: 3, sosial: 2, teknikk: 0, test: 3 } }));
+  const start = { apen: false, test: { status: 'spiller', siste: false, grupper: [{ bane: '6A', spillere: ['aa', 'bb'] }] } };
+  await assertFails(updateDoc(doc(spiller('a'), O), start));
+  await assertSucceeds(updateDoc(doc(admin(), O), start));
+  await assertFails(updateDoc(doc(admin(), O), { test: { ...start.test, noe: 1 } }));
+});
+test('påmelding til Ferdighetstest, alene eller med en venn', async () => {
+  await klargjor({ soner: ['niva', 'test'], tester: ['dink'] });
+  const db = spiller('a'), t = (mer = {}) => p('a', { sone: 'test', maate: 'miks', ...mer });
+  await assertSucceeds(setDoc(doc(db, pam('aa')), t()));
+  await assertSucceeds(updateDoc(doc(db, pam('aa')), { maate: 'venn', med: ['bb'] }));
+  for (const feil of [{ maate: null }, { maate: 'venn' }, { maate: 'fire', med: ['aa', 'cc', 'dd'] }, { med: ['aa'] }, { ovelse: 'dink' }]) await assertFails(setDoc(doc(db, pam('bb')), t(feil)));
+});
+test('et testresultat kan knyttes til treningen', async () => {
+  await finnes();
+  await assertSucceeds(setDoc(doc(spiller('a'), T('1')), prove('a', { okt: 'o1' })));
+  await assertFails(setDoc(doc(spiller('a'), T('2')), prove('a', { okt: 5 })));
+});

@@ -5,26 +5,32 @@
 //   niva     1-4 slik det var da testen ble tatt. Endres grensene senere, beholder gamle resultater nivået
 //   forsok   [tall] i dink og volley, null når admin har ført bare snittet
 //   truffet  antall av 25 i 3rd shot
+//   okt      treningen testen ble tatt i, når den ble tatt i aktiviteten Ferdighetstest
 //   selv     true når spilleren registrerte det selv, false når admin gjorde det
 export const FORSOK = 5, SLAG = 25;
 export const NIVAER = ['Under oppbygging', 'I fremgang', 'Solid', 'Behersker'];
 export const TESTER = [
-  { id: 'dink', navn: 'Dink-rally', type: 'snitt', slag: 'dinker', tekst: 'Hvor lenge holder du dinken i gang? Snitt av fem forsøk.', grenser: [5, 10, 17],
+  { id: 'dink', navn: 'Dink-rally', kort: 'Dink', type: 'snitt', slag: 'dinker', ett: 'dink', tekst: 'Hvor lenge holder du dinken i gang? Snitt av fem forsøk.', grenser: [5, 10, 17],
     regler: ['Begge står ved kjøkkenlinjen, diagonalt overfor hverandre. Bruk samme side hver gang du tar testen.', 'Sett ballen i gang med en rolig dink.',
       'Du får ett poeng for hver av <strong>dine</strong> dinker som går diagonalt over nettet og lander i kjøkkenet på makkerens side.',
       'Forsøket er over når ballen din går i nettet, lander utenfor den diagonale delen av kjøkkenet, eller spretter to ganger hos deg.'],
     trener: 'Dink and Volley' },
-  { id: 'volley', navn: 'Volley-rally', type: 'snitt', slag: 'volleyer', tekst: 'Hvor mange volleyer klarer du på rad? Snitt av fem forsøk.', grenser: [4, 8, 13],
+  { id: 'volley', navn: 'Volley-rally', kort: 'Volley', type: 'snitt', slag: 'volleyer', ett: 'volley', tekst: 'Hvor mange volleyer klarer du på rad? Snitt av fem forsøk.', grenser: [4, 8, 13],
     regler: ['Begge står bak kjøkkenlinjen, rett overfor hverandre.', 'Sett ballen i gang med et rolig slag i brysthøyde.',
       'Du får ett poeng for hver av <strong>dine</strong> volleyer som går over nettet, og som makkeren kan nå med ett steg.',
       'Forsøket er over når ballen din går i nettet eller ut, spretter hos deg, eller du tråkker i kjøkkenet.'],
     trener: 'Volley Reset eller Volley Drive' },
-  { id: 'shot', navn: '3rd shot / transition', type: 'prosent', slag: 'slag', tekst: 'Hvor mange av 25 drops lander i kjøkkenet?', grenser: [25, 45, 65],
+  { id: 'shot', navn: '3rd shot / transition', kort: '3rd shot', type: 'prosent', slag: 'slag', tekst: 'Hvor mange av 25 drops lander i kjøkkenet?', grenser: [25, 45, 65],
     regler: ['Du står bak grunnlinjen. Materen står ved kjøkkenlinjen på den andre siden.', 'Materen slår en dyp ball til deg, og du slår en drop etter ett sprett.',
       'Slaget teller når ballen går over nettet og lander i kjøkkenet. Linjen teller som inne.', 'Ta fem serier med fem baller. Gå noen steg fram etter hvert slag, og tilbake før neste ball.'],
     trener: '3rd Shot Drop' },
 ];
 export const test = id => TESTER.find(t => t.id === id);
+/** 'Dink-rally og Volley-rally'. felt er 'kort' når det er liten plass. */
+export function testnavn(ider, felt = 'navn') {
+  const l = TESTER.filter(t => ider?.includes(t.id)).map(t => t[felt]);
+  return l.length > 1 ? `${l.slice(0, -1).join(', ')} og ${l.at(-1)}` : l[0] ?? '';
+}
 export const STANDARD = Object.fromEntries(TESTER.map(t => [t.id, t.grenser]));
 
 /** Snittet med én desimal. Tomme forsøk er ikke med. */
@@ -34,7 +40,7 @@ export const nivaFor = (verdi, grenser) => 1 + grenser.filter(g => verdi >= g).l
 /** 12.4 -> '12,4', og '52 %' i 3rd shot */
 export const tall = v => String(Math.round(v * 10) / 10).replace('.', ',');
 export const vis = (t, v) => (t.type === 'prosent' ? `${v} %` : tall(v));
-export const enhet = (t, v) => (t.type === 'prosent' ? `${v} prosentpoeng` : `${tall(v)} ${t.slag}`);
+export const enhet = (t, v) => (t.type === 'prosent' ? `${v} prosentpoeng` : `${tall(v)} ${v === 1 ? t.ett : t.slag}`);
 
 /** Hva som mangler til neste nivå, eller null på det øverste. */
 export function tilNeste(verdi, grenser) {

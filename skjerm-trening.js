@@ -4,9 +4,11 @@ import { tilstand } from './tilstand.js';
 import { hentForrige, settForrige } from './lager.js';
 import { data } from './data.js';
 import { bestemt, egetValg, erStartet, planfeil } from './deler.js';
-import { SONER, OVELSER, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre } from './pamelding.js';
+import { TESTER } from './tester.js';
+import { SONER, OVELSER, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre, sumBaner } from './pamelding.js';
 
 const FORMAT = { niva: 'poeng', poengNiva: 15, poengSosial: 15 };
+const VANLIGE = ['niva', 'sosial', 'teknikk'], TESTVALG = ['dink', 'volley'];   // forslag første gang
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
 
 // ---------- Åpne og endre ----------
@@ -15,7 +17,7 @@ export function trening() {
   if (!admin) return bareAdmin('Trening');
   if (okt === undefined) return `${topp('Trening', 'Admin')}<p class="laster">Henter …</p>`;
   const f = hentForrige();
-  const t = okt ?? { fra: '18:00', til: '20:00', baner: 7, soner: SONER.map(s => s.id), ovelser: OVELSER.map(o => o.id), ...f, dato: nesteDato(f.dato, lokalDato(new Date())) };
+  const t = okt ?? { fra: '18:00', til: '20:00', baner: 7, soner: VANLIGE, ovelser: OVELSER.map(o => o.id), ...f, dato: nesteDato(f.dato, lokalDato(new Date())) };
   const okt2 = tilstand.okt2 ?? null, laast = !!okt && erStartet(okt), sistDel = okt?.del === 2;
   const p2 = okt2 ?? { valg: 'admin', soner: [], ovelser: OVELSER.map(o => o.id), ...f.del2 };
   const deler = okt ? (okt2 ? 2 : 1) : f.deler ?? 1;
@@ -45,12 +47,13 @@ function delskjema(d, o, laast, tittel) {
     <p class="dempet liten barefri">Spillerne kan velge mellom:</p><p class="dempet liten bareadmin">Velg én for alle, eller flere hvis du vil fordele spillerne. Velger du ingen, ser spillerne at planen kommer senere.</p>
     ${kryss(`soner${d}`, SONER, o.soner)}
     <div class="ovelser"><h3>Øvelser i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
-      <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div></fieldset>`;
+      <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
+    <div class="testene"><h3>Hvilke tester tar vi?</h3>${kryss(`tester${d}`, TESTER, o.tester?.length ? o.tester : TESTVALG)}</div></fieldset>`;
 }
 function lesDel(d, gammel) {
   const valgt = navn => [...document.querySelectorAll(`#treningsskjema [name=${navn}]:checked`)].map(x => x.value);
   const valg = valgt(`valg${d}`)[0] ?? gammel?.valg ?? 'fri', soner = valgt(`soner${d}`);
-  return { valg, soner, ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [] };
+  return { valg, soner, ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [] };
 }
 
 // ---------- Fordele baner ----------
@@ -61,15 +64,15 @@ export function baner(_, ny) {
   if (!admin) return bareAdmin('Fordel baner');
   if (!okt || !pameldte) return `${topp('Fordel baner', 'Admin')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   const n = tell(pameldte);
-  if (ny || utkast?.okt !== okt.id) utkast = { okt: okt.id, f: { ...(okt.fordeling ?? foreslaBaner(n, okt.baner)) }, format: { ...FORMAT, ...okt.format } };
+  if (ny || utkast?.okt !== okt.id) utkast = { okt: okt.id, f: { test: 0, ...(okt.fordeling ?? foreslaBaner(n, okt.baner)) }, format: { ...FORMAT, ...okt.format } };
   const { f, format } = utkast, soner = SONER.filter(s => okt.soner.includes(s.id));
-  const brukt = f.niva + f.sosial + f.teknikk, ledig = okt.baner - brukt, numre = banenumre(f);
+  const brukt = sumBaner(f), ledig = okt.baner - brukt, numre = banenumre(f);
   const kart = [...SONER.flatMap(s => numre[s.id].map(() => s.id)), ...Array(Math.max(0, ledig)).fill('ledig')];
   const status = Object.fromEntries(soner.map(s => [s.id, sonestatus(s.id, n, f[s.id])]));
   const steg = (gjor, id, verdi, navn, min, maks) => `<button class="steg" data-gjor="${gjor}" data-id="${id}" data-steg="-1" aria-label="Færre ${navn}" ${verdi <= min ? 'disabled' : ''}>−</button>
     <span class="tall stegtall">${verdi}</span><button class="steg" data-gjor="${gjor}" data-id="${id}" data-steg="1" aria-label="Flere ${navn}" ${verdi >= maks ? 'disabled' : ''}>+</button>`;
   const poengrad = (id, navn) => `<div class="rad"><span class="vokser">${navn}</span>${steg('poeng', id, format[id], `poeng i ${navn}`, 5, 50)}</div>`;
-  const uenig = okt.fordeling && SONER.some(s => okt.fordeling[s.id] !== f[s.id]);
+  const uenig = okt.fordeling && SONER.some(s => (okt.fordeling[s.id] ?? 0) !== f[s.id]);
   return `${topp('Fordel baner', `${pameldte.length} påmeldt · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}`)}
   <div class="banekart" role="img" aria-label="${soner.map(s => `${s.navn}: ${f[s.id]}`).join(', ')}. Ledig: ${ledig}">${kart.map((k, i) => `<span class="${k}">${i + 1}</span>`).join('')}</div>
   ${soner.map(s => `<div class="kort rad"><div class="vokser"><strong class="${s.id}tekst">${s.navn}</strong><div class="liten ${status[s.id].ok ? 'dempet' : 'varsel'}">${status[s.id].tekst}</div></div>${steg('antall', s.id, f[s.id], `baner til ${s.navn}`, 0, f[s.id] + ledig)}</div>`).join('')}
@@ -92,7 +95,7 @@ export const treningValg = {
     const to = document.querySelector('#treningsskjema [name=deler]:checked')?.value === '2', en = lesDel(1, okt), tto = to ? lesDel(2, okt2) : null;
     const ny = { fordeling: null, format: { ...FORMAT, ...(okt?.format ?? hentForrige().format) } };
     // En fordeling som ikke passer lenger, må lages på nytt.
-    const behold = (o, d) => { const f = o.fordeling; return f && f.niva + f.sosial + f.teknikk <= felles.baner && SONER.every(s => !f[s.id] || d.soner.includes(s.id)) ? f : null; };
+    const behold = (o, d) => { const f = o.fordeling; return f && sumBaner(f) <= felles.baner && SONER.every(s => !f[s.id] || d.soner.includes(s.id)) ? f : null; };
     const gikk = await lagre(el, async () => {
       // En trening som alt er i gang eller nettopp ferdig, skal fortsatt kunne rettes.
       const feil = treningsfeil(felles, okt && felles.dato === okt.dato ? felles.dato : lokalDato(new Date()))
@@ -105,7 +108,7 @@ export const treningValg = {
       return data.lagreDeler(okt?.id ?? null, { ...felles, ...en, ...(okt ? { fordeling: behold(okt, en) } : ny) }, okt2?.id ?? null, tto && { ...felles, ...tto, ...(okt2 ? { fordeling: behold(okt2, tto) } : ny) });
     });
     if (!gikk) return;
-    const husk = d => ({ ...d, ovelser: d.ovelser.length ? d.ovelser : OVELSER.map(o => o.id) });
+    const husk = d => ({ ...d, ovelser: d.ovelser.length ? d.ovelser : OVELSER.map(o => o.id), tester: d.tester.length ? d.tester : TESTVALG });
     if (okt?.del !== 2) settForrige({ ...hentForrige(), ...felles, ...husk(en), deler: to ? 2 : 1, ...(tto ? { del2: husk(tto) } : {}) });
     toast(okt ? 'Lagret' : 'Påmeldingen er åpen');
     location.hash = okt && (okt2 || tto) ? '#styr' : '#hjem';

@@ -7,9 +7,10 @@ import { datotekst, lokalDato } from './pamelding.js';
 import { navn } from './skjerm-pamelding.js';
 import { navnefeil, sokSpillere } from './navn.js';
 import { faner } from './skjerm-profil.js';
+import { testokt, paTestbane } from './skjerm-testbane.js';
 import { FORSOK, SLAG, NIVAER, TESTER, STANDARD, test, snitt, prosent, nivaFor, tilNeste, vis, enhet, tall, oversikt, sorterTester, resultat, lesFelt, grensefeil } from './tester.js';
 
-const pluss = (t, v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${tall(Math.abs(v))}${t.type === 'prosent' ? ' %' : ''}`;
+export const pluss = (t, v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${tall(Math.abs(v))}${t.type === 'prosent' ? ' %' : ''}`;
 const kortdato = d => datotekst(d).split(' ').slice(1).join(' ');
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
 const laster = tittel => `${topp(tittel, '')}<p class="laster">Henter …</p>`;
@@ -40,8 +41,14 @@ function venter(id, ny, tittel) {
   return hentet.liste && grenser ? null : laster(tittel);
 }
 
+/** Egne tester, når de er hentet. Henter dem ellers, og tegner siden på nytt når de er klare. */
+export function minOversikt(id) {
+  if (hentet.id !== hentMeg()) hent(hentMeg());
+  return hentet.liste ? oversikt(hentet.liste, id) : null;
+}
+
 // ---------- Fanen i profilen ----------
-const merke = n => `<span class="brikke niva${n}">${n} ${NIVAER[n - 1]}</span>`;
+export const merke = n => `<span class="brikke niva${n}">${n} ${NIVAER[n - 1]}</span>`;
 const trapp = n => `<div class="trapp niva${n}" aria-hidden="true">${NIVAER.map((_, i) => `<i class="${i < n ? 'pa' : ''}"></i>`).join('')}</div>`;
 
 export function profiltester(id = hentMeg(), ny) {
@@ -144,7 +151,7 @@ export function testresultat(id, ny) {
   <section class="plakat testplakat"><strong>${!forrige ? 'Din første test' : beste ? 'Ditt beste så langt' : 'Bra jobbet'}</strong><span class="plakatstor">${vis(t, siste.verdi)}</span><strong>Nivå ${siste.niva}, ${NIVAER[siste.niva - 1]}</strong></section>
   <section class="kort stabel">${forrige ? linje('Forrige gang', vis(t, forrige.verdi)) + linje('Endring', pluss(t, siste.verdi - forrige.verdi), siste.verdi > forrige.verdi ? 'framgang' : '') : ''}${n ? linje(`Til nivå ${n.niva}`, enhet(t, n.mangler)) : linje('Nivå', 'Øverst')}</section>
   <p>Vil du bli bedre på dette? <strong>${t.trener}</strong> i Teknikk trener det samme.</p>
-  <div class="bunn"><a class="knapp" href="#tatest">Ta en test til</a><a class="knapp hoved" href="#profiltester">Til min utvikling</a></div>`;
+  <div class="bunn">${paTestbane(hentMeg()) ? '<a class="knapp" href="#profiltester">Til min utvikling</a><a class="knapp hoved" href="#testbane">Tilbake til banen</a>' : '<a class="knapp" href="#tatest">Ta en test til</a><a class="knapp hoved" href="#profiltester">Til min utvikling</a>'}</div>`;
 }
 
 // ---------- Admin ----------
@@ -153,7 +160,8 @@ const felter = new Map();   // 'dink/spiller-id' -> det admin har skrevet
 const fylt = () => [...felter].filter(([, v]) => v.trim());
 
 function rader() {
-  const med = new Set(tilstand.pameldte?.map(p => p.id)), t = test(valgtTest);
+  // De som tar testene nå, står først.
+  const med = new Set(tilstand.okt?.test?.status === 'spiller' ? tilstand.okt.test.grupper.flatMap(g => g.spillere) : tilstand.pameldte?.map(p => p.id)), t = test(valgtTest);
   const liste = sokSpillere(tilstand.spillere, sok).sort((a, b) => med.has(b.id) - med.has(a.id));
   return liste.map(s => `<li class="testrad"><label for="t-${esc(s.id)}">${esc(s.navn)}</label><input id="t-${esc(s.id)}" class="testfelt" data-test="${valgtTest}" data-id="${esc(s.id)}" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="${t.type === 'prosent' ? `av ${SLAG}` : ''}" value="${esc(felter.get(`${valgtTest}/${s.id}`) ?? '')}"></li>`).join('') || '<li class="dempet">Ingen treff.</li>';
 }
@@ -209,7 +217,7 @@ export const testValg = {
   testAngre: el => endre(el.dataset.id, { slag: utkast(el.dataset.id).slag.slice(0, -1) }),
   testLagre: async el => {
     const { id } = el.dataset, u = utkast(id), meg = hentMeg();
-    if (!await lagre(el, () => { krevGrenser(); return data.lagreTester([{ spiller: meg, dato: u.dato, selv: true, ...resultat(id, u.slag ? { truffet: u.slag.filter(Boolean).length } : { forsok: u.forsok }, grenser[id]) }]); })) return;
+    if (!await lagre(el, () => { krevGrenser(); return data.lagreTester([{ spiller: meg, dato: u.dato, selv: true, ...resultat(id, u.slag ? { truffet: u.slag.filter(Boolean).length } : { forsok: u.forsok }, grenser[id]), ...testokt(meg, id) }]); })) return;
     settTestutkast(null);
     await hent(meg);
     location.hash = `#testresultat/${id}`;
@@ -236,7 +244,7 @@ export const testValg = {
     const dato = lokalDato(new Date());
     const liste = fylt().map(([k, v]) => {
       const [t, spiller] = k.split('/');
-      try { return { spiller, dato, selv: false, ...resultat(t, lesFelt(t, v), grenser[t]) }; } catch (e) { throw brukerfeil(`${navn(spiller)}, ${test(t).navn}: skriv ${e.message}.`); }
+      try { return { spiller, dato, selv: false, ...resultat(t, lesFelt(t, v), grenser[t]), ...testokt(spiller, t) }; } catch (e) { throw brukerfeil(`${navn(spiller)}, ${test(t).navn}: skriv ${e.message}.`); }
     });
     await data.lagreTester(liste);
     felter.clear();

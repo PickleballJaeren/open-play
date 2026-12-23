@@ -9,7 +9,7 @@ import { brukerfeil } from './feil.js';
 const NOKKEL = 'openplay_prove';
 const PROVEPIN = '123456';
 let spillere = {}, okt = null, okt2 = null, pameldinger = {}, pameldinger2 = {}, runder = [], admin = false;
-const spillerLyttere = new Set(), adminLyttere = new Set(), oktLyttere = new Set(), pameldteLyttere = new Map(), rundeLyttere = new Set();
+const testLyttere = new Set(), spillerLyttere = new Set(), adminLyttere = new Set(), oktLyttere = new Set(), pameldteLyttere = new Map(), rundeLyttere = new Set();
 
 const synlige = () => sorterSpillere(Object.entries(spillere).map(([id, s]) => ({ id, ...s })));
 function lagre() {
@@ -31,6 +31,7 @@ function lesTrening() {
 // Flere faner i samme nettleser følger hverandre, så flere spillere kan prøves samtidig.
 addEventListener('storage', e => {
   if (e.key === `${NOKKEL}_trening`) { lesTrening(); siFra(); }
+  if (e.key === `${NOKKEL}_tester`) testLyttere.forEach(f => f());
   if (e.key === NOKKEL) { lesSpillere(); spillerLyttere.forEach(cb => cb(synlige())); }
 });
 function lesSpillere() { try { spillere = JSON.parse(localStorage.getItem(NOKKEL)) ?? {}; } catch { spillere = {}; } }
@@ -188,11 +189,14 @@ export async function meldPaFlere(oktId, ider, valg) {
   return nye.length;
 }
 export async function hentTester(id) { return Object.entries(les('tester')).filter(([, r]) => r.spiller === id).map(([k, r]) => ({ ...r, id: k, min: r.selv })); }
+const okttester = (okt, ider) => Object.entries(les('tester')).filter(([, r]) => r.okt === okt && (!ider || ider.includes(r.spiller))).map(([k, r]) => ({ ...r, id: k, min: r.selv }));
+export function lyttTester(oktId, ider, cb) { const f = () => cb(okttester(oktId, ider)); testLyttere.add(f); f(); return () => testLyttere.delete(f); }
 export async function lagreTester(liste) {
   if (liste.some(r => !r.selv)) krevAdmin();
   skriv('tester', { ...les('tester'), ...Object.fromEntries(liste.map((r, i) => [`t${Date.now()}-${i}`, { ...r, tid: Date.now() }])) });
+  testLyttere.forEach(f => f());
 }
-export async function slettTest(id) { const { [id]: _, ...resten } = les('tester'); skriv('tester', resten); }
+export async function slettTest(id) { const { [id]: _, ...resten } = les('tester'); skriv('tester', resten); testLyttere.forEach(f => f()); }
 export async function hentTestgrenser() { return les('testgrenser'); }
 export async function lagreTestgrenser(g) { krevAdmin(); skriv('testgrenser', g); }
 export async function laasOpp(pin) {

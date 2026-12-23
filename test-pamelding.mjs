@@ -83,11 +83,11 @@ test('halve par og fjernede spillere ryddes bort', () => {
 
 const N = (niva, sosial, teknikk, par = Math.floor(teknikk / 2)) => ({ niva, sosial, teknikk, par });
 test('forslag til baner', () => {
-  assert.deepEqual(foreslaBaner(N(12, 8, 4), 7), { niva: 3, sosial: 2, teknikk: 1 });
-  assert.deepEqual(foreslaBaner(N(13, 0, 0), 7), { niva: 3, sosial: 0, teknikk: 0 });
-  assert.deepEqual(foreslaBaner(N(3, 3, 1), 7), { niva: 0, sosial: 0, teknikk: 0 });
-  assert.deepEqual(foreslaBaner(N(8, 8, 8), 3), { niva: 1, sosial: 1, teknikk: 1 });
-  assert.deepEqual(foreslaBaner(N(0, 0, 0), 7), { niva: 0, sosial: 0, teknikk: 0 });
+  assert.deepEqual(foreslaBaner(N(12, 8, 4), 7), { niva: 3, sosial: 2, teknikk: 1, test: 0 });
+  assert.deepEqual(foreslaBaner(N(13, 0, 0), 7), { niva: 3, sosial: 0, teknikk: 0, test: 0 });
+  assert.deepEqual(foreslaBaner(N(3, 3, 1), 7), { niva: 0, sosial: 0, teknikk: 0, test: 0 });
+  assert.deepEqual(foreslaBaner(N(8, 8, 8), 3), { niva: 1, sosial: 1, teknikk: 1, test: 0 });
+  assert.deepEqual(foreslaBaner(N(0, 0, 0), 7), { niva: 0, sosial: 0, teknikk: 0, test: 0 });
   for (let a = 0; a < 25; a++) for (let b = 0; b < 25; b++) for (let c = 0; c < 9; c++) for (const baner of [1, 4, 7]) {
     const f = foreslaBaner(N(a, b, c), baner);
     assert.ok(f.niva + f.sosial + f.teknikk <= baner);
@@ -96,7 +96,7 @@ test('forslag til baner', () => {
 });
 test('teknikk teller par som øver på det samme', () => {
   const t = o => P('teknikk', null, [], o);
-  assert.deepEqual(tell([t('dink'), t('dink'), t('dink'), t('singles'), P('niva')]), { niva: 1, sosial: 0, teknikk: 4, par: 1 });
+  assert.deepEqual(tell([t('dink'), t('dink'), t('dink'), t('singles'), P('niva')]), { niva: 1, sosial: 0, teknikk: 4, test: 0, par: 1 });
 });
 test('status per sone', () => {
   const s = (sone, n, b) => sonestatus(sone, n, b);
@@ -112,6 +112,6 @@ test('status per sone', () => {
 });
 test('banenumre', () => {
   const b = banenumre({ niva: 3, sosial: 2, teknikk: 1 });
-  assert.deepEqual(b, { niva: [1, 2, 3], sosial: [4, 5], teknikk: [6] });
+  assert.deepEqual(b, { niva: [1, 2, 3], sosial: [4, 5], teknikk: [6], test: [] });
   assert.deepEqual([banetekst(b.niva), banetekst(b.teknikk), banetekst([])], ['Bane 1, 2 og 3', 'Bane 6', '']);
 });

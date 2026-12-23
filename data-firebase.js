@@ -362,7 +362,13 @@ export async function meldPaFlere(oktId, ider, { sone, maate, ovelse }) {
 export async function hentTester(spillerId) {
   const snap = await getDocs(query(testene, where('spiller', '==', spillerId)));
   if (snap.empty && snap.metadata.fromCache) throw Object.assign(new Error('uten nett'), { code: 'unavailable' });
-  return snap.docs.map(d => { const { uid, tid, ...r } = d.data(); return { ...r, id: d.id, tid: tid?.toMillis() ?? Date.now(), min: uid === auth.currentUser.uid }; });
+  return snap.docs.map(testfra);
+}
+const testfra = d => { const { uid, tid, ...r } = d.data(); return { ...r, id: d.id, tid: tid?.toMillis() ?? Date.now(), min: uid === auth.currentUser.uid }; };
+/** ider begrenser til gruppen på banen, så hver telefon leser så lite som mulig. */
+export function lyttTester(oktId, ider, cb, feil) {
+  const q = query(testene, where('okt', '==', oktId), ...(ider ? [where('spiller', 'in', ider.slice(0, 30))] : []));
+  return onSnapshot(q, snap => cb(snap.docs.map(testfra)), feil);
 }
 /** Databasereglene slår opp hver spiller, og har et tak på 20 oppslag per gang. */
 export async function lagreTester(liste) {

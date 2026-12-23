@@ -13,6 +13,7 @@ import { sluttresultat } from './nivaspill.js';
 import { krevRunde } from './skjerm-endre.js';
 import { delkort, harPlan } from './skjerm-deler.js';
 import { teknikkkort, styrTeknikk } from './skjerm-teknikk.js';
+import { testaktivitet, styrTest } from './skjerm-testbane.js';
 
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
 const lenke = (href, tekst, under) => `<a class="valg" href="${href}"><span class="vokser"><strong>${tekst}</strong><br><span class="dempet liten">${under}</span></span>${ikon('videre')}</a>`;
@@ -58,13 +59,14 @@ export function styr(sone) {
   if (okt === null) return `${topp('Styr treningen', 'Admin')}<p>Ingen trening er åpnet.</p>`;
   if (!okt || !runder || !pameldte || !spillere) return `${topp('Styr treningen', 'Admin')}<p class="laster">Henter …</p>`;
   if (sone === 'teknikk' && okt.teknikk?.status === 'spiller') return styrTeknikk();
+  if (sone === 'test' && okt.test?.status === 'spiller') return styrTest();
   const r = NAVN[sone] && okt[sone]?.status === 'spiller' ? runderI(sone).at(-1) : null;
   if (!r) {
     const soner = ['niva', 'sosial'].filter(s => okt.soner.includes(s) || okt[s]);
     if (tilstand.okt2 && !tilstand.pameldte2) return `${topp('Styr treningen', 'Admin')}<p class="laster">Henter …</p>`;
     const pause = tilstand.fase === 'pause', { en, to } = harPlan() ? delkort() : { en: '', to: '' };
     // I pausen er det bare det som ble spilt i del 1 som er verdt å vise.
-    const kortene = `${en}${soner.filter(s => !pause || okt[s]).map(kort).join('')}${(okt.soner.includes('teknikk') && !pause) || okt.teknikk ? teknikkkort() : ''}`;
+    const kortene = `${en}${soner.filter(s => !pause || okt[s]).map(kort).join('')}${(okt.soner.includes('teknikk') && !pause) || okt.teknikk ? teknikkkort() : ''}${(okt.soner.includes('test') && !pause) || okt.test ? testaktivitet() : ''}`;
     const under = { del1: 'Del 1', pause: 'Pause', klar: 'Del 2', del2: 'Del 2' }[tilstand.fase] ?? 'Admin';
     if (pause) return `${topp('Styr treningen', under)}${to}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}<h2>Del 1</h2>${kortene}`;
     return `${topp('Styr treningen', under)}${kortene}
@@ -108,7 +110,7 @@ export const styrValg = {
   gjenapne: el => {
     const sone = el.dataset.id;
     dialog(`<h2>Åpne ${NAVN[sone]} igjen?</h2>
-      <p>${sone !== 'sosial' ? 'Ratingen settes tilbake til slik den var før kvelden, og regnes på nytt når du avslutter.' : 'Spillerne kan føre og rette poeng igjen.'}${sone === 'teknikk' ? '' : ' Det starter ingen ny runde før du fjerner krysset for siste runde.'}</p>
+      <p>${sone === 'test' ? 'Banene kommer tilbake, og spillerne kan ta flere tester.' : sone !== 'sosial' ? 'Ratingen settes tilbake til slik den var før kvelden, og regnes på nytt når du avslutter.' : 'Spillerne kan føre og rette poeng igjen.'}${['teknikk', 'test'].includes(sone) ? '' : ' Det starter ingen ny runde før du fjerner krysset for siste runde.'}</p>
       <button class="knapp hoved" type="submit">Åpne igjen</button>`, async () => {
       await data.gjenapneSone(tilstand.okt.id, sone);
       location.hash = `#styr/${sone}`;
@@ -151,7 +153,7 @@ export const styrValg = {
   avbrytSone: el => {
     const sone = el.dataset.id;
     dialog(`<h2>Avbryte uten å lagre?</h2>
-      <p>${sone === 'teknikk' ? 'Banene i Teknikk' : `Alle rundene og poengene i ${NAVN[sone]}`} slettes${sone !== 'sosial' ? ', og ingen får ny rating' : ''}. Dette kan ikke angres. Påmeldingene beholdes, så du kan starte på nytt.</p>
+      <p>${sone === 'test' ? 'Oppsettet av banene slettes. Testene som er registrert, beholdes' : `${sone === 'teknikk' ? 'Banene i Teknikk' : `Alle rundene og poengene i ${NAVN[sone]}`} slettes${sone !== 'sosial' ? ', og ingen får ny rating' : ''}`}. Dette kan ikke angres. Påmeldingene beholdes, så du kan starte på nytt.</p>
       <button class="knapp fare" type="submit">Slett og avbryt</button>`, async () => {
       await data.avbrytSone(tilstand.okt.id, sone, runderI(sone).map(r => r.id));
       toast(`${NAVN[sone]} er avbrutt`);

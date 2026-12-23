@@ -86,6 +86,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Todelt trening: påmelding, pausen, fordeling og start av del 2 | `skjerm-deler.js` |
 | Ferdighetstester: regler, nivåer og grenser (testet) | `tester.js` |
 | Ferdighetstester: ta test, utvikling og admins registrering | `skjerm-tester.js` |
+| Ferdighetstest som aktivitet: par og halve baner (testet) | `testbane.js` |
+| Ferdighetstest som aktivitet: banen din og admins styring | `skjerm-testbane.js` |
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
 | Baner, opprykk og rating i Nivåspill (testet) | `nivaspill.js` |
 | Baner, sluttrekkefølge og rating i Teknikk (testet) | `teknikk.js` |

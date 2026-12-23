@@ -1,8 +1,8 @@
 // Ren logikk for trening, påmelding og banefordeling. Ingen DOM og ingen database.
 //
 // En påmelding: { sone, maate, ovelse, med }
-//   sone    'niva' | 'sosial' | 'teknikk', eller 'kommer' når den ikke er bestemt ennå (se deler.js)
-//   maate   bare sosial: 'miks' | 'venn' | 'fire'
+//   sone    'niva' | 'sosial' | 'teknikk' | 'test', eller 'kommer' når den ikke er bestemt ennå (se deler.js)
+//   maate   sosial: 'miks' | 'venn' | 'fire'. test: 'miks' (appen finner makker) | 'venn'
 //   ovelse  bare teknikk
 //   med     de andre i paret eller gruppen (0, 1 eller 3 spiller-id-er)
 import { brukerfeil } from './feil.js';
@@ -12,7 +12,10 @@ export const SONER = [
   { id: 'niva', navn: 'Nivåspill', tekst: 'Møt spillere på ditt nivå, med opprykk og nedrykk mellom banene. Gir rating.' },
   { id: 'sosial', navn: 'Sosial Americano', tekst: 'Spill med venner eller bli kjent med nye. Poengene teller bare den kvelden.' },
   { id: 'teknikk', navn: 'Teknikk', tekst: 'Øv på én ferdighet mot en motspiller. Gir rating i kategorien.' },
+  { id: 'test', navn: 'Ferdighetstest', tekst: 'To og to tar testene sammen. Resultatet kommer i Min utvikling, og påvirker ikke ratingen.' },
 ];
+/** Aktivitetene der du kan velge hvem du er sammen med. */
+export const medMakker = sone => sone === 'sosial' || sone === 'test';
 export const MAATER = [
   { id: 'venn', navn: 'Spill med en venn', tekst: 'Dere er faste partnere og møter nye motstandere.', andre: 1 },
   { id: 'miks', navn: 'Miks meg', tekst: 'Ny partner og nye motstandere i hver kamp.', andre: 0 },
@@ -88,9 +91,9 @@ export function ryddPameldte(kart, spillere) {
   const navn = new Map(spillere.map(s => [s.id, s.navn]));
   return Object.entries(kart).filter(([id]) => navn.has(id)).map(([id, p]) => {
     const med = p.med ?? [];
-    const hel = [id, ...med].every(a => navn.has(a) && kart[a]?.maate === p.maate
+    const hel = [id, ...med].every(a => navn.has(a) && kart[a]?.sone === p.sone && kart[a].maate === p.maate
       && [id, ...med].every(b => b === a || kart[a].med?.includes(b)));
-    return { ...(p.sone === 'sosial' && !hel ? miks(p) : p), id, navn: navn.get(id) };
+    return { ...(medMakker(p.sone) && !hel ? miks(p) : p), id, navn: navn.get(id) };
   }).sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
 }
 
@@ -105,13 +108,13 @@ function slipp(kart, id) {
  * Hvorfor spiller m ikke kan bli med i gruppen, eller null når det går.
  * Den som har valgt Miks meg, har sagt at han vil møte nye, og kan bare settes i et par av admin.
  */
-export function opptatt(kart, gruppe, m, navn = x => x, admin = false) {
+export function opptatt(kart, gruppe, m, navn = x => x, admin = false, sone = 'sosial') {
   const naa = { ...kart, ...slipp(kart, gruppe[0]) }, p = naa[m];
   if (!p || p.sone === 'kommer') return null;
-  if (p.sone !== 'sosial') return `${navn(m)} er alt påmeldt ${finn(SONER, p.sone).navn}, og må bytte aktivitet først.`;
-  if (!admin && kart[m].maate === 'miks') return `${navn(m)} har valgt Miks meg. Vil dere spille sammen, må ${navn(m)} melde seg av først.`;
+  if (p.sone !== sone) return `${navn(m)} er alt påmeldt ${finn(SONER, p.sone).navn}, og må bytte aktivitet først.`;
+  if (!admin && sone === 'sosial' && kart[m].maate === 'miks') return `${navn(m)} har valgt Miks meg. Vil dere spille sammen, må ${navn(m)} melde seg av først.`;
   const annen = p.med?.find(x => !gruppe.includes(x) && naa[x]?.med?.includes(m));
-  return annen ? `${navn(m)} spiller alt sammen med ${navn(annen)}.` : null;
+  return annen ? `${navn(m)} ${sone === 'test' ? 'er' : 'spiller'} alt sammen med ${navn(annen)}.` : null;
 }
 
 /**
@@ -124,22 +127,22 @@ export function endringer(kart, id, valg, navn = x => x, admin = false) {
   if (!valg) return { ...ut, [id]: null };
 
   const gruppe = [id, ...(valg.med ?? [])];
-  if (valg.sone === 'sosial') {
+  if (medMakker(valg.sone)) {
     const antall = finn(MAATER, valg.maate).andre;
     if (gruppe.length !== antall + 1 || new Set(gruppe).size !== gruppe.length) {
-      throw brukerfeil(antall === 1 ? 'Velg hvem du spiller med.' : 'Velg de tre andre i gruppen.');
+      throw brukerfeil(antall === 1 ? (valg.sone === 'test' ? 'Velg hvem du tar testene med.' : 'Velg hvem du spiller med.') : 'Velg de tre andre i gruppen.');
     }
   }
   for (const m of gruppe.slice(1)) {
-    const grunn = opptatt(kart, gruppe, m, navn, admin);
+    const grunn = opptatt(kart, gruppe, m, navn, admin, valg.sone);
     if (grunn) throw brukerfeil(grunn);
   }
   for (const m of gruppe) {
     ut[m] = {
       sone: valg.sone,
-      maate: valg.sone === 'sosial' ? valg.maate : null,
+      maate: medMakker(valg.sone) ? valg.maate : null,
       ovelse: valg.sone === 'teknikk' ? valg.ovelse : null,
-      med: valg.sone === 'sosial' ? gruppe.filter(x => x !== m) : [],
+      med: medMakker(valg.sone) ? gruppe.filter(x => x !== m) : [],
     };
   }
   return ut;
@@ -149,7 +152,7 @@ export function endringer(kart, id, valg, navn = x => x, admin = false) {
 
 /** Antall per sone. I Teknikk teller hele par, for begge må øve på det samme. */
 export function tell(pameldte) {
-  const n = { niva: 0, sosial: 0, teknikk: 0, par: 0 };
+  const n = { niva: 0, sosial: 0, teknikk: 0, test: 0, par: 0 };
   for (const p of pameldte) if (p.sone in n) n[p.sone]++;
   for (const o of OVELSER) n.par += Math.floor(pameldte.filter(p => p.ovelse === o.id).length / 2);
   return n;
@@ -157,13 +160,15 @@ export function tell(pameldte) {
 
 // Hvor mange baner sonen kan fylle. Nivåspill og Americano må ha fire på banen.
 // I Teknikk er en pickleballbane delt i to halve, med ett par på hver.
-const onsket = (sone, n) => (sone === 'teknikk' ? Math.ceil(n.par / 2) : Math.floor(n[sone] / 4));
+// Det samme gjelder Ferdighetstest, men der er de tre på én halvdel når det er oddetall.
+const testpar = n => Math.floor((n.test ?? 0) / 2);
+const onsket = (sone, n) => (sone === 'teknikk' ? Math.ceil(n.par / 2) : sone === 'test' ? Math.ceil(testpar(n) / 2) : Math.floor(n[sone] / 4));
 // Hvor mange som får spille samtidig. Nivåspill kan ha fem på en bane.
-const plasser = (sone, n, baner) => (sone === 'teknikk' ? Math.min(n.par, baner * 2) * 2 : Math.min(n[sone], baner * (sone === 'niva' ? 5 : 4)));
+const plasser = (sone, n, baner) => (sone === 'test' ? (baner * 2 >= testpar(n) ? n.test : baner * 4) : sone === 'teknikk' ? Math.min(n.par, baner * 2) * 2 : Math.min(n[sone], baner * (sone === 'niva' ? 5 : 4)));
 
 /** Foreslår antall baner per sone. Er det for få, går neste bane dit størst andel mangler plass. */
 export function foreslaBaner(n, baner) {
-  const f = { niva: 0, sosial: 0, teknikk: 0 };
+  const f = { niva: 0, sosial: 0, teknikk: 0, test: 0 };
   for (let i = 0; i < baner; i++) {
     const neste = SONER.map(s => s.id).filter(s => f[s] < onsket(s, n))
       .map(s => ({ s, uten: 1 - plasser(s, n, f[s]) / n[s] }))
@@ -176,17 +181,21 @@ export function foreslaBaner(n, baner) {
 
 /** { ok, tekst } om hvordan spillerne i sonen får plass på så mange baner. */
 export function sonestatus(sone, n, baner) {
-  const antall = n[sone];
+  const antall = n[sone] ?? 0;
   if (!antall) return { ok: !baner, tekst: baner ? 'Ingen påmeldte' : 'Ingen påmeldte ennå' };
   const kan = onsket(sone, n), hviler = antall - plasser(sone, n, baner);
   const pers = `${antall} ${antall === 1 ? 'spiller' : 'spillere'}`;
-  if (!kan) return { ok: false, tekst: `${pers}, ${sone === 'teknikk' ? 'mangler motspiller' : `trenger ${4 - antall} til for å fylle en bane`}` };
+  if (!kan) return { ok: false, tekst: `${pers}, ${sone === 'teknikk' ? 'mangler motspiller' : sone === 'test' ? 'mangler en makker' : `trenger ${4 - antall} til for å fylle en bane`}` };
   if (!baner) return { ok: false, tekst: `${pers}, har ingen bane` };
   if (baner > kan) return { ok: false, tekst: `${pers}, fyller bare ${kan} ${kan === 1 ? 'bane' : 'baner'}` };
   if (!hviler) return { ok: true, tekst: `${pers}, alle får spille` };
+  if (sone === 'test') return { ok: false, tekst: `${pers}, noen må dele halv bane` };
   if (sone === 'teknikk') return { ok: false, tekst: `${pers}, ${hviler} uten motspiller eller plass` };
   return { ok: baner === kan, tekst: `${pers}, ${hviler} hviler hver runde` };
 }
+
+/** Antall baner som er delt ut. Treninger fra før Ferdighetstest kom, mangler test. */
+export const sumBaner = f => SONER.reduce((s, { id }) => s + (f?.[id] ?? 0), 0);
 
 /** Banenumrene til hver sone, i fast rekkefølge: { niva: [1,2,3], sosial: [4,5], teknikk: [6] } */
 export function banenumre(fordeling) {

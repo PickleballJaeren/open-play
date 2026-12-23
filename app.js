@@ -6,12 +6,13 @@ import { hjem } from './skjerm-hjem.js';
 import { hvem, treff, hvemValg } from './skjerm-hvem.js';
 import { spillere, fjernede, spillereValg } from './skjerm-spillere.js';
 import { arkiv, arkivValg } from './skjerm-arkiv.js';
-import { aktivitet, sosial, teknikk, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
+import { aktivitet, sosial, teknikk, meldtest, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
 import { meldflere, oppdaterFlere, sokFlere, flereValg } from './skjerm-flere.js';
 import { trening, baner, treningValg } from './skjerm-trening.js';
 import { bane, stilling } from './skjerm-bane.js';
 import { nivabane, nivaresultat } from './skjerm-niva.js';
 import { teknikkbane, teknikkslutt, teknikkbytt, teknikkValg } from './skjerm-teknikk.js';
+import { testbane, testbytt, folgTester, testbaneValg } from './skjerm-testbane.js';
 import { rating } from './skjerm-rating.js';
 import { storskjerm, tvValg } from './skjerm-tv.js';
 import { profil, profilteknikk, profilValg } from './skjerm-profil.js';
@@ -25,10 +26,10 @@ import { fordelt, del2, fase } from './deler.js';
 import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, storskjerm, poeng, styr, bytt, oppsett };
+const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, storskjerm, poeng, styr, bytt, oppsett };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg,
+  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -54,6 +55,7 @@ let sist = null, skjemaFor = null;
 function tegn() {
   folgMed();
   folgFase(gjeldende()[0]);
+  folgTester(...gjeldende());
   const [navn, id] = gjeldende(), sted = `${navn}/${id ?? ''}`;
   document.body.classList.toggle('tv', navn === 'storskjerm');
   if (tilstand.feil && !tilstand.spillere && navn !== 'storskjerm') {

@@ -4,7 +4,7 @@ import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { SONER, OVELSER, finn } from './pamelding.js';
-import { KOMMER, bestemt, erStartet } from './deler.js';
+import { KOMMER, bestemt, standard, erStartet } from './deler.js';
 
 let sone = null, ovelse = null, sok = '';
 const valgt = new Set();
@@ -19,7 +19,7 @@ function aktiviteter() {
   const { okt } = tilstand, knapp = (gjor, x, naa, klasse) => `<button class="${klasse}" data-gjor="${gjor}" data-id="${x.id}" aria-pressed="${x.id === naa}">${x.navn}</button>`;
   return `<div class="fliser" role="group" aria-label="Aktivitet">${SONER.filter(s => okt.soner.includes(s.id)).map(s => knapp('flereSone', s, sone, `flis ${s.id}flis`)).join('')}</div>
     ${sone === 'teknikk' ? `<h3>Hvilken øvelse?</h3><div class="fliser" role="group" aria-label="Øvelse">${OVELSER.filter(o => okt.ovelser.includes(o.id)).map(o => knapp('flereOvelse', o, ovelse, 'flis teknikkflis')).join('')}</div>` : ''}
-    ${sone === 'sosial' ? '<p class="dempet liten">Alle blir satt til Miks meg. Par og faste grupper melder du på én om gangen.</p>' : ''}`;
+    ${sone === 'sosial' ? '<p class="dempet liten">Alle blir satt til Miks meg. Par og faste grupper melder du på én om gangen.</p>' : ''}${sone === 'test' ? '<p class="dempet liten">Appen setter dem sammen to og to, etter rating.</p>' : ''}`;
 }
 function liste() {
   const alle = ledige(), treff = sokSpillere(alle, sok);
@@ -94,7 +94,7 @@ export const flereValg = {
     tilstand.tegn();
   }),
   flereMeld: async el => {
-    const ider = [...valgt], valg = bareKommer() ? { sone: KOMMER, maate: null, ovelse: null } : { sone, maate: sone === 'sosial' ? 'miks' : null, ovelse: sone === 'teknikk' ? ovelse : null };
+    const ider = [...valgt], valg = bareKommer() ? { sone: KOMMER, maate: null, ovelse: null } : standard(sone, ovelse);
     let n = 0;
     if (!await lagre(el, async () => { n = await data.meldPaFlere(tilstand.okt.id, ider, valg); })) return;
     valgt.clear();
