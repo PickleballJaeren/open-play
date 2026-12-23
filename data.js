@@ -11,6 +11,7 @@
 //   lyttPameldinger(oktId, cb, feil) cb({ spillerId: påmelding })
 //   lagreOkt(id | null, felter)     bare admin. null lager en ny
 //   meldPa(oktId, id, valg | null, navn)  null melder av. navn(id) brukes i feilmeldinger
+//   meldPaFlere(oktId, ider, valg)  -> antall. Bare admin
 //   lyttRunder(oktId, cb, feil)     cb([runde]) for alle aktiviteter, sortert på nr. Se runde.js
 //   startSone(oktId, runde)         bare admin
 //   nesteRunde(oktId, runde)        gjør ingenting hvis noen andre alt har laget den

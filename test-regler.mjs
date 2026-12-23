@@ -294,3 +294,12 @@ test('arkivet: bare admin sletter og gjør anonym, og bare avsluttede treninger'
   await medNiva();
   await assertFails(deleteDoc(doc(admin(), O)));
 });
+
+test('admin melder på ti spillere samtidig, også når påmeldingen er stengt', async () => {
+  await klargjor({ apen: false });
+  const ider = Array.from({ length: 10 }, (_, i) => `n${i}`);
+  await env.withSecurityRulesDisabled(async c => { for (const id of ider) await setDoc(doc(c.firestore(), sti(id)), ny('a')); });
+  const alle = (db, uid) => { const b = writeBatch(db); ider.forEach(id => b.set(doc(db, pam(id)), p(uid))); return b.commit(); };
+  await assertFails(alle(spiller('a'), 'a'));
+  await assertSucceeds(alle(admin(), 'sjef'));
+});

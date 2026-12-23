@@ -158,7 +158,7 @@ export function pameldte() {
     return `<section class="stabel"><h2 class="${s.id}tekst">${s.navn} <span class="tall">${her.length}</span></h2>
       <ul class="liste">${her.map(rad).join('') || '<li class="dempet">Ingen ennå.</li>'}</ul></section>`;
   }).join('')}
-  ${admin ? '<div class="bunn"><button class="knapp hoved" data-gjor="meldPaAndre">Meld på en spiller</button></div>' : ''}`;
+  ${admin ? '<div class="bunn"><a class="knapp hoved" href="#meldflere">Meld på flere</a><button class="knapp" data-gjor="meldPaAndre">Meld på en spiller</button></div>' : ''}`;
 }
 
 // ---------- Knapper ----------

@@ -46,7 +46,7 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle tjueen testene skal bestå. Testene krever Java.
+Alle tjueto testene skal bestå. Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.

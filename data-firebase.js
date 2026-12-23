@@ -292,6 +292,23 @@ export async function meldPa(oktId, id, valg, navn) {
   });
 }
 
+/** Melder på mange til samme aktivitet, og gir antallet. De som alt er påmeldt, blir stående som de er. */
+export async function meldPaFlere(oktId, ider, { sone, maate, ovelse }) {
+  let antall = 0;
+  // Databasereglene slår opp hver spiller, og har et tak på 20 oppslag per gang.
+  for (let i = 0; i < ider.length; i += 10) {
+    antall += await runTransaction(db, async tx => {
+      const okt = (await tx.get(doc(okter, oktId))).data();
+      if (!okt?.aktiv) throw brukerfeil('Treningen er avsluttet.');
+      const refs = ider.slice(i, i + 10).map(id => doc(pameldteTil(oktId), id));
+      const nye = (await Promise.all(refs.map(r => tx.get(r)))).map((d, j) => (d.exists() ? null : refs[j])).filter(Boolean);
+      nye.forEach(r => tx.set(r, { sone, maate, ovelse, med: [], tid: serverTimestamp(), av: auth.currentUser.uid }));
+      return nye.length;
+    });
+  }
+  return antall;
+}
+
 export async function laasOpp(pin) {
   try {
     await httpsCallable(tjenester, 'laasOppAdmin')({ klubbId: KLUBB.id, pin });

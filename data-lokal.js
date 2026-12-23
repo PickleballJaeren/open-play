@@ -153,6 +153,13 @@ export async function meldPa(oktId, id, valg, navn) {
   }
   lagreTrening();
 }
+export async function meldPaFlere(oktId, ider, valg) {
+  krevAdmin();
+  const nye = ider.filter(id => !pameldinger[id]);
+  nye.forEach(id => { pameldinger[id] = { ...valg, med: [] }; });
+  lagreTrening();
+  return nye.length;
+}
 export async function laasOpp(pin) {
   if (pin !== PROVEPIN) throw brukerfeil('Feil PIN. I prøvemodus er den 123456.');
   admin = true; adminLyttere.forEach(cb => cb(true));

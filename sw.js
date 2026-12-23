@@ -1,5 +1,5 @@
 // Gjør at appen åpner uten nett. Øk VERSJON når filer legges til eller fjernes under SKALL.
-const VERSJON = 8;
+const VERSJON = 9;
 const CACHE = `openplay-${VERSJON}`;
 const FAST = 'openplay-fast';   // Firebase-biblioteket: adressen har versjon og endres aldri
 const SKALL = [
@@ -8,7 +8,7 @@ const SKALL = [
   'app.js', 'konfig.js', 'navn.js', 'pamelding.js', 'runde.js', 'americano.js', 'nivaspill.js', 'teknikk.js', 'profil.js', 'rydd.js', 'feil.js', 'ui.js', 'lager.js', 'tilstand.js',
   'data.js', 'data-lokal.js', 'data-firebase.js',
   'skjerm-hjem.js', 'skjerm-hvem.js', 'skjerm-spillere.js',
-  'skjerm-pamelding.js', 'skjerm-trening.js', 'skjerm-bane.js', 'skjerm-niva.js', 'skjerm-poeng.js', 'skjerm-teknikk.js', 'skjerm-rating.js', 'skjerm-profil.js', 'skjerm-tv.js', 'skjerm-arkiv.js', 'qr.svg', 'skjerm-styr.js', 'neste-runde.js',
+  'skjerm-pamelding.js', 'skjerm-trening.js', 'skjerm-bane.js', 'skjerm-niva.js', 'skjerm-poeng.js', 'skjerm-teknikk.js', 'skjerm-rating.js', 'skjerm-profil.js', 'skjerm-tv.js', 'skjerm-arkiv.js', 'skjerm-flere.js', 'qr.svg', 'skjerm-styr.js', 'neste-runde.js',
 ];
 
 self.addEventListener('install', e => {

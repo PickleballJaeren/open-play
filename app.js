@@ -7,6 +7,7 @@ import { hvem, treff, hvemValg } from './skjerm-hvem.js';
 import { spillere, fjernede, spillereValg } from './skjerm-spillere.js';
 import { arkiv, arkivValg } from './skjerm-arkiv.js';
 import { aktivitet, sosial, teknikk, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
+import { meldflere, oppdaterFlere, sokFlere, flereValg } from './skjerm-flere.js';
 import { trening, baner, treningValg } from './skjerm-trening.js';
 import { bane, stilling } from './skjerm-bane.js';
 import { nivabane, nivaresultat } from './skjerm-niva.js';
@@ -20,10 +21,10 @@ import { folgMed } from './neste-runde.js';
 import { ryddPameldte } from './pamelding.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, storskjerm, poeng, styr, bytt };
+const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet, sosial, teknikk, pameldt, pameldte, meldflere, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, storskjerm, poeng, styr, bytt };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg,
+  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -60,6 +61,7 @@ function tegn() {
     document.getElementById('treff').innerHTML = treff(sok.value);
     return;
   }
+  if (navn === 'meldflere' && sist === sted && oppdaterFlere()) return;
   // Det samme gjelder treningsskjemaet. Det tegnes på nytt bare når det gjelder en annen trening.
   const skjema = navn === 'trening' ? `${tilstand.admin}/${tilstand.okt === undefined}/${tilstand.okt?.id}` : null;
   if (skjema && skjema === skjemaFor && sist === sted) return;
@@ -82,6 +84,7 @@ app.addEventListener('click', e => {
   if (el) valg[el.dataset.gjor]?.(el);
 });
 app.addEventListener('input', e => {
+  if (e.target.id === 'flersok') sokFlere(e.target.value);
   if (e.target.id === 'sok') document.getElementById('treff').innerHTML = treff(e.target.value);
 });
 app.addEventListener('submit', e => e.preventDefault());

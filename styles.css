@@ -131,6 +131,11 @@ summary{gap:12px}summary>.vokser{flex:1}summary>.dempet{font-weight:400}
 .rad.brytes{flex-wrap:wrap;justify-content:space-between}.rad.brytes h3{white-space:nowrap}
 .utfall{display:flex;gap:6px}.utfall span{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;font-weight:700;background:var(--kant)}
 .utfall .V{background:#14532d}.utfall .T{background:#4c1d24}
+.fliser{display:flex;flex-wrap:wrap;gap:8px}.flis{flex:1 1 30%;min-height:52px;padding:6px 10px;border-radius:12px;border:2px solid var(--kant);background:var(--flate);font-weight:600;line-height:1.2}
+.nivaflis[aria-pressed=true]{background:var(--niva);border-color:var(--niva);color:#06121f}.sosialflis[aria-pressed=true]{background:var(--sosial);border-color:var(--sosial);color:#06121f}.teknikkflis[aria-pressed=true]{background:var(--teknikk);border-color:var(--teknikk);color:#06121f}
+.avkrysning i{display:grid;place-items:center;flex:none;width:26px;height:26px;border:2px solid var(--dempet);border-radius:7px;font-style:normal;font-weight:700;line-height:1}
+.valg.avkrysning[aria-pressed=true]{border-color:var(--bla)}.avkrysning[aria-pressed=true] i{background:var(--bla);border-color:var(--bla)}
+.festet{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--bunn)}
 .laster{padding:64px 0;text-align:center;color:var(--dempet)}
 .linje{position:sticky;top:0;z-index:5;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#7c2d12;font-size:15px;text-align:center}
 .linje.prove{background:#3b3208}
