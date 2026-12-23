@@ -135,7 +135,7 @@ export function pameldt() {
     return `${topp('Påmelding', '')}<p>${okt === undefined || (okt && !pameldte) ? 'Henter …' : okt ? 'Du er ikke påmeldt.' : 'Ingen trening er åpnet.'}</p><a class="knapp" href="#hjem">Til forsiden</a>`;
   }
   const s = finn(SONER, min.sone), baner = banetekst(banenumre(okt.fordeling)[min.sone]);
-  const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: finn(MAATER, min.maate).navn }[min.sone];
+  const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: finn(MAATER, min.maate)?.navn }[min.sone];
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
   <section class="plakat ${min.sone}"><div class="plakattittel">${s.navn}</div><strong>${esc(linje)}</strong>
     ${min.med.length ? `<span>Sammen med ${esc(og(min.med.map(navn)))}</span>` : ''}${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
