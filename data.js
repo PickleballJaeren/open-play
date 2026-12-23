@@ -2,7 +2,7 @@
 //
 // Begge kildene har samme funksjoner:
 //   start()                         gjør klar innlogging
-//   lyttSpillere(cb, feil)          cb([{id, navn, startrating}]), også ved endringer
+//   lyttSpillere(cb, feil)          cb([{id, navn, startrating, rating}]), også ved endringer
 //   lyttAdmin(cb)                   cb(true | false)
 //   leggTilSpiller(navn)            -> id. Kaster brukerfeil med finnes: id hvis navnet er i bruk
 //   endreSpiller(id, felter)        bare admin
@@ -11,12 +11,13 @@
 //   lyttPameldinger(oktId, cb, feil) cb({ spillerId: påmelding })
 //   lagreOkt(id | null, felter)     bare admin. null lager en ny
 //   meldPa(oktId, id, valg | null, navn)  null melder av. navn(id) brukes i feilmeldinger
-//   lyttRunder(oktId, cb, feil)     cb([runde]), sortert på nr. Se americano.js
-//   startSosial(oktId, runde)       bare admin
+//   lyttRunder(oktId, cb, feil)     cb([runde]) for alle aktiviteter, sortert på nr. Se runde.js
+//   startSone(oktId, runde)         bare admin
 //   nesteRunde(oktId, runde)        gjør ingenting hvis noen andre alt har laget den
 //   endreRunde(oktId, id, endring)  endring(runde) gir feltene som skal skrives
-//   avsluttSosial(oktId, tomRunde)  bare admin. tomRunde slettes hvis ingenting er ført
-//   avbrytSosial(oktId, ider)       bare admin
+//   avsluttSone(oktId, sone, tomRunde, resultat)  bare admin. resultat gir ny rating i Nivåspill
+//   gjenapneSone(oktId, sone)       bare admin. Setter ratingen tilbake
+//   avbrytSone(oktId, sone, ider)   bare admin
 //   laasOpp(pin) / laas()
 import { FIREBASE } from './konfig.js';
 export const PROVEMODUS = !FIREBASE.apiKey;

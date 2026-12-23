@@ -1,8 +1,9 @@
 // Admin: rette navn, sette startnivå og fjerne spillere.
-import { STARTNIVAER, STARTRATING } from './konfig.js';
+import { STARTNIVAER } from './konfig.js';
 import { esc, topp, toast, dialog, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
+import { ratingTil } from './nivaspill.js';
 import { navnefeil, ryddNavn, navnTilId } from './navn.js';
 
 export function spillere() {
@@ -10,7 +11,7 @@ export function spillere() {
   if (!admin) return `${topp('Spillere', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
   return `${topp('Spillere', `${alle?.length ?? 0} registrert`)}
   <p class="dempet liten">Trykk på en spiller for å rette navnet eller sette startnivå.</p>
-  <ul class="liste">${(alle ?? []).map(s => `<li><button class="valg" data-gjor="rediger" data-id="${esc(s.id)}"><span class="vokser" style="flex:1">${esc(s.navn)}</span><span class="dempet">${Number(s.startrating) || STARTRATING}</span></button></li>`).join('') || '<li class="dempet">Ingen er registrert ennå.</li>'}</ul>
+  <ul class="liste">${(alle ?? []).map(s => `<li><button class="valg" data-gjor="rediger" data-id="${esc(s.id)}"><span class="vokser" style="flex:1">${esc(s.navn)}</span><span class="dempet">${ratingTil(s)}</span></button></li>`).join('') || '<li class="dempet">Ingen er registrert ennå.</li>'}</ul>
   <div class="bunn"><button class="knapp hoved" data-gjor="leggtil">Legg til spiller</button></div>`;
 }
 
@@ -35,9 +36,9 @@ export const spillereValg = {
     let niva = s.startrating;
     const form = dialog(`<h2>${esc(s.navn)}</h2>
       <div><label for="navn">Navn</label><input id="navn" maxlength="60" autocomplete="off" value="${esc(s.navn)}"></div>
-      <div><label id="nivatekst">Startnivå i Nivåspill</label><div class="velger" role="group" aria-labelledby="nivatekst">
+      ${s.rating !== undefined ? `<p>Rating i Nivåspill: <strong>${s.rating}</strong></p>` : `<div><label id="nivatekst">Startnivå i Nivåspill</label><div class="velger" role="group" aria-labelledby="nivatekst">
         ${STARTNIVAER.map(n => `<button type="button" data-niva="${n.verdi}" aria-pressed="${n.verdi === niva}"><b>${n.verdi}</b>${esc(n.navn)}</button>`).join('')}</div>
-        <p class="dempet liten" style="margin-top:8px">Brukes til å fordele baner til spilleren har fått en egen rating.</p></div>
+        <p class="dempet liten" style="margin-top:8px">Brukes til å fordele baner til spilleren har fått en egen rating.</p></div>`}
       <button class="knapp hoved" type="submit">Lagre</button>
       <button class="knapp fare" type="submit" value="fjern">Fjern spilleren</button>`, async (f, knapp) => {
       if (knapp?.value === 'fjern') {

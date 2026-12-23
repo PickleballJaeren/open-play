@@ -2,7 +2,7 @@
 import { FIREBASE, KLUBB, REGION, STARTRATING } from './konfig.js';
 import { ryddNavn, navnTilId, sorterSpillere } from './navn.js';
 import { endringer } from './pamelding.js';
-import { erFerdig } from './americano.js';
+import { erFerdig } from './runde.js';
 import { brukerfeil } from './feil.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
@@ -11,7 +11,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, onSnapshot, query, where, runTransaction, serverTimestamp,
+  collection, doc, onSnapshot, query, where, runTransaction, serverTimestamp, deleteField,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 
@@ -100,12 +100,12 @@ export function lyttRunder(oktId, cb, feil) {
 }
 
 /** Første runde og status på treningen skrives samlet, så treningen aldri blir halvveis startet. */
-export async function startSosial(oktId, runde) {
+export async function startSone(oktId, runde) {
   await runTransaction(db, async tx => {
     const okt = (await tx.get(doc(okter, oktId))).data(), ref = doc(runderTil(oktId), rundeId(runde));
     if (!okt?.aktiv) throw brukerfeil('Treningen er avsluttet.');
-    if (okt.sosial || (await tx.get(ref)).exists()) throw brukerfeil('Sosial Americano er alt startet.');
-    tx.update(doc(okter, oktId), { apen: false, sosial: { status: 'spiller', siste: false } });
+    if (okt[runde.sone] || (await tx.get(ref)).exists()) throw brukerfeil('Aktiviteten er alt startet.');
+    tx.update(doc(okter, oktId), { apen: false, [runde.sone]: { status: 'spiller', siste: false } });
     tx.set(ref, { ...runde, opprettet: serverTimestamp() });
   });
 }
@@ -116,7 +116,7 @@ export async function nesteRunde(oktId, runde) {
     const ref = doc(runderTil(oktId), rundeId(runde));
     const okt = (await tx.get(doc(okter, oktId))).data();
     const forrige = (await tx.get(doc(runderTil(oktId), rundeId({ ...runde, nr: runde.nr - 1 })))).data();
-    if ((await tx.get(ref)).exists() || okt?.sosial?.status !== 'spiller' || !forrige || !erFerdig(forrige)) return;
+    if ((await tx.get(ref)).exists() || okt?.[runde.sone]?.status !== 'spiller' || !forrige || !erFerdig(forrige)) return;
     tx.set(ref, { ...runde, opprettet: serverTimestamp() });
   });
 }
@@ -130,19 +130,49 @@ export async function endreRunde(oktId, id, endring) {
   });
 }
 
-/** tomRunde er id-en til en runde ingen har ført noe i, eller null. Har noen rukket å føre, beholdes den. */
-export async function avsluttSosial(oktId, tomRunde) {
+const resultatRef = (oktId, spillerId) => doc(db, 'klubber', KLUBB.id, 'resultater', `${oktId}-niva-${spillerId}`);
+
+/**
+ * tomRunde er id-en til en runde ingen har ført noe i, eller null. Har noen rukket å føre, beholdes den.
+ * resultat (bare Nivåspill) er listen fra sluttresultat(). Rating, historikk og status skrives samlet.
+ */
+export async function avsluttSone(oktId, sone, tomRunde, resultat = null) {
   await runTransaction(db, async tx => {
+    const okt = (await tx.get(doc(okter, oktId))).data();
+    if (okt?.[sone]?.status !== 'spiller') throw brukerfeil('Aktiviteten er alt avsluttet.');
     const ref = tomRunde && doc(runderTil(oktId), tomRunde), runde = ref && (await tx.get(ref)).data();
-    tx.update(doc(okter, oktId), { sosial: { status: 'ferdig', siste: false } });
+    const spillere = await Promise.all((resultat ?? []).map(r => tx.get(spillerRef(r.id))));
+    const liste = (resultat ?? []).map((r, i) => ({ id: r.id, plass: r.plass, fra: r.fra, til: r.til, ny: spillere[i].data()?.rating === undefined }));
+    tx.update(doc(okter, oktId), { [sone]: { status: 'ferdig', siste: false, ...(resultat ? { resultat: liste } : {}) } });
     if (runde && !Object.keys(runde.resultat).length) tx.delete(ref);
+    (resultat ?? []).forEach((r, i) => {
+      if (spillere[i].exists()) tx.update(spillerRef(r.id), { rating: r.til });
+      tx.set(resultatRef(oktId, r.id), {
+        spiller: r.id, okt: oktId, dato: okt.dato, sone, plass: r.plass, antall: resultat.length,
+        fra: r.fra, til: r.til, kamper: r.kamper, tid: serverTimestamp(),
+      });
+    });
   });
 }
 
-/** Sletter rundene og gjør Sosial Americano klar til å startes på nytt. */
-export async function avbrytSosial(oktId, ider) {
+/** Åpner en avsluttet aktivitet igjen. I Nivåspill settes ratingen tilbake til slik den var før kvelden. */
+export async function gjenapneSone(oktId, sone) {
   await runTransaction(db, async tx => {
-    tx.update(doc(okter, oktId), { sosial: null });
+    const okt = (await tx.get(doc(okter, oktId))).data();
+    if (!okt?.aktiv || okt[sone]?.status !== 'ferdig') throw brukerfeil('Aktiviteten er ikke avsluttet.');
+    const liste = okt[sone].resultat ?? [], spillere = await Promise.all(liste.map(r => tx.get(spillerRef(r.id))));
+    tx.update(doc(okter, oktId), { [sone]: { status: 'spiller', siste: true } });
+    liste.forEach((r, i) => {
+      if (spillere[i].exists()) tx.update(spillerRef(r.id), { rating: r.ny ? deleteField() : r.fra });
+      tx.delete(resultatRef(oktId, r.id));
+    });
+  });
+}
+
+/** Sletter rundene og gjør aktiviteten klar til å startes på nytt. */
+export async function avbrytSone(oktId, sone, ider) {
+  await runTransaction(db, async tx => {
+    tx.update(doc(okter, oktId), { [sone]: null });
     ider.forEach(id => tx.delete(doc(runderTil(oktId), id)));
   });
 }

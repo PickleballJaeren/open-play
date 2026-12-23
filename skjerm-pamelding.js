@@ -1,6 +1,6 @@
 // Velge aktivitet, melde seg på og av, og se hvem som kommer.
 // Skjermene gjelder deg selv, eller spilleren i adressen når admin hjelper noen.
-import { esc, topp, toast, dialog, ikon, lagre, feiltekst } from './ui.js';
+import { esc, topp, toast, dialog, lagre, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
@@ -134,7 +134,7 @@ export function pameldt() {
   <section class="plakat ${min.sone}"><div class="plakattittel">${s.navn}</div><strong>${esc(linje)}</strong>
     ${min.med.length ? `<span>Sammen med ${esc(og(min.med.map(navn)))}</span>` : ''}${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
   <section class="kort stabel"><h3>Slik blir det</h3><p>${SLIK[min.sone]}</p></section>
-  ${min.sone === 'sosial' && okt.sosial ? `<a class="knapp hoved" href="#bane">${okt.sosial.status === 'ferdig' ? 'Se resultatet' : 'Se banen min'}</a>` : ''}
+  ${okt[min.sone] ? `<a class="knapp hoved" href="#${min.sone === 'niva' ? 'nivabane' : 'bane'}">${okt[min.sone].status === 'ferdig' ? 'Se resultatet' : 'Se banen min'}</a>` : ''}
   <a class="knapp" href="#pameldte">Se hvem som kommer</a>
   ${okt.apen || admin ? `<div class="bunn"><a class="knapp" href="#aktivitet">Bytt aktivitet</a>
     <button class="knapp fare" data-gjor="meldAv" data-id="${esc(id)}">Meld meg av</button></div>`
@@ -151,7 +151,7 @@ export function pameldte() {
     return `<li>${admin ? `<button class="valg" data-gjor="endrePameldt" data-id="${esc(p.id)}">${inne}</button>` : `<div class="valg">${inne}</div>`}</li>`;
   };
   return `${topp('Påmeldte', `${alle.length} til ${datotekst(okt.dato).toLowerCase()}`)}
-  ${admin ? `<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.${okt.sosial?.status === 'spiller' ? ' Endringer i Sosial Americano gjelder fra neste runde.' : ''}</p>` : ''}
+  ${admin ? `<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.${[okt.sosial, okt.niva].some(x => x?.status === 'spiller') ? ' Er aktiviteten i gang, gjelder endringer fra neste runde.' : ''}</p>` : ''}
   ${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
     const her = alle.filter(p => p.sone === s.id);
     return `<section class="stabel"><h2 class="${s.id}tekst">${s.navn} <span class="tall">${her.length}</span></h2>

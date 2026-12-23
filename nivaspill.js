@@ -1,0 +1,152 @@
+// Ren logikk for Nivåspill: banefordeling, opprykk og nedrykk, plassering og rating.
+// Reglene og ratingformelen er de samme som i Konkurranse i PB Americano.
+import { alle, erFerdig, res } from './runde.js';
+
+export const START = 1000;
+/** Ratingen til en spiller. Har han ikke spilt Nivåspill før, gjelder startnivået. */
+export const ratingTil = s => s?.rating ?? s?.startrating ?? START;
+
+// Alle spiller med alle. På en bane med fem hviler én i hver kamp.
+const FIRE = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];
+const FEM = [[0, 1, 2, 3, 4], [0, 2, 1, 4, 3], [0, 3, 2, 4, 1], [0, 4, 1, 3, 2], [1, 2, 3, 4, 0]];
+
+/** Kampene på en bane. Med fem spillere er det fem kamper, så hver kamp er kortere. */
+function kamperPa(bane, ider, poeng) {
+  const fem = ider.length === 5;
+  return (fem ? FEM : FIRE).map(([w, x, y, z, h], i) => ({
+    bane, nr: i + 1, a: [ider[w], ider[x]], b: [ider[y], ider[z]],
+    ...(fem ? { hviler: ider[h] } : {}), poeng: fem ? Math.round(poeng * 3 / 5) : poeng,
+  }));
+}
+
+/** Banene i en runde, øverst først: [{ bane, ider, kamper }] */
+export function banerI(runde) {
+  const nr = [...new Set(runde.kamper.map(k => k.bane))].sort((a, b) => a - b);
+  return nr.map(bane => {
+    const kamper = runde.kamper.filter(k => k.bane === bane);
+    return { bane, kamper, ider: [...new Set(kamper.flatMap(k => [...k.a, ...k.b]))] };
+  });
+}
+
+/** Rekkefølgen på en bane: andel seire, så poengforskjell, så rating. rating er en funksjon av id. */
+export function rangering(runde, { ider, kamper }, rating = () => START) {
+  const s = new Map(ider.map(id => [id, { id, seire: 0, kamper: 0, diff: 0, poeng: 0 }]));
+  for (const k of kamper) {
+    const x = res(runde, k);
+    if (!x || x.strok) continue;
+    const game = (x.games ?? []).reduce((sum, g) => sum + g.a - g.b, 0);
+    for (const [lag, tegn] of [['a', 1], ['b', -1]]) for (const id of k[lag]) {
+      const t = s.get(id), d = tegn * (x.a - x.b);
+      t.kamper++;
+      if (d > 0) t.seire++;
+      t.diff += d;
+      t.poeng += tegn * game;
+    }
+  }
+  // Per kamp, så det blir rettferdig når noen har spilt færre kamper enn de andre.
+  const per = (t, felt) => (t.kamper ? t[felt] / t.kamper : 0);
+  return [...s.values()].sort((a, b) => per(b, 'seire') - per(a, 'seire') || per(b, 'diff') - per(a, 'diff')
+    || per(b, 'poeng') - per(a, 'poeng') || rating(b.id) - rating(a.id) || (a.id < b.id ? -1 : 1));
+}
+
+/** Rekkefølgen etter opprykk og nedrykk, øverst først. Vinneren går en bane opp, den siste en bane ned. */
+function stige(runde, rating) {
+  const baner = banerI(runde).map(b => rangering(runde, b, rating).map(x => x.id)), n = baner.length;
+  const ny = baner.map(() => ({ blir: [], ned: [], opp: [] }));
+  baner.forEach((ider, i) => ider.forEach((id, plass) => {
+    if (plass === 0 && i > 0) ny[i - 1].opp.push(id);
+    else if (plass === ider.length - 1 && i < n - 1) ny[i + 1].ned.push(id);
+    else ny[i].blir.push(id);
+  }));
+  // De som akkurat har byttet bane, ligger i midten. Må noen flyttes fordi antallet
+  // spillere har endret seg, blir det den beste eller den siste av dem som ble stående.
+  return ny.flatMap(({ blir, ned, opp }) => [...blir.slice(0, 1), ...ned, ...opp, ...blir.slice(1)]);
+}
+
+/**
+ * Setter opp neste runde. pameldte er [{ id }], runder er de som er spilt, baner er banenumrene.
+ * Runde 1 går etter rating. Er det flere enn fem per bane, venter de nederste, og kommer inn igjen runden etter.
+ */
+export function nesteNiva(pameldte, runder, baner, { poeng, format = 'poeng', rating = () => START, tilfeldig = Math.random }) {
+  const med = new Set(pameldte.map(p => p.id)), n = med.size, forrige = runder.at(-1);
+  const antall = Math.min(baner.length, Math.floor(n / 4));
+  if (!antall) return null;
+  const etterRating = ider => ider.map(id => [id, tilfeldig()]).sort((a, b) => rating(b[0]) - rating(a[0]) || a[1] - b[1]).map(x => x[0]);
+
+  let rekke, venter = [];
+  const forMange = Math.max(0, n - antall * 5);
+  if (!forrige) {
+    rekke = etterRating([...med]);
+    if (forMange) venter = rekke.splice(-forMange);
+  } else {
+    rekke = stige(forrige, rating).filter(id => med.has(id));
+    // De som ventet kommer inn nederst, og så de som er nye.
+    const inn = forrige.hviler.filter(id => med.has(id));
+    const nye = etterRating([...med].filter(id => !rekke.includes(id) && !inn.includes(id)));
+    const fra = Math.min(forMange, rekke.length);
+    if (fra) venter = rekke.splice(-fra);
+    rekke.push(...inn, ...nye);
+    if (forMange > fra) venter.push(...rekke.splice(-(forMange - fra)));
+  }
+
+  // Banene beholder størrelsen når antallet er det samme. Ellers får de nederste banene fem.
+  const gamle = forrige ? banerI(forrige).map(b => b.ider.length) : [];
+  const behold = gamle.length === antall && gamle.reduce((s, x) => s + x, 0) === rekke.length;
+  const fem = rekke.length - antall * 4;
+  const storrelser = behold ? gamle : Array.from({ length: antall }, (_, i) => (i >= antall - fem ? 5 : 4));
+  const nummer = [...baner].sort((a, b) => a - b);
+  const kamper = storrelser.flatMap((s, i) => kamperPa(nummer[i], rekke.splice(0, s), poeng));
+  return { sone: 'niva', nr: (forrige?.nr ?? 0) + 1, poeng, format, kamper, hviler: venter, resultat: {}, sist: null };
+}
+
+/** Hvor hver spiller går: { id: { til: banenummer eller null, vei: 'opp' | 'ned' | 'blir' | 'venter' } } */
+export function flytting(runde, neste) {
+  const plass = r => new Map(banerI(r).flatMap(b => b.ider.map(id => [id, b.bane])));
+  const fra = plass(runde), til = plass(neste);
+  return Object.fromEntries(alle(neste).map(id => {
+    const f = fra.get(id), t = til.get(id) ?? null;
+    return [id, { til: t, vei: t === null ? 'venter' : f === undefined || t === f ? 'blir' : t < f ? 'opp' : 'ned' }];
+  }));
+}
+
+// ---------- Rating ----------
+
+const K = 20;
+
+/** Ny rating etter alle kampene, regnet kamp for kamp i rekkefølge. Strøkne kamper teller ikke. */
+export function nyRating(runder, rating) {
+  const r = new Map(runder.flatMap(alle).map(id => [id, rating(id)]));
+  for (const runde of runder) for (const { kamper } of banerI(runde)) for (const k of kamper) {
+    const x = res(runde, k);
+    if (!x || x.strok) continue;
+    const snitt = lag => (r.get(lag[0]) + r.get(lag[1])) / 2;
+    const ventet = 1 / (1 + 10 ** ((snitt(k.b) - snitt(k.a)) / 400));
+    const fikk = x.a > x.b ? 1 : x.a < x.b ? 0 : 0.5;
+    const a = Math.round(K * (fikk - ventet)), b = Math.round(K * (ventet - fikk));
+    k.a.forEach(id => r.set(id, r.get(id) + a));
+    k.b.forEach(id => r.set(id, r.get(id) + b));
+  }
+  return r;
+}
+
+/**
+ * Kveldens resultat: [{ id, plass, fra, til, kamper }]. Plasseringen er etter banene i den siste
+ * runden som ble helt ferdig. De som ikke var på en bane da, kommer etter. Bare de som har spilt er med.
+ * kamper: [{ med, mot, for, imot }] sett fra spilleren, til profilen.
+ */
+export function sluttresultat(runder, rating) {
+  const spilt = new Map();
+  for (const r of runder) for (const k of r.kamper) {
+    const x = res(r, k);
+    if (!x || x.strok) continue;
+    for (const [mitt, deres] of [['a', 'b'], ['b', 'a']]) for (const id of k[mitt]) {
+      if (!spilt.has(id)) spilt.set(id, []);
+      spilt.get(id).push({ med: k[mitt].find(y => y !== id), mot: k[deres], for: x[mitt], imot: x[deres] });
+    }
+  }
+  const siste = runder.findLast(erFerdig) ?? runder.at(-1), til = nyRating(runder, rating);
+  const pa = banerI(siste).flatMap(b => rangering(siste, b, rating).map(x => x.id)).filter(id => spilt.has(id));
+  const andel = id => spilt.get(id).filter(k => k.for > k.imot).length / spilt.get(id).length;
+  const resten = [...spilt.keys()].filter(id => !pa.includes(id)).sort((a, b) => andel(b) - andel(a) || til.get(b) - til.get(a));
+  return [...pa, ...resten].map((id, i) => ({ id, plass: i + 1, fra: rating(id), til: Math.max(1, til.get(id)), kamper: spilt.get(id) }));
+}

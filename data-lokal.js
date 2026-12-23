@@ -2,7 +2,7 @@
 import { STARTRATING } from './konfig.js';
 import { ryddNavn, navnTilId, sorterSpillere } from './navn.js';
 import { endringer } from './pamelding.js';
-import { erFerdig } from './americano.js';
+import { erFerdig } from './runde.js';
 import { brukerfeil } from './feil.js';
 
 const NOKKEL = 'openplay_prove';
@@ -28,11 +28,15 @@ function lesTrening() {
   try { ({ okt = null, pameldinger = {}, runder = [] } = JSON.parse(localStorage.getItem(`${NOKKEL}_trening`))); } catch { /* ingen trening */ }
 }
 // Flere faner i samme nettleser følger hverandre, så flere spillere kan prøves samtidig.
-addEventListener('storage', e => { if (e.key === `${NOKKEL}_trening`) { lesTrening(); siFra(); } });
+addEventListener('storage', e => {
+  if (e.key === `${NOKKEL}_trening`) { lesTrening(); siFra(); }
+  if (e.key === NOKKEL) { lesSpillere(); spillerLyttere.forEach(cb => cb(synlige())); }
+});
+function lesSpillere() { try { spillere = JSON.parse(localStorage.getItem(NOKKEL)) ?? {}; } catch { spillere = {}; } }
 function krevAdmin() { if (!admin) throw brukerfeil('Lås opp admin først.'); }
 
 export async function start() {
-  try { spillere = JSON.parse(localStorage.getItem(NOKKEL)) ?? {}; } catch { spillere = {}; }
+  lesSpillere();
   lesTrening();
 }
 export function lyttSpillere(cb) { spillerLyttere.add(cb); cb(synlige()); return () => spillerLyttere.delete(cb); }
@@ -57,17 +61,18 @@ export async function lagreOkt(id, felter) {
   lagreTrening();
 }
 export function lyttRunder(oktId, cb) { rundeLyttere.add(cb); cb([...runder]); return () => rundeLyttere.delete(cb); }
-export async function startSosial(oktId, runde) {
+export async function startSone(oktId, runde) {
   krevAdmin();
-  if (okt.sosial) throw brukerfeil('Sosial Americano er alt startet.');
-  okt = { ...okt, apen: false, sosial: { status: 'spiller', siste: false } };
-  runder = [{ ...runde, id: `sosial-${runde.nr}` }];
+  if (okt[runde.sone]) throw brukerfeil('Aktiviteten er alt startet.');
+  okt = { ...okt, apen: false, [runde.sone]: { status: 'spiller', siste: false } };
+  runder.push({ ...runde, id: `${runde.sone}-${runde.nr}` });
   lagreTrening();
 }
 export async function nesteRunde(oktId, runde) {
   lesTrening();
-  if (runder.some(r => r.nr === runde.nr) || okt?.sosial?.status !== 'spiller' || !erFerdig(runder.at(-1))) return;
-  runder.push({ ...runde, id: `sosial-${runde.nr}` });
+  const forrige = runder.find(r => r.sone === runde.sone && r.nr === runde.nr - 1);
+  if (runder.some(r => r.sone === runde.sone && r.nr === runde.nr) || okt?.[runde.sone]?.status !== 'spiller' || !forrige || !erFerdig(forrige)) return;
+  runder.push({ ...runde, id: `${runde.sone}-${runde.nr}` });
   lagreTrening();
 }
 export async function endreRunde(oktId, id, endring) {
@@ -75,13 +80,23 @@ export async function endreRunde(oktId, id, endring) {
   runder = runder.map(r => (r.id === id ? { ...r, ...endring(r) } : r));
   lagreTrening();
 }
-export async function avsluttSosial(oktId, tomRunde) {
+export async function avsluttSone(oktId, sone, tomRunde, resultat = null) {
   krevAdmin();
   runder = runder.filter(r => r.id !== tomRunde);
-  okt = { ...okt, sosial: { status: 'ferdig', siste: false } };
+  const liste = resultat?.map(({ id, plass, fra, til }) => ({ id, plass, fra, til, ny: spillere[id].rating === undefined }));
+  okt = { ...okt, [sone]: { status: 'ferdig', siste: false, ...(liste ? { resultat: liste } : {}) } };
+  liste?.forEach(r => { spillere[r.id] = { ...spillere[r.id], rating: r.til }; });
+  lagre();
   lagreTrening();
 }
-export async function avbrytSosial() { krevAdmin(); runder = []; okt = { ...okt, sosial: null }; lagreTrening(); }
+export async function gjenapneSone(oktId, sone) {
+  krevAdmin();
+  (okt[sone].resultat ?? []).forEach(r => { spillere[r.id] = { ...spillere[r.id], rating: r.ny ? undefined : r.fra }; });
+  okt = { ...okt, [sone]: { status: 'spiller', siste: true } };
+  lagre();
+  lagreTrening();
+}
+export async function avbrytSone(oktId, sone) { krevAdmin(); runder = runder.filter(r => r.sone !== sone); okt = { ...okt, [sone]: null }; lagreTrening(); }
 export async function meldPa(oktId, id, valg, navn) {
   if (okt?.id !== oktId) throw brukerfeil('Treningen er avsluttet.');
   if (!okt.apen && !admin) throw brukerfeil('Påmeldingen er stengt. Snakk med admin.');

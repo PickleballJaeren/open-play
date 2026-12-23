@@ -1,52 +1,67 @@
-// Starter neste runde i Sosial Americano 15 sekunder etter at alle banene er ferdige.
+// Starter neste runde 15 sekunder etter at alle banene i aktiviteten er ferdige.
 // Alle telefoner som har appen åpen teller ned. Den første lager runden, og databasen stopper resten.
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { banenumre } from './pamelding.js';
-import { trekkRunde, erFerdig } from './americano.js';
+import { erFerdig } from './runde.js';
+import { trekkRunde } from './americano.js';
+import { nesteNiva, ratingTil } from './nivaspill.js';
 
 const VENT = 15000;   // tid til å rette en feil
-let venterPa = null, frist = 0, klokke = null, opptatt = false;
+const ur = { sosial: { pa: null }, niva: { pa: null } };
+let klokke = null;
 
-const med = () => tilstand.pameldte?.filter(p => p.sone === 'sosial') ?? [];
-const baner = () => banenumre(tilstand.okt?.fordeling).sosial;
+export const NAVN = { sosial: 'Sosial Americano', niva: 'Nivåspill' };
+export const runderI = sone => tilstand.runder?.[sone] ?? [];
+export const rating = id => ratingTil(tilstand.spillere?.find(s => s.id === id));
+const med = sone => tilstand.pameldte?.filter(p => p.sone === sone) ?? [];
+const baner = sone => banenumre(tilstand.okt?.fordeling)[sone];
 
-/** Hvorfor det ikke kan trekkes en runde, eller null. */
-export function hindring() {
-  if (!baner().length) return 'Sosial Americano har ingen baner. Gå til Fordel baner.';
-  return med().length < 4 ? 'Det må være minst fire spillere.' : null;
+/** Hvorfor det ikke kan settes opp en runde, eller null. */
+export function hindring(sone) {
+  if (!baner(sone).length) return `${NAVN[sone]} har ingen baner. Gå til Fordel baner.`;
+  return med(sone).length < 4 ? 'Det må være minst fire spillere.' : null;
 }
-export function trekk() {
-  return hindring() ? null : trekkRunde(med(), tilstand.runder ?? [], baner(), tilstand.okt.format.poengSosial);
+/** Neste runde slik den blir med spillerne og banene akkurat nå, eller null. */
+export function trekk(sone) {
+  if (hindring(sone)) return null;
+  const { format } = tilstand.okt;
+  return sone === 'niva'
+    ? nesteNiva(med(sone), runderI(sone), baner(sone), { poeng: format.poengNiva, format: format.niva, rating })
+    : trekkRunde(med(sone), runderI(sone), baner(sone), format.poengSosial);
 }
 
 /** Sekunder til neste runde, eller null når det ikke telles ned. */
-export const sekunder = () => (venterPa ? Math.max(0, Math.ceil((frist - Date.now()) / 1000)) : null);
-
-function stopp() { clearInterval(klokke); klokke = venterPa = null; }
+export const sekunder = sone => (ur[sone].pa ? Math.max(0, Math.ceil((ur[sone].frist - Date.now()) / 1000)) : null);
+export const nedtelling = sone => `<span data-ned="${sone}">${sekunder(sone)}</span>`;
 
 async function tikk() {
-  const el = document.getElementById('nedtelling');
-  if (el) el.textContent = sekunder();
-  if (Date.now() < frist || opptatt) return;
-  opptatt = true;
-  try {
-    const runde = trekk();
-    if (runde) await data.nesteRunde(tilstand.okt.id, runde);
-  } catch (e) { console.warn('[Open Play] Neste runde ble ikke laget, prøver igjen:', e); }
-  frist = Date.now() + 5000;
-  opptatt = false;
+  document.querySelectorAll('[data-ned]').forEach(el => { el.textContent = sekunder(el.dataset.ned) ?? ''; });
+  for (const [sone, u] of Object.entries(ur)) {
+    if (!u.pa || Date.now() < u.frist || u.opptatt) continue;
+    u.opptatt = true;
+    try {
+      const runde = trekk(sone);
+      if (runde) await data.nesteRunde(tilstand.okt.id, runde);
+    } catch (e) { console.warn('[Open Play] Neste runde ble ikke laget, prøver igjen:', e); }
+    u.frist = Date.now() + 5000;
+    u.opptatt = false;
+  }
 }
 
 /** Kalles når data endrer seg. Rettes en kamp, starter nedtellingen på nytt. */
 export function folgMed() {
-  const { okt, runder } = tilstand, r = runder?.at(-1);
-  if (!r || okt?.sosial?.status !== 'spiller' || okt.sosial.siste || !erFerdig(r) || hindring()) return stopp();
-  const n = `${okt.id}/${r.id}/${JSON.stringify(Object.entries(r.resultat).map(([b, x]) => [b, x.a, x.b]))}`;
-  if (n === venterPa) return;
-  venterPa = n;
-  // Litt ulik frist per telefon, så ikke alle spør databasen i samme øyeblikk.
-  frist = Date.now() + VENT + Math.random() * 800;
-  clearInterval(klokke);
-  klokke = setInterval(tikk, 500);
+  const { okt } = tilstand;
+  for (const [sone, u] of Object.entries(ur)) {
+    const r = runderI(sone).at(-1);
+    if (!r || okt?.[sone]?.status !== 'spiller' || okt[sone].siste || !erFerdig(r) || hindring(sone)) { u.pa = null; continue; }
+    const n = `${okt.id}/${r.id}/${JSON.stringify(Object.keys(r.resultat).sort().map(k => [k, r.resultat[k].a, r.resultat[k].b]))}`;
+    if (n === u.pa) continue;
+    u.pa = n;
+    // Litt ulik frist per telefon, så ikke alle spør databasen i samme øyeblikk.
+    u.frist = Date.now() + VENT + Math.random() * 800;
+  }
+  const trengs = Object.values(ur).some(u => u.pa);
+  if (trengs && !klokke) klokke = setInterval(tikk, 500);
+  if (!trengs) { clearInterval(klokke); klokke = null; }
 }

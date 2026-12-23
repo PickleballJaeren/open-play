@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { trekkRunde, stilling, erFerdig, forKamp, avsluttRunde, byttSpillere, lagreBytte, alle, minKamp } from './americano.js';
+import { trekkRunde, stilling } from './americano.js';
+import { erFerdig, forKamp, avsluttRunde, byttSpillere, lagreBytte, alle, minKamp } from './runde.js';
 
 const slump = (x = 11) => () => (x = (x * 48271) % 2147483647) / 2147483647;
 const spillere = (miks, par = 0, fire = 0) => {

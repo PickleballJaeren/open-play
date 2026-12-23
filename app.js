@@ -7,16 +7,18 @@ import { hvem, treff, hvemValg } from './skjerm-hvem.js';
 import { spillere, spillereValg } from './skjerm-spillere.js';
 import { aktivitet, sosial, teknikk, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
 import { trening, baner, treningValg } from './skjerm-trening.js';
-import { bane, stilling, poeng, baneValg } from './skjerm-bane.js';
+import { bane, stilling } from './skjerm-bane.js';
+import { nivabane, nivaresultat, rating } from './skjerm-niva.js';
+import { poeng, poengValg } from './skjerm-poeng.js';
 import { styr, bytt, styrValg } from './skjerm-styr.js';
 import { folgMed } from './neste-runde.js';
 import { ryddPameldte } from './pamelding.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner, bane, stilling, poeng, styr, bytt };
+const skjermer = { hjem, hvem, spillere, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner, bane, stilling, nivabane, nivaresultat, rating, poeng, styr, bytt };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...pameldingValg, ...treningValg, ...baneValg, ...styrValg,
+  ...hvemValg, ...spillereValg, ...pameldingValg, ...treningValg, ...poengValg, ...styrValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -100,7 +102,10 @@ function nyOkt(okt) {
     tilstand.kart = tilstand.pameldte = tilstand.runder = null;
     avlytt = okt ? [
       data.lyttPameldinger(okt.id, kart => { tilstand.kart = kart; rydd(); }, feilet),
-      data.lyttRunder(okt.id, runder => { tilstand.runder = runder; tegn(); }, feilet),
+      data.lyttRunder(okt.id, runder => {
+        tilstand.runder = { sosial: runder.filter(r => r.sone === 'sosial'), niva: runder.filter(r => r.sone === 'niva') };
+        tegn();
+      }, feilet),
     ] : [];
   }
   tegn();

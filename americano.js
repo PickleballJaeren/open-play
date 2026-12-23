@@ -1,16 +1,8 @@
-// Ren logikk for Sosial Americano: trekking av runder, poeng og stilling. Ingen DOM og ingen database.
+// Ren logikk for Sosial Americano: trekking av runder og stilling. Ingen DOM og ingen database.
 //
-// En runde: { sone: 'sosial', nr, poeng, kamper, hviler, resultat, sist }
-//   poeng     summen i hver kamp, for eksempel 15
-//   kamper    [{ bane, a: [id, id], b: [id, id] }]
-//   hviler    [id]
-//   resultat  { '4': { a: 9, b: 6 } } eller { '4': { strok: true } }, med banenummeret som nøkkel
-//   sist      banen som ble ført sist (brukes av databasereglene)
-import { brukerfeil } from './feil.js';
+// Hvordan en runde ser ut, står i runde.js.
+import { erFerdig, alle, minKamp } from './runde.js';
 
-export const erFerdig = r => r.kamper.every(k => r.resultat[k.bane]);
-export const alle = r => [...r.kamper.flatMap(k => [...k.a, ...k.b]), ...r.hviler];
-export const minKamp = (r, id) => r?.kamper.find(k => k.a.includes(id) || k.b.includes(id));
 /** Hvile og strøkne kamper gir halvparten av poengene i en kamp, rundet opp. */
 export const hvilepoeng = r => Math.ceil(r.poeng / 2);
 
@@ -141,50 +133,7 @@ export function trekkRunde(pameldte, runder, baner, poeng, tilfeldig = Math.rand
   };
 }
 
-// ---------- Poeng ----------
-
-const likt = (x, y) => (x?.a === y?.a && x?.b === y?.b && !x?.strok === !y?.strok);
-const sammeKamp = (x, y) => x && y && x.a.join() === y.a.join() && x.b.join() === y.b.join();
-export const resultattekst = r => (r.strok ? 'Strøket' : `${r.a}–${r.b}`);
-
-/**
- * Feltene som skrives når en kamp føres. kamp og forrige er det spilleren så på skjermen.
- * Har noen andre rukket å føre noe annet i mellomtiden, stoppes det i stedet for å overskrive.
- */
-export function forKamp(runde, kamp, nytt, forrige) {
-  const naa = runde.resultat[kamp.bane];
-  if (!sammeKamp(runde.kamper.find(k => k.bane === kamp.bane), kamp)) throw brukerfeil('Admin har byttet om på banen. Gå tilbake og se på nytt.');
-  if (naa && !likt(naa, forrige) && !likt(naa, nytt)) throw brukerfeil(`Noen har alt ført ${resultattekst(naa)}. Gå tilbake for å se på nytt.`);
-  if (![nytt.a, nytt.b].every(x => Number.isInteger(x) && x >= 0) || nytt.a + nytt.b !== runde.poeng) throw brukerfeil(`Poengene må bli ${runde.poeng} til sammen.`);
-  return { resultat: { ...runde.resultat, [kamp.bane]: { a: nytt.a, b: nytt.b } }, sist: String(kamp.bane) };
-}
-
-/** Admin avslutter runden: stillinger { bane: { a, b } eller null }. Null stryker kampen. Kamper som alt er ført, beholdes. */
-export function avsluttRunde(runde, stillinger) {
-  const resultat = { ...runde.resultat };
-  for (const k of runde.kamper) {
-    if (resultat[k.bane]) continue;
-    const s = stillinger[k.bane];
-    if (s && (![s.a, s.b].every(x => Number.isInteger(x) && x >= 0) || s.a + s.b > runde.poeng)) {
-      throw brukerfeil(`Bane ${k.bane}: fyll inn begge lag, høyst ${runde.poeng} poeng til sammen. La begge stå tomme for å stryke kampen.`);
-    }
-    resultat[k.bane] = s ? { a: s.a, b: s.b } : { strok: true };
-  }
-  return { resultat };
-}
-
-/** Bytter plass på to spillere i runden. Poengene på baner som endres, må føres på nytt. */
-export function byttSpillere(runde, x, y) {
-  const b = id => (id === x ? y : id === y ? x : id);
-  return { ...runde, kamper: runde.kamper.map(k => ({ ...k, a: k.a.map(b), b: k.b.map(b) })), hviler: runde.hviler.map(b) };
-}
-/** Feltene som skrives etter ombytting. fra er runden slik admin så den, til er den nye. */
-export function lagreBytte(runde, fra, til) {
-  if (!runde.kamper.every((k, i) => sammeKamp(k, fra.kamper[i]))) throw brukerfeil('Banene er endret av noen andre. Gå tilbake og prøv igjen.');
-  const resultat = { ...runde.resultat };
-  til.kamper.forEach((k, i) => { if (!sammeKamp(k, runde.kamper[i])) delete resultat[k.bane]; });
-  return { kamper: til.kamper, hviler: til.hviler, resultat };
-}
+// ---------- Stilling ----------
 
 /** [{ id, poeng, kamper, plass }] med flest poeng først. Lik poengsum gir delt plass. */
 export function stilling(runder) {

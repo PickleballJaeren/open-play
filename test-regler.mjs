@@ -172,3 +172,56 @@ test('admin kan bytte om, stryke og avbryte', async () => {
   await assertSucceeds(deleteDoc(r));
   await assertSucceeds(updateDoc(doc(admin(), O), { sosial: null }));
 });
+
+// ---------- Nivåspill ----------
+const NIVA = { apen: false, niva: { status: 'spiller', siste: false } };
+const nrunde = (nr, mer = {}) => ({ ...runde(nr), sone: 'niva', format: 'poeng',
+  kamper: [1, 2, 3].map(n => ({ bane: 1, nr: n, a: ['aa', 'bb'], b: ['cc', 'dd'], poeng: 15 })), ...mer });
+const nst = nr => `${O}/runder/niva-${nr}`;
+const medNiva = (mer, oktMer = NIVA) => env.withSecurityRulesDisabled(async c => {
+  const db = c.firestore();
+  await setDoc(doc(db, O), okt(oktMer));
+  await setDoc(doc(db, nst(1)), nrunde(1, mer));
+  await setDoc(doc(db, sti('aa')), ny('a'));
+});
+
+test('Nivåspill: start, føring og neste runde', async () => {
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), O), okt()));
+  const a = admin(), s = spiller('a'), b = writeBatch(a);
+  b.update(doc(a, O), NIVA);
+  b.set(doc(a, nst(1)), nrunde(1));
+  await assertSucceeds(b.commit());
+  await assertFails(setDoc(doc(s, nst(2)), nrunde(2)));
+  await assertSucceeds(updateDoc(doc(s, nst(1)), { resultat: { '1-1': { a: 9, b: 6 } }, sist: '1-1' }));
+  await assertSucceeds(updateDoc(doc(s, nst(1)), { resultat: { '1-1': { a: 9, b: 6 }, '1-2': { a: 5, b: 4 } }, sist: '1-2' }));
+  await assertFails(updateDoc(doc(s, nst(1)), { resultat: { '1-1': { a: 9, b: 6 }, '1-2': { a: 5, b: 5 } }, sist: '1-2' }));
+  await assertSucceeds(updateDoc(doc(s, nst(1)), { resultat: { '1-1': { a: 9, b: 6 }, '1-2': { a: 5, b: 4 }, '1-3': { a: 0, b: 15 } }, sist: '1-3' }));
+  await assertSucceeds(setDoc(doc(s, nst(2)), nrunde(2)));
+  await assertFails(setDoc(doc(s, rst(1)), runde(1)));
+});
+test('Nivåspill: best av 3', async () => {
+  await medNiva({ format: 'best3' });
+  const r = doc(spiller('a'), nst(1)), g = [{ a: 11, b: 7 }, { a: 11, b: 9 }];
+  await assertSucceeds(updateDoc(r, { resultat: { '1-1': { a: 2, b: 0, games: g } }, sist: '1-1' }));
+  await assertFails(updateDoc(r, { resultat: { '1-1': { a: 1, b: 1, games: g } }, sist: '1-1' }));
+  await assertFails(updateDoc(r, { resultat: { '1-1': { a: 9, b: 6 } }, sist: '1-1' }));
+});
+test('Nivåspill: bare admin avslutter og setter rating', async () => {
+  await medNiva();
+  const res = { spiller: 'aa', okt: 'o1', dato: '2027-01-07', sone: 'niva', plass: 1, antall: 4, fra: 1000, til: 1010, kamper: [], tid: serverTimestamp() };
+  const slutt = db => {
+    const b = writeBatch(db);
+    b.update(doc(db, O), { niva: { status: 'ferdig', siste: false, resultat: [{ id: 'aa', plass: 1, fra: 1000, til: 1010, ny: true }] } });
+    b.update(doc(db, sti('aa')), { rating: 1010 });
+    b.set(doc(db, `klubber/${K}/resultater/o1-niva-aa`), res);
+    return b.commit();
+  };
+  await assertFails(slutt(spiller('a')));
+  await assertFails(updateDoc(doc(spiller('a'), sti('aa')), { rating: 3000 }));
+  await assertFails(setDoc(doc(spiller('a'), sti('ny-en')), ny('a', { rating: 1500 })));
+  await assertFails(setDoc(doc(spiller('a'), `klubber/${K}/resultater/o1-niva-aa`), res));
+  await assertSucceeds(slutt(admin()));
+  await assertSucceeds(getDoc(doc(spiller('a'), `klubber/${K}/resultater/o1-niva-aa`)));
+  await assertFails(deleteDoc(doc(spiller('a'), `klubber/${K}/resultater/o1-niva-aa`)));
+  await assertSucceeds(deleteDoc(doc(admin(), `klubber/${K}/resultater/o1-niva-aa`)));
+});
