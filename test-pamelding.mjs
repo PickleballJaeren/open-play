@@ -42,6 +42,17 @@ test('ingen kan kapres fra et par eller en annen aktivitet', () => {
   assert.throws(() => endringer(k, 'd', venn('d')), /Velg hvem/);
   assert.throws(() => endringer(k, 'd', fire('e', 'f')), /tre andre/);
 });
+test('den som har valgt Miks meg, kan bare admin sette i et par', () => {
+  const k = bruk({}, 'b', { sone: S, maate: 'miks' });
+  assert.throws(() => endringer(k, 'a', venn('b')), /har valgt Miks meg/);
+  assert.throws(() => endringer(k, 'a', fire('b', 'c', 'd')), /har valgt Miks meg/);
+  assert.equal(endringer(k, 'a', venn('b'), x => x, true).b.maate, 'venn');
+  assert.equal(bruk(k, 'b', venn('a')).a.maate, 'venn');
+  // etter et nei kan ikke den samme vennen velges igjen
+  const nei = bruk(bruk({}, 'a', venn('b')), 'b', { sone: S, maate: 'miks' });
+  assert.deepEqual([nei.a.maate, nei.b.maate], ['miks', 'miks']);
+  assert.throws(() => endringer(nei, 'a', venn('b')), /har valgt Miks meg/);
+});
 test('gruppe på fire: løses opp når én går, og to av dem kan bli par', () => {
   const k = bruk({}, 'a', fire('b', 'c', 'd'));
   assert.deepEqual(k.c, P(S, 'fire', ['a', 'b', 'd']));

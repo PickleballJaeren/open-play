@@ -103,11 +103,15 @@ function slipp(kart, id) {
   return ut;
 }
 
-/** Hvorfor spiller m ikke kan bli med i gruppen, eller null når det går. */
-export function opptatt(kart, gruppe, m, navn = x => x) {
+/**
+ * Hvorfor spiller m ikke kan bli med i gruppen, eller null når det går.
+ * Den som har valgt Miks meg, har sagt at han vil møte nye, og kan bare settes i et par av admin.
+ */
+export function opptatt(kart, gruppe, m, navn = x => x, admin = false) {
   const naa = { ...kart, ...slipp(kart, gruppe[0]) }, p = naa[m];
   if (!p) return null;
   if (p.sone !== 'sosial') return `${navn(m)} er alt påmeldt ${finn(SONER, p.sone).navn}, og må bytte aktivitet først.`;
+  if (!admin && kart[m].maate === 'miks') return `${navn(m)} har valgt Miks meg. Vil dere spille sammen, må ${navn(m)} melde seg av først.`;
   const annen = p.med?.find(x => !gruppe.includes(x) && naa[x]?.med?.includes(m));
   return annen ? `${navn(m)} spiller alt sammen med ${navn(annen)}.` : null;
 }
@@ -117,7 +121,7 @@ export function opptatt(kart, gruppe, m, navn = x => x) {
  * Går noen ut av et par eller en gruppe, går de andre over til Miks meg.
  * valg er null ved avmelding. Gir { spillerId: påmelding eller null }.
  */
-export function endringer(kart, id, valg, navn = x => x) {
+export function endringer(kart, id, valg, navn = x => x, admin = false) {
   const ut = slipp(kart, id);
   if (!valg) return { ...ut, [id]: null };
 
@@ -129,7 +133,7 @@ export function endringer(kart, id, valg, navn = x => x) {
     }
   }
   for (const m of gruppe.slice(1)) {
-    const grunn = opptatt(kart, gruppe, m, navn);
+    const grunn = opptatt(kart, gruppe, m, navn, admin);
     if (grunn) throw brukerfeil(grunn);
   }
   for (const m of gruppe) {

@@ -282,7 +282,7 @@ export async function meldPa(oktId, id, valg, navn) {
     // Spilleren selv, de han var sammen med, de han vil være med, og de som er sammen med dem.
     await hent([id, ...(valg?.med ?? [])]);
     await hent(Object.values(kart).flatMap(p => p?.med ?? []));
-    for (const [hvem, p] of Object.entries(endringer(kart, id, valg, navn))) {
+    for (const [hvem, p] of Object.entries(endringer(kart, id, valg, navn, admin))) {
       const ref = doc(pameldteTil(oktId), hvem);
       if (!p) { if (kart[hvem]) tx.delete(ref); continue; }
       const { sone, maate, ovelse, med } = p;

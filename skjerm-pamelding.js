@@ -2,7 +2,7 @@
 // Skjermene gjelder deg selv, eller spilleren i adressen når admin hjelper noen.
 import { esc, topp, toast, dialog, lagre, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
-import { hentMeg } from './lager.js';
+import { hentMeg, hentMakker, settMakker } from './lager.js';
 import { data } from './data.js';
 import { SLETTET } from './rydd.js';
 import { avPaBane, spillerNaa } from './skjerm-endre.js';
@@ -20,6 +20,32 @@ export function valgtekst(p) {
   if (p.sone === 'niva') return 'Nivåspill';
   if (p.sone === 'teknikk') return `Teknikk, ${finn(OVELSER, p.ovelse)?.navn ?? ''}`;
   return `Sosial Americano, ${p.med.length ? `sammen med ${og(p.med.map(navn))}` : 'Miks meg'}`;
+}
+
+// ---------- Venn og fast gruppe ----------
+let selv = 0;   // når spilleren sist valgte bort de andre på denne telefonen
+
+/** Er spilleren blitt Miks meg fordi noen andre ombestemte seg? */
+function mistetMakker(okt, min) {
+  const sist = hentMakker(), samme = sist?.okt === okt.id && sist.id === min.id;
+  if (min.med.length) {
+    if (!samme) settMakker({ okt: okt.id, id: min.id });
+    return false;
+  }
+  if (samme && (min.sone !== 'sosial' || Date.now() - selv < 15000)) { settMakker(null); return false; }
+  return samme;
+}
+
+/** Hvem du spiller med og en vei ut av det, eller beskjed når det ikke gjelder lenger. */
+export function makkerkort(min) {
+  const { okt, admin } = tilstand;
+  if (mistetMakker(okt, min)) {
+    return `<section class="kort stabel"><p><strong>Du spiller nå som Miks meg.</strong> Dere er ikke lenger satt opp sammen. Appen finner makker til deg i hver kamp.</p>
+      <button class="knapp" data-gjor="makkerSett">Den er grei</button></section>`;
+  }
+  if (!min.med.length) return '';
+  return `<section class="kort stabel"><p>Du spiller med <strong>${esc(og(min.med.map(navn)))}</strong>.</p>
+    ${okt.apen || admin ? '<button class="knapp" data-gjor="spillMedAndre">Spill med andre i stedet</button>' : ''}</section>`;
 }
 
 /** Felles sjekk. Gir en ferdig side når påmelding ikke er mulig, ellers null. */
@@ -67,7 +93,7 @@ export function sosial(id = hentMeg(), ny) {
     const m = utkast.med[i];
     return `<button class="valg ${m ? '' : 'tom'}" data-gjor="velgMed" data-id="${i}" data-spiller="${esc(id)}"><span class="vokser">${m ? esc(navn(m)) : 'Velg spiller'}</span>${m ? '<span class="dempet">Bytt</span>' : ''}</button>`;
   }).join('')}
-    <p class="dempet liten">${andre === 1 ? 'Den du velger, blir meldt på sammen med deg.' : 'Alle fire blir meldt på samtidig.'}</p></div>`
+    <p class="dempet liten">${andre === 1 ? 'Den du velger, blir meldt på sammen med deg, og kan velge Miks meg hvis det ikke passer.' : 'Alle fire blir meldt på samtidig. Passer det ikke for en av dere, går alle over til Miks meg.'}</p></div>`
     : '<p class="kort">Du trenger ikke velge noen. Appen trekker lag når treningen starter.</p>'}
   <div class="bunn"><button class="knapp hoved" data-gjor="meldSosial" data-id="${esc(id)}">${knapp(id, 'sosial')}</button></div>`;
 }
@@ -138,7 +164,8 @@ export function pameldt() {
   const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: finn(MAATER, min.maate)?.navn }[min.sone];
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
   <section class="plakat ${min.sone}"><div class="plakattittel">${s.navn}</div><strong>${esc(linje)}</strong>
-    ${min.med.length ? `<span>Sammen med ${esc(og(min.med.map(navn)))}</span>` : ''}${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
+    ${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
+  ${makkerkort(min)}
   <section class="kort stabel"><h3>Slik blir det</h3><p>${SLIK[min.sone]}</p></section>
   ${okt[min.sone] ? `<a class="knapp hoved" href="#${{ niva: 'nivabane', sosial: 'bane', teknikk: 'teknikkbane' }[min.sone]}">${okt[min.sone].status === 'ferdig' ? 'Se resultatet' : 'Se banen min'}</a>` : ''}
   <a class="knapp" href="#pameldte">Se hvem som kommer</a>
@@ -168,6 +195,7 @@ export function pameldte() {
 
 // ---------- Knapper ----------
 async function meld(el, id, valg) {
+  if (id === hentMeg() && !valg.med?.length) selv = Date.now();
   if (!await lagre(el, () => data.meldPa(tilstand.okt.id, id, valg, navn))) return;
   toast(id === hentMeg() ? 'Du er påmeldt' : `${navn(id)} er påmeldt`);
   location.hash = id === hentMeg() ? '#pameldt' : '#pameldte';
@@ -196,9 +224,20 @@ export const pameldingValg = {
   },
   velgMed: el => {
     const i = Number(el.dataset.id), jeg = el.dataset.spiller, andre = utkast.med.filter((x, j) => x && j !== i);
-    velgSpiller('Velg spiller', [jeg, ...andre], m => opptatt(tilstand.kart, [jeg, ...andre, m], m, navn), m => {
+    velgSpiller('Velg spiller', [jeg, ...andre], m => opptatt(tilstand.kart, [jeg, ...andre, m], m, navn, tilstand.admin), m => {
       utkast.med = [...andre.slice(0, i), m, ...andre.slice(i)];
       tilstand.tegn();
+    });
+  },
+  makkerSett: () => { settMakker(null); tilstand.tegn(); },
+  spillMedAndre: () => {
+    const id = hentMeg(), med = pamelding(id)?.med ?? [];
+    dialog(`<h2>Spille med andre?</h2>
+      <p>Du og ${esc(og(med.map(navn)))} går over til Miks meg. Dere er fortsatt påmeldt, og får ny makker i hver kamp.</p>
+      <button class="knapp hoved" type="submit">Ja, bruk Miks meg</button>`, async () => {
+      selv = Date.now();
+      await data.meldPa(tilstand.okt.id, id, { sone: 'sosial', maate: 'miks', med: [] }, navn);
+      toast('Du spiller nå som Miks meg');
     });
   },
   meldAv: el => bekreftAv(el.dataset.id),

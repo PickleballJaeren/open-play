@@ -100,6 +100,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 ## Sikkerhet
 - Spillere logger ikke inn, så hvem som helst med adressen kan se navnene og legge inn et navn. Bare admin kan endre og fjerne spillere.
 - Mens påmeldingen er åpen, kan alle også melde på og av andre. Det trengs for at en venn eller gruppe skal bli med samtidig. Når den er stengt, kan bare admin.
+- Den som velger en venn eller en fast gruppe, melder på alle samtidig. Alle i paret kan gå over til Miks meg med én knapp, og da gjør de andre det også. Har noen alt valgt Miks meg, kan bare admin sette dem i et par.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.
 - Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, eller nullstiller den. Åpnes det igjen, settes ratingen tilbake først.

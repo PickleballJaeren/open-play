@@ -148,7 +148,7 @@ export async function avbrytSone(oktId, sone) { krevAdmin(); runder = runder.fil
 export async function meldPa(oktId, id, valg, navn) {
   if (okt?.id !== oktId) throw brukerfeil('Treningen er avsluttet.');
   if (!okt.apen && !admin) throw brukerfeil('Påmeldingen er stengt. Snakk med admin.');
-  for (const [hvem, p] of Object.entries(endringer(pameldinger, id, valg, navn))) {
+  for (const [hvem, p] of Object.entries(endringer(pameldinger, id, valg, navn, admin))) {
     if (p) pameldinger[hvem] = p; else delete pameldinger[hvem];
   }
   lagreTrening();

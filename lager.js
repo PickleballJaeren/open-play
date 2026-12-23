@@ -17,3 +17,10 @@ export function settRekker(okt, rekker) {
   rekkerIMinnet = { okt, rekker };
   try { localStorage.setItem(REKKER, JSON.stringify(rekkerIMinnet)); } catch { /* bare i minnet */ }
 }
+const MAKKER = `openplay_makker_${KLUBB.id}`;    // hvem spilleren var satt opp med sist, for å si fra når det er endret
+let makkerIMinnet = null;
+export function hentMakker() { try { return JSON.parse(localStorage.getItem(MAKKER)); } catch { return makkerIMinnet; } }
+export function settMakker(m) {
+  makkerIMinnet = m;
+  try { m ? localStorage.setItem(MAKKER, JSON.stringify(m)) : localStorage.removeItem(MAKKER); } catch { /* bare i minnet */ }
+}

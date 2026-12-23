@@ -9,7 +9,8 @@ import { navn } from './skjerm-pamelding.js';
 import { pluss } from './skjerm-niva.js';
 import { stilling } from './americano.js';
 
-let liste = null, runder = {}, feil = null;
+const VARER = 10 * 60 * 1000;   // spillerne får listen fra minnet så lenge, så databasen leses sjeldnere
+let liste = null, runder = {}, feil = null, hentet = {};
 const underveis = new Set();   // det som hentes nå, så det ikke hentes flere ganger når skjermen tegnes på nytt
 
 async function hent(hva, jobb) {
@@ -22,6 +23,7 @@ async function hent(hva, jobb) {
 }
 const hentListe = () => hent('liste', async () => {
   liste = (await data.hentArkiv()).sort((a, b) => (a.dato + a.fra < b.dato + b.fra ? 1 : -1));
+  hentet = { tid: Date.now(), okt: tilstand.okt?.id };
 });
 
 const dag = o => `${datotekst(o.dato)} ${o.dato.slice(0, 4)}`;
@@ -32,7 +34,8 @@ const del = (sone, tittel, rader) => `<section class="stabel"><h2 class="${sone}
 export function arkiv(id, ny) {
   const tilbake = id ? '#arkiv' : '#hjem';
   if (ny) feil = null;
-  if (ny && !id) liste = null;
+  // Er en trening avsluttet siden sist, hentes listen på nytt med en gang. Admin får alltid en fersk liste.
+  if (ny && !id && (tilstand.admin || Date.now() - hentet.tid > VARER || hentet.okt !== tilstand.okt?.id)) liste = null;
   // Spillerlisten kommer først når telefonen er logget inn. Før det gir databasen ikke tilgang.
   if (tilstand.alle && !liste && !feil) hentListe();
   if (feil) return `${topp('Tidligere treninger', '', tilbake)}<p class="varsel">${esc(feil)}</p><button class="knapp" data-gjor="arkivIgjen">Prøv igjen</button>`;
