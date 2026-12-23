@@ -2,7 +2,7 @@
 import test, { before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 
 const K = 'pickleball-jaeren', sti = (id = 'dina-hagen', k = K) => `klubber/${k}/spillere/${id}`;
 let env;
@@ -43,4 +43,76 @@ test('utløpt tilgang og tilgang til en annen klubb gjelder ikke', async () => {
 test('PIN-forsøkene er stengt for alle', async () => {
   await assertFails(getDoc(doc(admin(), 'pinForsok/klubb_pickleball-jaeren')));
   await assertFails(setDoc(doc(admin(), 'pinForsok/klubb_pickleball-jaeren'), { antall: 0 }));
+});
+
+// ---------- Trening og påmelding ----------
+const O = `klubber/${K}/okter/o1`, pam = id => `${O}/pameldinger/${id}`;
+const okt = (mer = {}) => ({ dato: '2027-01-07', fra: '18:00', til: '20:00', baner: 7, soner: ['niva', 'sosial', 'teknikk'], ovelser: ['dink'], fordeling: null,
+  format: { niva: 'poeng', poengNiva: 15, poengSosial: 15 }, apen: true, aktiv: true, opprettet: serverTimestamp(), ...mer });
+const p = (uid, mer = {}) => ({ sone: 'niva', maate: null, ovelse: null, med: [], tid: serverTimestamp(), av: uid, ...mer });
+const venn = (uid, med) => p(uid, { sone: 'sosial', maate: 'venn', med: [med] });
+const klargjor = (mer = {}) => env.withSecurityRulesDisabled(async c => {
+  const db = c.firestore();
+  await setDoc(doc(db, O), okt(mer));
+  for (const id of ['aa', 'bb', 'cc', 'dd']) await setDoc(doc(db, sti(id)), ny('a'));
+  await setDoc(doc(db, sti('borte')), ny('a', { aktiv: false }));
+  await setDoc(doc(db, pam('dd')), p('a'));
+});
+
+test('bare admin åpner og endrer en trening', async () => {
+  await assertFails(setDoc(doc(spiller('a'), O), okt()));
+  await assertSucceeds(setDoc(doc(admin(), O), okt()));
+  await assertSucceeds(getDoc(doc(spiller('a'), O)));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), O)));
+  await assertFails(updateDoc(doc(spiller('a'), O), { apen: false }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { fordeling: { niva: 3, sosial: 2, teknikk: 2 }, apen: false }));
+  await assertFails(updateDoc(doc(admin(), O), { fordeling: { niva: 4, sosial: 2, teknikk: 2 } }));
+  await assertFails(updateDoc(doc(admin(), O), { format: { niva: 'poeng', poengNiva: 51, poengSosial: 15 } }));
+  await assertFails(updateDoc(doc(admin(), O), { soner: ['noe'] }));
+  await assertFails(deleteDoc(doc(admin(), O)));
+});
+test('en spiller kan melde på, bytte og melde av', async () => {
+  await klargjor();
+  const db = spiller('a');
+  await assertSucceeds(setDoc(doc(db, pam('aa')), p('a')));
+  await assertSucceeds(updateDoc(doc(db, pam('aa')), { sone: 'teknikk', ovelse: 'dink' }));
+  await assertSucceeds(updateDoc(doc(db, pam('aa')), { sone: 'sosial', ovelse: null, maate: 'miks' }));
+  await assertFails(updateDoc(doc(db, pam('aa')), { av: 'x' }));
+  await assertSucceeds(deleteDoc(doc(db, pam('aa'))));
+});
+test('venn og gruppe på fire skrives samlet', async () => {
+  await klargjor();
+  const db = spiller('a');
+  let b = writeBatch(db);
+  b.set(doc(db, pam('aa')), venn('a', 'bb'));
+  b.set(doc(db, pam('bb')), venn('a', 'aa'));
+  await assertSucceeds(b.commit());
+  const alle = ['aa', 'bb', 'cc', 'dd'];
+  b = writeBatch(db);
+  for (const id of alle) {
+    const felt = { sone: 'sosial', maate: 'fire', ovelse: null, med: alle.filter(x => x !== id) };
+    if (id === 'cc') b.set(doc(db, pam(id)), p('a', felt)); else b.update(doc(db, pam(id)), felt);
+  }
+  await assertSucceeds(b.commit());
+});
+test('ugyldige påmeldinger avvises', async () => {
+  await klargjor({ soner: ['niva', 'sosial'], ovelser: [] });
+  const db = spiller('a');
+  await assertFails(setDoc(doc(db, pam('ukjent')), p('a')));
+  await assertFails(setDoc(doc(db, pam('borte')), p('a')));
+  await assertFails(setDoc(doc(db, pam('aa')), p('noen-andre')));
+  await assertFails(setDoc(doc(db, pam('aa')), p('a', { sone: 'teknikk', ovelse: 'dink' })));
+  await assertFails(setDoc(doc(db, pam('aa')), p('a', { maate: 'miks' })));
+  await assertFails(setDoc(doc(db, pam('aa')), venn('a', 'aa')));
+  await assertFails(setDoc(doc(db, pam('aa')), p('a', { sone: 'sosial', maate: 'fire', med: ['bb'] })));
+  await assertFails(setDoc(doc(db, pam('aa')), p('a', { ekstra: 1 })));
+});
+test('når påmeldingen er stengt, kan bare admin endre', async () => {
+  await klargjor({ apen: false });
+  await assertFails(setDoc(doc(spiller('a'), pam('aa')), p('a')));
+  await assertFails(deleteDoc(doc(spiller('a'), pam('dd'))));
+  await assertSucceeds(setDoc(doc(admin(), pam('aa')), p('sjef')));
+  await assertSucceeds(deleteDoc(doc(admin(), pam('dd'))));
+  await klargjor({ aktiv: false });
+  await assertFails(deleteDoc(doc(admin(), pam('dd'))));
 });

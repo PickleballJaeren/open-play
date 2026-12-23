@@ -1,7 +1,8 @@
 // Eneste fil i appen som snakker med Firebase.
 import { FIREBASE, KLUBB, REGION, STARTRATING } from './konfig.js';
 import { ryddNavn, navnTilId, sorterSpillere } from './navn.js';
-import { brukerfeil } from './ui.js';
+import { endringer } from './pamelding.js';
+import { brukerfeil } from './feil.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
   initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence,
@@ -9,7 +10,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, onSnapshot, runTransaction, serverTimestamp,
+  collection, doc, onSnapshot, query, where, runTransaction, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 
@@ -20,6 +21,8 @@ const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabMana
 const tjenester = getFunctions(app, REGION);
 
 const spillerRef = id => doc(db, 'klubber', KLUBB.id, 'spillere', id);
+const okter = collection(db, 'klubber', KLUBB.id, 'okter');
+const pameldteTil = oktId => collection(okter, oktId, 'pameldinger');
 
 /** Alle får en anonym bruker, så reglene kan skille enheter og admin fra hverandre. */
 export async function start() {
@@ -69,6 +72,51 @@ export async function endreSpiller(id, felter) {
 }
 
 export async function fjernSpiller(id) { await endreSpiller(id, { aktiv: false }); }
+
+/** Treningen som er åpnet. Finnes det flere, gjelder den første på datoen. */
+export function lyttOkt(cb, feil) {
+  return onSnapshot(query(okter, where('aktiv', '==', true)), snap => {
+    cb(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.dato + a.fra + a.id < b.dato + b.fra + b.id ? -1 : 1))[0] ?? null);
+  }, feil);
+}
+
+export function lyttPameldinger(oktId, cb, feil) {
+  return onSnapshot(pameldteTil(oktId), snap => cb(Object.fromEntries(snap.docs.map(d => [d.id, d.data()]))), feil);
+}
+
+export async function lagreOkt(id, felter) {
+  const ref = id ? doc(okter, id) : doc(okter);
+  await runTransaction(db, async tx => {
+    if (id) tx.update(ref, felter);
+    else tx.set(ref, { ...felter, apen: true, aktiv: true, opprettet: serverTimestamp() });
+  });
+}
+
+/** valg er null ved avmelding. Alle som berøres (venn, gruppe) skrives samlet eller ikke i det hele tatt. */
+export async function meldPa(oktId, id, valg, navn) {
+  const admin = ((await auth.currentUser.getIdTokenResult()).claims.admin?.[KLUBB.id] ?? 0) > Date.now();
+  await runTransaction(db, async tx => {
+    const okt = (await tx.get(doc(okter, oktId))).data();
+    if (!okt?.aktiv) throw brukerfeil('Treningen er avsluttet.');
+    if (!okt.apen && !admin) throw brukerfeil('Påmeldingen er stengt. Snakk med admin.');
+    const kart = {};
+    const hent = async ider => {
+      const nye = [...new Set(ider)].filter(x => !(x in kart));
+      const svar = await Promise.all(nye.map(x => tx.get(doc(pameldteTil(oktId), x))));
+      nye.forEach((x, i) => { kart[x] = svar[i].data(); });
+    };
+    // Spilleren selv, de han var sammen med, de han vil være med, og de som er sammen med dem.
+    await hent([id, ...(valg?.med ?? [])]);
+    await hent(Object.values(kart).flatMap(p => p?.med ?? []));
+    for (const [hvem, p] of Object.entries(endringer(kart, id, valg, navn))) {
+      const ref = doc(pameldteTil(oktId), hvem);
+      if (!p) { if (kart[hvem]) tx.delete(ref); continue; }
+      const { sone, maate, ovelse, med } = p;
+      if (kart[hvem]) tx.update(ref, { sone, maate, ovelse, med });
+      else tx.set(ref, { sone, maate, ovelse, med, tid: serverTimestamp(), av: auth.currentUser.uid });
+    }
+  });
+}
 
 export async function laasOpp(pin) {
   try {

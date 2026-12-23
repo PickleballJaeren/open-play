@@ -2,9 +2,29 @@ import { KLUBB } from './konfig.js';
 import { esc, ikon } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
+import { SONER, datotekst, klokke, banenumre, banetekst } from './pamelding.js';
+import { valgtekst } from './skjerm-pamelding.js';
+
+function trening(meg) {
+  const { okt, pameldte, admin, feil } = tilstand;
+  if (okt === undefined) return `<section class="kort"><p class="dempet">${feil ? esc(feil) : 'Henter treningen …'}</p></section>`;
+  if (!okt) {
+    return `<section class="kort stabel"><h2>Ingen trening er åpnet</h2>
+      <p class="dempet">Når påmeldingen åpner, velger du her hvordan du vil spille.</p>
+      ${admin ? '<a class="knapp hoved" href="#trening">Åpne påmelding</a>' : ''}</section>`;
+  }
+  const min = meg && pameldte?.find(p => p.id === meg.id);
+  const baner = banenumre(okt.fordeling);
+  return `<section class="kort stabel"><div><h2>${esc(datotekst(okt.dato))}</h2>
+      <p class="dempet">${klokke(okt.fra)}–${klokke(okt.til)} · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}${okt.apen ? '' : ' · påmeldingen er stengt'}</p></div>
+    <a class="soner" href="#pameldte" aria-label="Se hvem som kommer">${SONER.filter(s => okt.soner.includes(s.id)).map(s => `<span class="sone ${s.id}"><b>${pameldte ? pameldte.filter(p => p.sone === s.id).length : '–'}</b>${s.navn}${baner[s.id].length ? `<small>${banetekst(baner[s.id])}</small>` : ''}</span>`).join('')}</a>
+    ${min ? `<p>Du er påmeldt <strong>${esc(valgtekst(min))}</strong>.</p><a class="knapp hoved" href="#pameldt">Se påmeldingen min</a>`
+    : meg && pameldte ? (okt.apen || admin ? '<a class="knapp hoved" href="#aktivitet">Meld deg på</a>' : '<p>Du er ikke påmeldt. Snakk med admin hvis du vil være med.</p>') : ''}
+  </section>`;
+}
 
 export function hjem() {
-  const { spillere, admin } = tilstand;
+  const { spillere, admin, okt } = tilstand;
   const meg = spillere?.find(s => s.id === hentMeg());
   return `
   <header class="rad"><div class="vokser"><h1 class="stor">Open Play</h1><div class="dempet liten">${esc(KLUBB.navn)}</div></div>
@@ -12,8 +32,10 @@ export function hjem() {
   ${meg ? `<div class="kort rad"><div class="vokser"><span class="dempet">Du er</span> <strong>${esc(meg.navn)}</strong></div>
     <a class="knapp smal" href="#hvem">Bytt</a></div>`
     : `<section class="kort stabel"><h2>Hvem er du?</h2><p>Finn navnet ditt i listen, eller legg det inn første gang.</p><a class="knapp hoved" href="#hvem">Velg deg selv</a></section>`}
-  <section class="kort stabel"><h2>Ingen trening er åpnet</h2>
-    <p class="dempet">Når påmeldingen åpner, velger du her hvordan du vil spille.</p>
-    <div class="soner"><span class="sone sosial">Sosial Americano</span><span class="sone niva">Nivåspill</span><span class="sone teknikk">Teknikk</span></div></section>
-  ${admin ? '<a class="knapp" href="#spillere">Spillere</a>' : ''}`;
+  ${trening(meg)}
+  ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>
+    ${okt ? `<a class="valg" href="#pameldte"><span class="vokser">Påmeldte</span>${ikon('videre')}</a>
+    <a class="valg" href="#baner"><span class="vokser">Fordel baner</span>${ikon('videre')}</a>
+    <a class="valg" href="#trening"><span class="vokser">Endre treningen</span>${ikon('videre')}</a>` : ''}
+    <a class="valg" href="#spillere"><span class="vokser">Spillere</span>${ikon('videre')}</a></nav>` : ''}`;
 }

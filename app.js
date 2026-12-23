@@ -5,12 +5,15 @@ import { dialog, toast, feiltekst, brukerfeil, esc } from './ui.js';
 import { hjem } from './skjerm-hjem.js';
 import { hvem, treff, hvemValg } from './skjerm-hvem.js';
 import { spillere, spillereValg } from './skjerm-spillere.js';
+import { aktivitet, sosial, teknikk, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
+import { trening, baner, treningValg } from './skjerm-trening.js';
+import { ryddPameldte } from './pamelding.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere };
+const skjermer = { hjem, hvem, spillere, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner };
 
 const valg = {
-  ...hvemValg, ...spillereValg,
+  ...hvemValg, ...spillereValg, ...pameldingValg, ...treningValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -25,25 +28,39 @@ const valg = {
   prov: () => location.reload(),
 };
 
-const gjeldende = () => (skjermer[location.hash.slice(1)] ? location.hash.slice(1) : 'hjem');
-let sist = null;
+// Adressen er #skjerm eller #skjerm/spiller-id.
+function gjeldende() {
+  const [navn, id] = location.hash.slice(1).split('/');
+  if (!Object.hasOwn(skjermer, navn)) return ['hjem'];
+  try { return [navn, id && decodeURIComponent(id)]; } catch { return [navn]; }
+}
+let sist = null, skjemaFor = null;
 
 function tegn() {
-  const navn = gjeldende();
+  const [navn, id] = gjeldende(), sted = `${navn}/${id ?? ''}`;
   if (tilstand.feil && !tilstand.spillere) {
     app.innerHTML = `<h1 class="stor">Open Play</h1><p>${esc(tilstand.feil)}</p><button class="knapp" data-gjor="prov">Prøv igjen</button>`;
     return;
   }
   // Nye data skal ikke forstyrre den som skriver i søkefeltet.
   const sok = document.getElementById('sok');
-  if (navn === 'hvem' && sist === 'hvem' && sok) {
+  if (navn === 'hvem' && sist === sted && sok) {
     document.getElementById('treff').innerHTML = treff(sok.value);
     return;
   }
-  app.innerHTML = skjermer[navn]();
-  if (sist !== null && sist !== navn) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
-  sist = navn;
+  // Det samme gjelder treningsskjemaet. Det tegnes på nytt bare når det gjelder en annen trening.
+  const skjema = navn === 'trening' ? `${tilstand.admin}/${tilstand.okt === undefined}/${tilstand.okt?.id}` : null;
+  if (skjema && skjema === skjemaFor && sist === sted) return;
+  skjemaFor = skjema;
+
+  const f = document.activeElement?.closest?.('#app [data-gjor]')?.dataset;
+  app.innerHTML = skjermer[navn](id, sist !== sted);
+  if (sist !== null && sist !== sted) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
+  // Samme knapp beholder fokus når skjermen tegnes på nytt.
+  else if (f) [...app.querySelectorAll('[data-gjor]')].find(k => k.dataset.gjor === f.gjor && k.dataset.id === f.id && k.dataset.steg === f.steg)?.focus({ preventScroll: true });
+  sist = sted;
 }
+tilstand.tegn = tegn;
 
 app.addEventListener('click', e => {
   const el = e.target.closest('[data-gjor]');
@@ -52,6 +69,7 @@ app.addEventListener('click', e => {
 app.addEventListener('input', e => {
   if (e.target.id === 'sok') document.getElementById('treff').innerHTML = treff(e.target.value);
 });
+app.addEventListener('submit', e => e.preventDefault());
 addEventListener('hashchange', () => { document.getElementById('dialog').close(); tegn(); });
 
 const visNett = () => { document.getElementById('nettlinje').hidden = PROVEMODUS || navigator.onLine; };
@@ -61,11 +79,29 @@ visNett();
 document.getElementById('provelinje').hidden = !PROVEMODUS;
 
 tegn();
+const rydd = () => {
+  const { kart, spillere: alle } = tilstand;
+  tilstand.pameldte = kart && alle ? ryddPameldte(kart, alle) : null;
+  tegn();
+};
+let avPameldte = null;
+function nyOkt(okt) {
+  const bytte = okt?.id !== tilstand.okt?.id;
+  tilstand.okt = okt;
+  if (bytte) {
+    avPameldte?.();
+    avPameldte = null;
+    tilstand.kart = tilstand.pameldte = null;
+    if (okt) avPameldte = data.lyttPameldinger(okt.id, kart => { tilstand.kart = kart; rydd(); }, feilet);
+  }
+  tegn();
+}
 const feilet = e => { tilstand.feil = feiltekst(e); tegn(); };
 try {
   await data.start();
   data.lyttAdmin(admin => { if (admin !== tilstand.admin) { tilstand.admin = admin; tegn(); } });
-  data.lyttSpillere(liste => { tilstand.spillere = liste; tilstand.feil = null; tegn(); }, feilet);
+  data.lyttSpillere(liste => { tilstand.spillere = liste; tilstand.feil = null; rydd(); }, feilet);
+  data.lyttOkt(nyOkt, feilet);
 } catch (e) { feilet(e); }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('[Open Play] Uten offline-støtte:', e));

@@ -1,0 +1,205 @@
+// Velge aktivitet, melde seg på og av, og se hvem som kommer.
+// Skjermene gjelder deg selv, eller spilleren i adressen når admin hjelper noen.
+import { esc, topp, toast, dialog, ikon, lagre, feiltekst } from './ui.js';
+import { tilstand } from './tilstand.js';
+import { hentMeg } from './lager.js';
+import { data } from './data.js';
+import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
+import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt } from './pamelding.js';
+
+const navn = id => tilstand.spillere?.find(s => s.id === id)?.navn ?? 'Spilleren';
+const fornavn = id => navn(id).split(' ')[0];
+const og = liste => (liste.length > 1 ? `${liste.slice(0, -1).join(', ')} og ${liste.at(-1)}` : liste[0] ?? '');
+const lenke = (skjerm, id) => `#${skjerm}${id === hentMeg() ? '' : `/${encodeURIComponent(id)}`}`;
+const pamelding = id => tilstand.pameldte?.find(p => p.id === id);
+
+/** 'Sosial Americano, sammen med Cato Moe' */
+export function valgtekst(p) {
+  if (p.sone === 'niva') return 'Nivåspill';
+  if (p.sone === 'teknikk') return `Teknikk, ${finn(OVELSER, p.ovelse)?.navn ?? ''}`;
+  return `Sosial Americano, ${p.med.length ? `sammen med ${og(p.med.map(navn))}` : 'Miks meg'}`;
+}
+
+/** Felles sjekk. Gir en ferdig side når påmelding ikke er mulig, ellers null. */
+function stopp(id, tittel) {
+  const { okt, pameldte, spillere, admin } = tilstand;
+  const side = tekst => `${topp(tittel, '')}<p>${tekst}</p><a class="knapp" href="#hjem">Til forsiden</a>`;
+  if (okt === undefined || !spillere || (okt && !pameldte)) return `${topp(tittel, '')}<p class="laster">Henter …</p>`;
+  if (!okt) return side('Ingen trening er åpnet.');
+  if (!spillere.some(s => s.id === id)) return side('Velg hvem du er på forsiden først.');
+  if (!okt.apen && !admin) return side('Påmeldingen er stengt. Snakk med admin hvis noe må endres.');
+  return null;
+}
+const forHvem = (id, ellers) => (id === hentMeg() ? ellers : `For ${navn(id)}`);
+
+export function aktivitet(id = hentMeg()) {
+  const nei = stopp(id, 'Hva vil du gjøre?');
+  if (nei) return nei;
+  const { okt, pameldte } = tilstand, min = pamelding(id);
+  return `${topp('Hva vil du gjøre?', forHvem(id, datotekst(okt.dato)), id === hentMeg() ? '#hjem' : '#pameldte')}
+  ${['sosial', 'niva', 'teknikk'].filter(s => okt.soner.includes(s)).map(x => finn(SONER, x)).map(s => {
+    const inne = `<span class="rad"><span class="vokser sonenavn">${s.navn}</span><span class="liten">${pameldte.filter(p => p.sone === s.id).length} påmeldt</span></span>
+      <span>${s.tekst}</span>${min?.sone === s.id ? '<strong class="liten">Valgt nå</strong>' : ''}`;
+    return s.id === 'niva' ? `<button class="sonekort niva" data-gjor="meldNiva" data-id="${esc(id)}">${inne}</button>`
+      : `<a class="sonekort ${s.id}" href="${lenke(s.id, id)}">${inne}</a>`;
+  }).join('')}
+  <p class="dempet liten midt bunn">Du kan være med på én aktivitet om gangen, og bytte så lenge påmeldingen er åpen.</p>`;
+}
+
+// ---------- Sosial Americano ----------
+let utkast = { maate: 'venn', med: [] };
+
+export function sosial(id = hentMeg(), ny) {
+  const nei = stopp(id, 'Sosial Americano');
+  if (nei) return nei;
+  if (ny || utkast.id !== id) {
+    const min = pamelding(id);
+    utkast = min?.sone === 'sosial' ? { id, maate: min.maate, med: [...min.med] } : { id, maate: 'venn', med: [] };
+  }
+  const { andre } = finn(MAATER, utkast.maate);
+  return `${topp('Sosial Americano', forHvem(id, 'Hvordan vil du spille?'), lenke('aktivitet', id))}
+  <div class="stabel" role="group" aria-label="Hvordan vil du spille?">
+  ${MAATER.map(m => `<button class="valg to sosialvalg" data-gjor="maate" data-id="${m.id}" aria-pressed="${m.id === utkast.maate}"><strong>${m.navn}</strong><span class="dempet">${m.tekst}</span></button>`).join('')}</div>
+  ${andre ? `<div class="stabel"><h3>${andre === 1 ? 'Hvem spiller du med?' : 'Hvem er de tre andre?'}</h3>
+    ${Array.from({ length: andre }, (_, i) => {
+    const m = utkast.med[i];
+    return `<button class="valg ${m ? '' : 'tom'}" data-gjor="velgMed" data-id="${i}" data-spiller="${esc(id)}"><span class="vokser">${m ? esc(navn(m)) : 'Velg spiller'}</span>${m ? '<span class="dempet">Bytt</span>' : ''}</button>`;
+  }).join('')}
+    <p class="dempet liten">${andre === 1 ? 'Den du velger, blir meldt på sammen med deg.' : 'Alle fire blir meldt på samtidig.'}</p></div>`
+    : '<p class="kort">Du trenger ikke velge noen. Appen trekker lag når treningen starter.</p>'}
+  <div class="bunn"><button class="knapp hoved" data-gjor="meldSosial" data-id="${esc(id)}">${knapp(id, 'sosial')}</button></div>`;
+}
+const knapp = (id, sone) => (pamelding(id)?.sone === sone ? 'Lagre' : pamelding(id) ? 'Bytt aktivitet' : 'Meld på');
+
+/** Søk og velg en spiller. grunn(id) gir en tekst når spilleren ikke kan velges. */
+function velgSpiller(tittel, utelat, grunn, ferdig) {
+  let treff = [];
+  const velg = async id => { await ferdig(id); document.getElementById('dialog').close(); };
+  const form = dialog(`<h2>${tittel}</h2>
+    <div><label for="finn">Søk etter navn</label><input id="finn" type="search" autocomplete="off"></div>
+    <ul class="liste rull" id="finntreff"></ul>`, async f => {
+    // Enter i søkefeltet velger når det bare er ett treff.
+    const mulige = treff.filter(s => !grunn(s.id));
+    if (mulige.length === 1 && ryddNavn(f.finn.value)) await velg(mulige[0].id);
+  });
+  const vis = () => {
+    const sok = ryddNavn(form.finn.value);
+    treff = sokSpillere(tilstand.spillere ?? [], sok).filter(s => !utelat.includes(s.id));
+    const rader = treff.map(s => {
+      const g = grunn(s.id);
+      return `<li><button type="button" class="valg to" data-velg="${esc(s.id)}" ${g ? 'disabled' : ''}><span>${esc(s.navn)}</span>${g ? `<span class="dempet liten">${esc(g)}</span>` : ''}</button></li>`;
+    }).join('');
+    form.querySelector('#finntreff').innerHTML = rader || (sok && !navnefeil(sok)
+      ? `<li class="dempet">Ingen treff. Skriv hele navnet for å legge til en ny spiller.</li><li><button type="button" class="valg tom" data-nytt>Legg til «${esc(sok)}»</button></li>`
+      : '<li class="dempet">Ingen treff.</li>');
+  };
+  form.finn.oninput = vis;
+  form.querySelector('#finntreff').onclick = async e => {
+    const k = e.target.closest('button');
+    if (!k) return;
+    k.disabled = true;
+    try { await velg(k.dataset.velg ?? await data.leggTilSpiller(form.finn.value)); } catch (f) {
+      form.querySelector('.feil').textContent = feiltekst(f);
+      k.disabled = false;
+    }
+  };
+  vis();
+}
+
+// ---------- Teknikk ----------
+export function teknikk(id = hentMeg()) {
+  const nei = stopp(id, 'Teknikk');
+  if (nei) return nei;
+  const { okt, pameldte } = tilstand, min = pamelding(id);
+  return `${topp('Teknikk', forHvem(id, 'Velg hva du vil øve på'), lenke('aktivitet', id))}
+  <div class="stabel">${OVELSER.filter(o => okt.ovelser.includes(o.id)).map(o => `<button class="valg teknikkvalg" data-gjor="meldTeknikk" data-id="${o.id}" data-spiller="${esc(id)}" aria-pressed="${min?.ovelse === o.id}">
+    <span class="vokser"><strong>${o.navn}</strong><br><span class="dempet liten">Rating i ${o.kategori}</span></span><span class="tall">${pameldte.filter(p => p.ovelse === o.id).length}</span></button>`).join('')}</div>
+  <p class="dempet liten">Trykk på en øvelse for å melde på. Tallet viser hvor mange som er påmeldt. Det må være minst fire på samme øvelse for at den skal gi rating.</p>`;
+}
+
+// ---------- Påmeldt ----------
+const SLIK = {
+  niva: 'De med høyest rating starter på bane 1. På banen spiller du én kamp sammen med hver av de andre. Vinneren av banen rykker opp, og den siste rykker ned.',
+  sosial: 'Når admin starter treningen, viser appen bane og motstandere. Dere trenger ikke avtale noe på forhånd.',
+  teknikk: 'To par deler en pickleballbane, med hver sin halvdel. Når admin starter treningen, ser du hvilken halvdel du begynner på.',
+};
+export function pameldt() {
+  const { okt, pameldte, admin } = tilstand, id = hentMeg(), min = pamelding(id);
+  if (!okt || !pameldte || !min) {
+    return `${topp('Påmelding', '')}<p>${okt === undefined || (okt && !pameldte) ? 'Henter …' : okt ? 'Du er ikke påmeldt.' : 'Ingen trening er åpnet.'}</p><a class="knapp" href="#hjem">Til forsiden</a>`;
+  }
+  const s = finn(SONER, min.sone), baner = banetekst(banenumre(okt.fordeling)[min.sone]);
+  const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: finn(MAATER, min.maate).navn }[min.sone];
+  return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
+  <section class="plakat ${min.sone}"><div class="plakattittel">${s.navn}</div><strong>${esc(linje)}</strong>
+    ${min.med.length ? `<span>Sammen med ${esc(og(min.med.map(navn)))}</span>` : ''}${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
+  <section class="kort stabel"><h3>Slik blir det</h3><p>${SLIK[min.sone]}</p></section>
+  <a class="knapp" href="#pameldte">Se hvem som kommer</a>
+  ${okt.apen || admin ? `<div class="bunn"><a class="knapp" href="#aktivitet">Bytt aktivitet</a>
+    <button class="knapp fare" data-gjor="meldAv" data-id="${esc(id)}">Meld meg av</button></div>`
+    : '<p class="dempet">Påmeldingen er stengt. Snakk med admin hvis noe må endres.</p>'}`;
+}
+
+// ---------- Hvem kommer ----------
+export function pameldte() {
+  const { okt, pameldte: alle, admin } = tilstand;
+  if (!okt || !alle) return `${topp('Påmeldte', '')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
+  const rad = p => {
+    const info = p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? (p.med.length ? `Med ${og(p.med.map(fornavn))}` : 'Miks meg') : '';
+    const inne = `<span class="vokser">${esc(p.navn)}</span><span class="dempet liten">${esc(info)}</span>`;
+    return `<li>${admin ? `<button class="valg" data-gjor="endrePameldt" data-id="${esc(p.id)}">${inne}</button>` : `<div class="valg">${inne}</div>`}</li>`;
+  };
+  return `${topp('Påmeldte', `${alle.length} til ${datotekst(okt.dato).toLowerCase()}`)}
+  ${admin ? '<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.</p>' : ''}
+  ${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
+    const her = alle.filter(p => p.sone === s.id);
+    return `<section class="stabel"><h2 class="${s.id}tekst">${s.navn} <span class="tall">${her.length}</span></h2>
+      <ul class="liste">${her.map(rad).join('') || '<li class="dempet">Ingen ennå.</li>'}</ul></section>`;
+  }).join('')}
+  ${admin ? '<div class="bunn"><button class="knapp hoved" data-gjor="meldPaAndre">Meld på en spiller</button></div>' : ''}`;
+}
+
+// ---------- Knapper ----------
+async function meld(el, id, valg) {
+  if (!await lagre(el, () => data.meldPa(tilstand.okt.id, id, valg, navn))) return;
+  toast(id === hentMeg() ? 'Du er påmeldt' : `${navn(id)} er påmeldt`);
+  location.hash = id === hentMeg() ? '#pameldt' : '#pameldte';
+}
+function bekreftAv(id) {
+  const med = pamelding(id)?.med ?? [];
+  dialog(`<h2>${id === hentMeg() ? 'Melde deg av?' : `Melde av ${esc(navn(id))}?`}</h2>
+    ${med.length ? `<p>${esc(og(med.map(navn)))} er fortsatt påmeldt, og går over til Miks meg.</p>` : ''}
+    <button class="knapp fare" type="submit">Meld av</button>`, async () => {
+    await data.meldPa(tilstand.okt.id, id, null, navn);
+    toast(id === hentMeg() ? 'Du er meldt av' : `${navn(id)} er meldt av`);
+    if (id === hentMeg() && location.hash === '#pameldt') location.hash = '#hjem';
+  });
+}
+
+export const pameldingValg = {
+  meldNiva: el => meld(el, el.dataset.id, { sone: 'niva' }),
+  meldTeknikk: el => meld(el, el.dataset.spiller, { sone: 'teknikk', ovelse: el.dataset.id }),
+  meldSosial: el => meld(el, el.dataset.id, { sone: 'sosial', maate: utkast.maate, med: utkast.med.filter(Boolean) }),
+  maate: el => {
+    utkast.maate = el.dataset.id;
+    utkast.med = utkast.med.slice(0, finn(MAATER, utkast.maate).andre);
+    tilstand.tegn();
+  },
+  velgMed: el => {
+    const i = Number(el.dataset.id), jeg = el.dataset.spiller, andre = utkast.med.filter((x, j) => x && j !== i);
+    velgSpiller('Velg spiller', [jeg, ...andre], m => opptatt(tilstand.kart, [jeg, ...andre, m], m, navn), m => {
+      utkast.med = [...andre.slice(0, i), m, ...andre.slice(i)];
+      tilstand.tegn();
+    });
+  },
+  meldAv: el => bekreftAv(el.dataset.id),
+  meldPaAndre: () => velgSpiller('Meld på en spiller', [], id => (pamelding(id) ? 'Alt påmeldt' : null), id => { location.hash = `#aktivitet/${encodeURIComponent(id)}`; }),
+  endrePameldt: el => {
+    const p = pamelding(el.dataset.id);
+    if (!p) return;
+    const form = dialog(`<h2>${esc(p.navn)}</h2><p>${esc(valgtekst(p))}</p>
+      <button class="knapp hoved" type="submit">Bytt aktivitet</button>
+      <button class="knapp fare" type="button" data-av>Meld av</button>`, () => { location.hash = `#aktivitet/${encodeURIComponent(p.id)}`; });
+    form.querySelector('[data-av]').onclick = () => bekreftAv(p.id);
+  },
+};

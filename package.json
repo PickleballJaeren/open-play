@@ -4,7 +4,7 @@
   "main": "server.js",
   "engines": { "node": "22" },
   "scripts": {
-    "test": "node --test test-navn.mjs test-pin.mjs",
+    "test": "node --test test-navn.mjs test-pin.mjs test-pamelding.mjs",
     "test:regler": "firebase emulators:exec --only firestore --project demo-open-play \"node --test test-regler.mjs\""
   },
   "dependencies": {
@@ -13,6 +13,6 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
-    "firebase": "13.4.0"
+    "firebase": "13.5.1"
   }
 }

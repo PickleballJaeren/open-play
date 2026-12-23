@@ -1,6 +1,6 @@
 # Open Play
 
-App for Open Play-treningene i Pickleball Jæren. Dette er **trinn 1, grunnmuren**: appskall, spillerregistrering, adminlås med PIN på server og databaseregler. Påmelding og baner kommer i trinn 2.
+App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås) og **trinn 2** (påmelding og fordeling av baner). Kamper og poeng kommer i trinn 3.
 
 Så lenge `konfig.js` er tom, går appen i prøvemodus og lagrer bare på enheten.
 
@@ -44,7 +44,7 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle fem testene skal bestå. Testene krever Java.
+Alle ti testene skal bestå. Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.
@@ -57,8 +57,11 @@ Alle fem testene skal bestå. Testene krever Java.
 cd open-play
 git pull
 npm install
-firebase deploy
+npm run test:regler
+firebase deploy --only hosting,firestore
 ```
+Er `server.js` eller `server-pin.js` endret, brukes `firebase deploy` uten resten.
+
 Nye filer som nettleseren trenger, må også inn i listen i `sw.js`, og `VERSJON` økes. Nye filer som *ikke* skal ligge åpent på nettet, må inn under `hosting.ignore` i `firebase.json`.
 
 ## Bytte PIN
@@ -74,6 +77,7 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Oppstart og navigasjon | `app.js` |
 | Skjermer | `skjerm-*.js` |
 | Regler for navn (testet) | `navn.js` |
+| Regler for påmelding og baner (testet) | `pamelding.js` |
 | Eneste fil som snakker med Firebase | `data-firebase.js` |
 | Prøvemodus uten Firebase | `data-lokal.js` |
 | PIN-sjekk på serveren | `server.js` og `server-pin.js` |
@@ -84,7 +88,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til i `firestore.rules` og `server.js`, og appen må få klubbvalg.
 
 ## Sikkerhet
-- Spillere logger ikke inn, så hvem som helst med adressen kan se navnene og legge inn et navn. Bare admin kan endre og fjerne.
+- Spillere logger ikke inn, så hvem som helst med adressen kan se navnene og legge inn et navn. Bare admin kan endre og fjerne spillere.
+- Mens påmeldingen er åpen, kan alle også melde på og av andre. Det trengs for at en venn eller gruppe skal bli med samtidig. Når den er stengt, kan bare admin.
 - PIN-koden sjekkes på serveren. Etter 8 forsøk på et kvarter fra samme nett, eller 30 i timen for hele klubben, stopper den.
 
 Skriftene Bebas Neue, DM Sans og DM Mono følger med under SIL Open Font License 1.1.

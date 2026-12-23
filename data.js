@@ -7,6 +7,10 @@
 //   leggTilSpiller(navn)            -> id. Kaster brukerfeil med finnes: id hvis navnet er i bruk
 //   endreSpiller(id, felter)        bare admin
 //   fjernSpiller(id)                bare admin, historikken beholdes
+//   lyttOkt(cb, feil)               cb(trening | null)
+//   lyttPameldinger(oktId, cb, feil) cb({ spillerId: påmelding })
+//   lagreOkt(id | null, felter)     bare admin. null lager en ny
+//   meldPa(oktId, id, valg | null, navn)  null melder av. navn(id) brukes i feilmeldinger
 //   laasOpp(pin) / laas()
 import { FIREBASE } from './konfig.js';
 export const PROVEMODUS = !FIREBASE.apiKey;

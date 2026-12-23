@@ -1,10 +1,12 @@
 // Små byggeklosser for skjermene.
+export { brukerfeil } from './feil.js';
 
 const TEGN = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, t => TEGN[t]);
 
 const IKONER = {
   tilbake: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  videre: '<path d="M9 6l6 6-6 6"/>',
   laas: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   apen: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
 };
@@ -62,6 +64,8 @@ export function feiltekst(f) {
   return 'Noe gikk galt. Prøv igjen.';
 }
 
-export function brukerfeil(tekst, ekstra = {}) {
-  return Object.assign(new Error(tekst), { tilBruker: true }, ekstra);
+/** Kjører en lagring fra en knapp: sperrer dobbelttrykk og viser feil nederst. Gir true når det gikk bra. */
+export async function lagre(knapp, jobb) {
+  knapp.disabled = true;
+  try { await jobb(); return true; } catch (e) { toast(feiltekst(e)); return false; } finally { knapp.disabled = false; }
 }

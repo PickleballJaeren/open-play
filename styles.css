@@ -47,13 +47,44 @@ input.pin{min-height:64px;text-align:center;font:500 32px var(--tall);letter-spa
 .soner{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sone{padding:14px 8px;border-radius:12px;color:#06121f;font-weight:600;font-size:15px;line-height:1.25;text-align:center;display:grid;place-items:center;min-height:64px}
 .sosial{background:var(--sosial)}.niva{background:var(--niva)}.teknikk{background:var(--teknikk)}
+h3{font-size:15px;font-weight:600;color:var(--dempet)}
+.midt{text-align:center}.varsel{color:#fdba74}
+.tall{font:500 18px var(--tall)}h2 .tall{font-size:20px;color:var(--dempet);letter-spacing:0}
+.nivatekst{color:var(--niva)}.sosialtekst{color:var(--sosial)}.teknikktekst{color:var(--teknikk)}
+a.soner{text-decoration:none;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.sone b{display:block;font:500 24px/1.2 var(--tall)}.sone small{display:block;font-size:14px;margin-top:4px}
+.valg>.vokser{flex:1;min-width:0}.valg svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--dempet);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+a.valg{color:inherit;text-decoration:none}
+.valg.to{flex-direction:column;align-items:flex-start;gap:4px}
+.valg.tom{border-style:dashed;border-color:var(--lenke);color:var(--lenke);background:none}
+.valg:disabled{opacity:.6;cursor:default}
+.sosialvalg[aria-pressed=true]{border-color:var(--sosial);background:#0d2b2a}
+.teknikkvalg[aria-pressed=true]{border-color:var(--teknikk);background:#1b1f42}
+.sonekort{--sone:var(--niva);display:flex;flex-direction:column;gap:6px;width:100%;padding:18px;border-radius:18px;border:2px solid var(--sone);background:color-mix(in srgb,var(--sone) 12%,var(--bunn));color:var(--tekst);text-align:left;text-decoration:none}
+.sonekort.sosial{--sone:var(--sosial)}.sonekort.teknikk{--sone:var(--teknikk)}
+.sonenavn{font:400 28px/1.1 var(--tittel);letter-spacing:1px;color:var(--sone)}
+.plakat{display:flex;flex-direction:column;gap:8px;padding:24px 20px;border-radius:20px;color:#06121f;overflow-wrap:anywhere}
+.plakattittel{font:400 44px/1 var(--tittel);letter-spacing:1px}.plakatbane{font:400 34px/1.1 var(--tittel);letter-spacing:1px}
+.rull{max-height:42dvh;overflow-y:auto;overscroll-behavior:contain}
+.tre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,.7fr);gap:8px}
+.tre input,input[type=date]{min-width:0;padding:0 10px}
+fieldset{min-width:0}legend{float:left;width:100%;font-size:15px;font-weight:600;color:var(--dempet);margin-bottom:4px}
+.kryss{clear:both;display:flex;align-items:center;gap:12px;min-height:44px;margin:0;font-size:16px;font-weight:400;color:var(--tekst)}
+.kryss input{width:22px;height:22px;min-height:0;flex:none;padding:0;accent-color:var(--bla)}
+.banekart{display:grid;grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:6px}
+.banekart span{display:grid;place-items:center;height:56px;border-radius:6px;color:#06121f;font:400 28px var(--tittel)}
+.banekart .ledig{background:#15263f;color:var(--dempet)}
+.steg{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--kant);background:var(--felt);font-size:22px}
+.steg:disabled{opacity:.35;cursor:default}.stegtall{min-width:28px;text-align:center;font-size:22px}
+.velger.to{grid-template-columns:repeat(2,minmax(0,1fr))}.velger.to button{min-height:48px;padding:4px 6px}
 .laster{padding:64px 0;text-align:center;color:var(--dempet)}
 .linje{position:sticky;top:0;z-index:5;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#7c2d12;font-size:15px;text-align:center}
 .linje.prove{background:#3b3208}
-#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;max-width:min(90vw,420px);padding:12px 20px;border-radius:12px;background:#f1f5f9;color:#06121f;font-weight:600;text-align:center;opacity:0;transform:translate(-50%,8px);transition:.2s;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;width:max-content;max-width:min(90vw,420px);padding:12px 20px;border-radius:12px;background:#f1f5f9;color:#06121f;font-weight:600;text-align:center;opacity:0;transform:translate(-50%,8px);transition:.2s;pointer-events:none}
 #toast.vis{opacity:1;transform:translate(-50%,0)}
 dialog{width:100%;max-width:480px;margin:auto auto 0;padding:24px 20px calc(28px + env(safe-area-inset-bottom));border:1px solid var(--kant);border-bottom:0;border-radius:22px 22px 0 0;background:var(--flate);color:var(--tekst)}
 dialog::backdrop{background:rgba(2,7,15,.8)}
 dialog form{display:flex;flex-direction:column;gap:14px}
 :focus-visible{outline:3px solid var(--lenke);outline-offset:2px}
+@media(max-width:360px){.sone{padding:12px 3px;font-size:14px}.soner{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

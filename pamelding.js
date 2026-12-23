@@ -1,0 +1,194 @@
+// Ren logikk for trening, påmelding og banefordeling. Ingen DOM og ingen database.
+//
+// En påmelding: { sone, maate, ovelse, med }
+//   sone    'niva' | 'sosial' | 'teknikk'
+//   maate   bare sosial: 'miks' | 'venn' | 'fire'
+//   ovelse  bare teknikk
+//   med     de andre i paret eller gruppen (0, 1 eller 3 spiller-id-er)
+import { brukerfeil } from './feil.js';
+
+// Rekkefølgen er også rekkefølgen på banene: Nivåspill får de laveste numrene.
+export const SONER = [
+  { id: 'niva', navn: 'Nivåspill', tekst: 'Møt spillere på ditt nivå, med opprykk og nedrykk mellom banene. Gir rating.' },
+  { id: 'sosial', navn: 'Sosial Americano', tekst: 'Spill med venner eller bli kjent med nye. Poengene teller bare den kvelden.' },
+  { id: 'teknikk', navn: 'Teknikk', tekst: 'Øv på én ferdighet mot en motspiller. Gir rating i kategorien.' },
+];
+export const MAATER = [
+  { id: 'venn', navn: 'Spill med en venn', tekst: 'Dere er faste partnere og møter nye motstandere.', andre: 1 },
+  { id: 'miks', navn: 'Miks meg', tekst: 'Ny partner og nye motstandere i hver kamp.', andre: 0 },
+  { id: 'fire', navn: 'Spill fast med fire', tekst: 'Dere fire har samme bane hele økten.', andre: 3 },
+];
+export const OVELSER = [
+  { id: 'dink', navn: 'Dink and Volley', kategori: 'Soft Play' },
+  { id: 'reset', navn: 'Volley Reset', kategori: 'Power Play' },
+  { id: 'drive', navn: 'Volley Drive', kategori: 'Power Play' },
+  { id: 'drop', navn: '3rd Shot Drop', kategori: 'Defense' },
+  { id: 'singles', navn: 'Singles', kategori: 'Singles' },
+];
+export const finn = (liste, id) => liste.find(x => x.id === id);
+
+// ---------- Treningen ----------
+
+/** null når treningen er i orden, ellers en forklaring til admin. */
+export function treningsfeil(t, idag) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t.dato)) return 'Velg en dato.';
+  if (t.dato < idag) return 'Datoen har vært.';
+  if (!/^\d{2}:\d{2}$/.test(t.fra) || !/^\d{2}:\d{2}$/.test(t.til)) return 'Fyll inn når treningen starter og slutter.';
+  if (t.til <= t.fra) return 'Treningen må slutte etter at den starter.';
+  if (!Number.isInteger(t.baner) || t.baner < 1 || t.baner > 20) return 'Antall baner må være mellom 1 og 20.';
+  if (!t.soner.length) return 'Velg minst én aktivitet.';
+  if (t.soner.includes('teknikk') && !t.ovelser.length) return 'Velg minst én øvelse i Teknikk.';
+  return null;
+}
+
+/** Hindrer at admin fjerner noe spillere alt har meldt seg på. */
+export function ibruk(t, pameldte) {
+  for (const s of SONER) {
+    const n = pameldte.filter(p => p.sone === s.id).length;
+    if (n && !t.soner.includes(s.id)) return `${n} er påmeldt ${s.navn}. Flytt dem først.`;
+  }
+  for (const o of OVELSER) {
+    const n = pameldte.filter(p => p.ovelse === o.id).length;
+    if (n && !t.ovelser.includes(o.id)) return `${n} er påmeldt ${o.navn}. Flytt dem først.`;
+  }
+  return null;
+}
+
+export const lokalDato = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** '2027-01-07' -> 'Torsdag 7. januar' */
+export function datotekst(dato) {
+  const [a, m, d] = dato.split('-').map(Number);
+  const t = new Date(a, m - 1, d, 12).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' });
+  return t[0].toUpperCase() + t.slice(1);
+}
+export const klokke = t => t.replace(':', '.');
+
+/** Samme ukedag som sist, første gang den ikke har vært. */
+export function nesteDato(sist, idag) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sist ?? '')) return idag;
+  const [a, m, d] = sist.split('-').map(Number), dag = new Date(a, m - 1, d + 7, 12);
+  while (lokalDato(dag) < idag) dag.setDate(dag.getDate() + 7);
+  return lokalDato(dag);
+}
+
+// ---------- Påmelding ----------
+
+const miks = p => ({ ...p, maate: 'miks', med: [] });
+
+/**
+ * Gjør rådataene klare til bruk: bare registrerte spillere, og par og grupper
+ * teller bare når alle peker på hverandre. Ellers spiller de som Miks meg.
+ * kart: { spillerId: påmelding }, spillere: [{ id, navn }]
+ */
+export function ryddPameldte(kart, spillere) {
+  const navn = new Map(spillere.map(s => [s.id, s.navn]));
+  return Object.entries(kart).filter(([id]) => navn.has(id)).map(([id, p]) => {
+    const med = p.med ?? [];
+    const hel = [id, ...med].every(a => navn.has(a) && kart[a]?.maate === p.maate
+      && [id, ...med].every(b => b === a || kart[a].med?.includes(b)));
+    return { ...(p.sone === 'sosial' && !hel ? miks(p) : p), id, navn: navn.get(id) };
+  }).sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
+}
+
+/** De andre i paret eller gruppen, slik de blir når spilleren går ut. */
+function slipp(kart, id) {
+  const ut = {};
+  for (const m of kart[id]?.med ?? []) if (kart[m]?.med?.includes(id)) ut[m] = miks(kart[m]);
+  return ut;
+}
+
+/** Hvorfor spiller m ikke kan bli med i gruppen, eller null når det går. */
+export function opptatt(kart, gruppe, m, navn = x => x) {
+  const naa = { ...kart, ...slipp(kart, gruppe[0]) }, p = naa[m];
+  if (!p) return null;
+  if (p.sone !== 'sosial') return `${navn(m)} er alt påmeldt ${finn(SONER, p.sone).navn}, og må bytte aktivitet først.`;
+  const annen = p.med?.find(x => !gruppe.includes(x) && naa[x]?.med?.includes(m));
+  return annen ? `${navn(m)} spiller alt sammen med ${navn(annen)}.` : null;
+}
+
+/**
+ * Hva som må skrives når en spiller melder seg på, bytter eller melder seg av.
+ * Går noen ut av et par eller en gruppe, går de andre over til Miks meg.
+ * valg er null ved avmelding. Gir { spillerId: påmelding eller null }.
+ */
+export function endringer(kart, id, valg, navn = x => x) {
+  const ut = slipp(kart, id);
+  if (!valg) return { ...ut, [id]: null };
+
+  const gruppe = [id, ...(valg.med ?? [])];
+  if (valg.sone === 'sosial') {
+    const antall = finn(MAATER, valg.maate).andre;
+    if (gruppe.length !== antall + 1 || new Set(gruppe).size !== gruppe.length) {
+      throw brukerfeil(antall === 1 ? 'Velg hvem du spiller med.' : 'Velg de tre andre i gruppen.');
+    }
+  }
+  for (const m of gruppe.slice(1)) {
+    const grunn = opptatt(kart, gruppe, m, navn);
+    if (grunn) throw brukerfeil(grunn);
+  }
+  for (const m of gruppe) {
+    ut[m] = {
+      sone: valg.sone,
+      maate: valg.sone === 'sosial' ? valg.maate : null,
+      ovelse: valg.sone === 'teknikk' ? valg.ovelse : null,
+      med: valg.sone === 'sosial' ? gruppe.filter(x => x !== m) : [],
+    };
+  }
+  return ut;
+}
+
+// ---------- Baner ----------
+
+/** Antall per sone. I Teknikk teller hele par, for begge må øve på det samme. */
+export function tell(pameldte) {
+  const n = { niva: 0, sosial: 0, teknikk: 0, par: 0 };
+  for (const p of pameldte) n[p.sone]++;
+  for (const o of OVELSER) n.par += Math.floor(pameldte.filter(p => p.ovelse === o.id).length / 2);
+  return n;
+}
+
+// Hvor mange baner sonen kan fylle. Nivåspill og Americano må ha fire på banen.
+// I Teknikk er en pickleballbane delt i to halve, med ett par på hver.
+const onsket = (sone, n) => (sone === 'teknikk' ? Math.ceil(n.par / 2) : Math.floor(n[sone] / 4));
+// Hvor mange som får spille samtidig. Nivåspill kan ha fem på en bane.
+const plasser = (sone, n, baner) => (sone === 'teknikk' ? Math.min(n.par, baner * 2) * 2 : Math.min(n[sone], baner * (sone === 'niva' ? 5 : 4)));
+
+/** Foreslår antall baner per sone. Er det for få, går neste bane dit størst andel mangler plass. */
+export function foreslaBaner(n, baner) {
+  const f = { niva: 0, sosial: 0, teknikk: 0 };
+  for (let i = 0; i < baner; i++) {
+    const neste = SONER.map(s => s.id).filter(s => f[s] < onsket(s, n))
+      .map(s => ({ s, uten: 1 - plasser(s, n, f[s]) / n[s] }))
+      .sort((a, b) => b.uten - a.uten || n[b.s] - n[a.s])[0];
+    if (!neste) break;
+    f[neste.s]++;
+  }
+  return f;
+}
+
+/** { ok, tekst } om hvordan spillerne i sonen får plass på så mange baner. */
+export function sonestatus(sone, n, baner) {
+  const antall = n[sone];
+  if (!antall) return { ok: !baner, tekst: baner ? 'Ingen påmeldte' : 'Ingen påmeldte ennå' };
+  const kan = onsket(sone, n), hviler = antall - plasser(sone, n, baner);
+  const pers = `${antall} ${antall === 1 ? 'spiller' : 'spillere'}`;
+  if (!kan) return { ok: false, tekst: `${pers}, ${sone === 'teknikk' ? 'mangler motspiller' : `trenger ${4 - antall} til for å fylle en bane`}` };
+  if (!baner) return { ok: false, tekst: `${pers}, har ingen bane` };
+  if (baner > kan) return { ok: false, tekst: `${pers}, fyller bare ${kan} ${kan === 1 ? 'bane' : 'baner'}` };
+  if (!hviler) return { ok: true, tekst: `${pers}, alle får spille` };
+  if (sone === 'teknikk') return { ok: false, tekst: `${pers}, ${hviler} uten motspiller eller plass` };
+  return { ok: baner === kan, tekst: `${pers}, ${hviler} hviler hver runde` };
+}
+
+/** Banenumrene til hver sone, i fast rekkefølge: { niva: [1,2,3], sosial: [4,5], teknikk: [6] } */
+export function banenumre(fordeling) {
+  let neste = 1;
+  return Object.fromEntries(SONER.map(({ id }) => [id, Array.from({ length: fordeling?.[id] ?? 0 }, () => neste++)]));
+}
+
+/** [4,5,6] -> 'Bane 4, 5 og 6' */
+export function banetekst(numre) {
+  if (!numre.length) return '';
+  return `Bane ${numre.length > 1 ? `${numre.slice(0, -1).join(', ')} og ` : ''}${numre.at(-1)}`;
+}
