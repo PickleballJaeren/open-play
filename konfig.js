@@ -1,17 +1,17 @@
 // Alt som er spesifikt for klubben og Firebase-prosjektet ligger her.
 //
-// Lim inn verdiene fra Firebase-konsollen: Prosjektinnstillinger, Dine apper, Nettapp.
+// Verdiene kommer fra Firebase-konsollen: Prosjektinnstillinger, Dine apper, Nettapp.
 // Verdiene er ikke hemmelige. Det som beskytter dataene er firestore.rules og
 // PIN-sjekken på serveren. Legg ALDRI PIN-koden eller en tjenestekontonøkkel her.
 //
-// Så lenge apiKey er tom, går appen i prøvemodus og lagrer bare på enheten.
+// Er apiKey tom, går appen i prøvemodus og lagrer bare på enheten.
 export const FIREBASE = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyCGj6CZfHlv4J9PMwqOE7TLQfRIZ5kLvWc',
+  authDomain: 'open-play-jaeren.firebaseapp.com',
+  projectId: 'open-play-jaeren',
+  storageBucket: 'open-play-jaeren.firebasestorage.app',
+  messagingSenderId: '259300108268',
+  appId: '1:259300108268:web:4c7f1b6de526179f3f02c9',
 };
 
 export const KLUBB = { id: 'pickleball-jaeren', navn: 'Pickleball Jæren' };
