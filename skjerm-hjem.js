@@ -5,6 +5,8 @@ import { hentMeg } from './lager.js';
 import { SONER, datotekst, klokke, banenumre, banetekst } from './pamelding.js';
 import { NAVN } from './neste-runde.js';
 import { valgtekst, makkerkort } from './skjerm-pamelding.js';
+import { harPlan, tidslinje, planvarsel } from './skjerm-deler.js';
+import { bestemt } from './deler.js';
 
 /** Knapp til banen, stillingen eller resultatet når aktiviteten er startet. */
 function status(sone, okt, min) {
@@ -12,6 +14,22 @@ function status(sone, okt, min) {
   const min_ = min?.sone === sone, ferdig = okt[sone].status === 'ferdig';
   const til = { sosial: ['bane', 'stilling'], niva: ['nivabane', 'nivaresultat'], teknikk: ['teknikkbane', 'teknikkbane'] }[sone][min_ && !ferdig ? 0 : 1];
   return `<a class="knapp ${min_ ? 'hoved' : ''}" href="#${til}">${min_ ? (ferdig ? 'Se resultatet' : 'Se banen min') : `${NAVN[sone]}: ${ferdig ? 'resultat' : 'se banene'}`}</a>`;
+}
+
+/** Kvelden når den har to deler, eller når admin bestemmer. */
+function kveld(meg) {
+  const { okt, okt2, pameldte, pameldte2, admin, fase } = tilstand;
+  if (!pameldte || (okt2 && !pameldte2)) return '<section class="kort"><p class="dempet">Henter treningen …</p></section>';
+  const min = meg && pameldte.find(p => p.id === meg.id), pause = fase === 'pause' || fase === 'klar';
+  const kan = okt.apen || admin, tilDel2 = min && pause;
+  return `${min ? planvarsel(min) : ''}<section class="kort stabel"><div><h2>${esc(datotekst(okt.dato))}</h2>
+      <p class="dempet">${klokke(okt.fra)}–${klokke(okt.til)} · <a class="lenketekst" href="#pameldte">${pameldte.length} kommer</a> · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}</p></div>
+    ${tidslinje(min)}
+    ${tilDel2 ? `<a class="knapp hoved" href="#del2">${fase === 'pause' && !bestemt(okt2) ? 'Velg til del 2' : 'Se del 2'}</a>` : ''}
+    ${['sosial', 'niva', 'teknikk'].map(x => status(x, okt, tilDel2 ? null : min)).join('')}
+    ${min ? `${makkerkort(min)}<a class="knapp ${pause || okt[min.sone] ? '' : 'hoved'}" href="#pameldt">Se påmeldingen min</a>`
+    : meg ? (kan && fase !== 'pause' ? `<a class="knapp hoved" href="#${okt.del === 2 ? 'aktivitet' : 'meld'}">Meld deg på</a>` : '<p>Du er ikke påmeldt. Snakk med admin hvis du vil være med.</p>') : ''}
+  </section>`;
 }
 
 function trening(meg) {
@@ -22,6 +40,7 @@ function trening(meg) {
       <p class="dempet">Når påmeldingen åpner, velger du her hvordan du vil spille.</p>
       ${admin ? '<a class="knapp hoved" href="#trening">Åpne påmelding</a>' : ''}</section>`;
   }
+  if (harPlan()) return kveld(meg);
   const min = meg && pameldte?.find(p => p.id === meg.id);
   const baner = banenumre(okt.fordeling);
   return `<section class="kort stabel"><div><h2>${esc(datotekst(okt.dato))}</h2>

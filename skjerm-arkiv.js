@@ -27,6 +27,12 @@ const hentListe = () => hent('liste', async () => {
 });
 
 const dag = o => `${datotekst(o.dato)} ${o.dato.slice(0, 4)}`;
+/** Begge delene av samme kveld står samlet. id er del 1, også når den andre delen ikke er avsluttet ennå. */
+function kvelder() {
+  const k = new Map();
+  for (const o of liste) { const id = o.kveld ?? o.id; k.set(id, [...(k.get(id) ?? []), o]); }
+  return [...k].map(([id, deler]) => ({ ...deler[0], id, deler: deler.sort((a, b) => (a.del ?? 1) - (b.del ?? 1)) }));
+}
 const spilt = o => ['niva', 'sosial', 'teknikk'].filter(s => o[s]);
 const rad = (plass, id, tall, mer) => `<li class="${id === hentMeg() ? 'meg' : ''}">${plass === null ? '' : `<span class="tall dempet">${plass}</span>`}<span class="vokser">${esc(navn(id))}</span><span class="tall">${tall}</span>${mer === undefined ? '' : `<span class="tall endring ${mer > 0 ? 'opp' : mer < 0 ? 'ned' : 'dempet'}">${pluss(mer)}</span>`}</li>`;
 const del = (sone, tittel, rader) => `<section class="stabel"><h2 class="${sone}tekst">${tittel}</h2>${rader.length ? `<ol class="stilling">${rader.join('')}</ol>` : '<p class="dempet">Ingen resultater.</p>'}</section>`;
@@ -40,32 +46,38 @@ export function arkiv(id, ny) {
   if (tilstand.alle && !liste && !feil) hentListe();
   if (feil) return `${topp('Tidligere treninger', '', tilbake)}<p class="varsel">${esc(feil)}</p><button class="knapp" data-gjor="arkivIgjen">Prøv igjen</button>`;
   if (!liste || !tilstand.alle) return `${topp('Tidligere treninger', '', tilbake)}<p class="laster">Henter …</p>`;
-  if (id) return detaljer(id, ny);
-  return `${topp('Tidligere treninger', `${liste.length} ${liste.length === 1 ? 'trening' : 'treninger'}`)}
-  <ul class="liste">${liste.map(o => `<li><a class="valg" href="#arkiv/${encodeURIComponent(o.id)}"><span class="vokser"><strong>${dag(o)}</strong><br><span class="dempet liten">${spilt(o).map(s => NAVN[s]).join(', ') || 'Ingen aktivitet ble startet'}</span></span>${ikon('videre')}</a></li>`).join('') || '<li class="dempet">Ingen treninger er avsluttet ennå.</li>'}</ul>`;
+  if (id) return detaljer(id);
+  const alle = kvelder();
+  return `${topp('Tidligere treninger', `${alle.length} ${alle.length === 1 ? 'trening' : 'treninger'}`)}
+  <ul class="liste">${alle.map(o => `<li><a class="valg" href="#arkiv/${encodeURIComponent(o.id)}"><span class="vokser"><strong>${dag(o)}</strong><br><span class="dempet liten">${[...new Set(o.deler.flatMap(spilt))].map(s => NAVN[s]).join(', ') || 'Ingen aktivitet ble startet'}</span></span>${ikon('videre')}</a></li>`).join('') || '<li class="dempet">Ingen treninger er avsluttet ennå.</li>'}</ul>`;
 }
 
-function detaljer(id, ny) {
-  const o = liste.find(x => x.id === id);
-  if (!o) return `${topp('Tidligere treninger', '', '#arkiv')}<p>Fant ikke treningen. Den kan være slettet.</p>`;
+function detaljer(id) {
+  const kveld = kvelder().find(x => x.id === id);
+  if (!kveld) return `${topp('Tidligere treninger', '', '#arkiv')}<p>Fant ikke treningen. Den kan være slettet.</p>`;
+  const spilte = kveld.deler.filter(o => spilt(o).length), pagar = tilstand.okt?.kveld === id;
+  return `${topp(dag(kveld), `${klokke(kveld.fra)}–${klokke(kveld.til)}`, '#arkiv')}
+  ${spilte.map(o => `${kveld.deler.length > 1 || pagar ? `<h2 class="deltittel">Del ${o.del ?? 1}</h2>` : ''}${resultater(o)}`).join('') || '<p>Ingen aktivitet ble startet.</p>'}
+  ${pagar ? '<p class="dempet">Del 2 pågår. Resultatene kommer her når kvelden er ferdig.</p>' : ''}
+  ${tilstand.admin && !pagar ? `<div class="bunn"><button class="knapp fare" data-gjor="slettTrening" data-id="${esc(id)}">Slett treningen</button></div>` : ''}`;
+}
+function resultater(o) {
+  const { id } = o;
   if (o.sosial && !runder[id]) hent(id, async () => { runder[id] = await data.hentRunder(id); });
   const sosiale = runder[id]?.filter(r => r.sone === 'sosial');
-  return `${topp(dag(o), `${klokke(o.fra)}–${klokke(o.til)}`, '#arkiv')}
-  ${o.niva ? del('niva', 'Nivåspill', (o.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, r.til - r.fra))) : ''}
+  return `${o.niva ? del('niva', 'Nivåspill', (o.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, r.til - r.fra))) : ''}
   ${o.sosial ? (sosiale ? del('sosial', 'Sosial Americano', stilling(sosiale).map(x => rad(x.plass, x.id, x.poeng))) : '<p class="laster">Henter …</p>') : ''}
-  ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, r.slutt, r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}
-  ${spilt(o).length ? '' : '<p>Ingen aktivitet ble startet.</p>'}
-  ${tilstand.admin ? `<div class="bunn"><button class="knapp fare" data-gjor="slettTrening" data-id="${esc(id)}">Slett treningen</button></div>` : ''}`;
+  ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, r.slutt, r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}`;
 }
 
 export const arkivValg = {
   arkivIgjen: () => { runder = {}; hentListe(); },
   slettTrening: el => {
-    const o = liste.find(x => x.id === el.dataset.id);
+    const o = kvelder().find(x => x.id === el.dataset.id);
     dialogSlett(`<h2>Slette ${esc(datotekst(o.dato).toLowerCase())}?</h2>
       <p>Treningen forsvinner fra arkivet og fra profilene til spillerne. Ratingen deres endres ikke.</p>`, 'Slett treningen', async () => {
-      await data.slettTrening(o.id);
-      liste = liste.filter(x => x !== o);
+      for (const d of o.deler) await data.slettTrening(d.id);
+      liste = liste.filter(x => !o.deler.some(d => d.id === x.id));
       toast('Treningen er slettet');
       location.hash = '#arkiv';
     });

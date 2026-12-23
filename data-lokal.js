@@ -8,8 +8,8 @@ import { brukerfeil } from './feil.js';
 
 const NOKKEL = 'openplay_prove';
 const PROVEPIN = '123456';
-let spillere = {}, okt = null, pameldinger = {}, runder = [], admin = false;
-const spillerLyttere = new Set(), adminLyttere = new Set(), oktLyttere = new Set(), pameldteLyttere = new Set(), rundeLyttere = new Set();
+let spillere = {}, okt = null, okt2 = null, pameldinger = {}, pameldinger2 = {}, runder = [], admin = false;
+const spillerLyttere = new Set(), adminLyttere = new Set(), oktLyttere = new Set(), pameldteLyttere = new Map(), rundeLyttere = new Set();
 
 const synlige = () => sorterSpillere(Object.entries(spillere).map(([id, s]) => ({ id, ...s })));
 function lagre() {
@@ -17,16 +17,16 @@ function lagre() {
   spillerLyttere.forEach(cb => cb(synlige()));
 }
 function lagreTrening() {
-  try { localStorage.setItem(`${NOKKEL}_trening`, JSON.stringify({ okt, pameldinger, runder })); } catch { /* bare i minnet */ }
+  try { localStorage.setItem(`${NOKKEL}_trening`, JSON.stringify({ okt, pameldinger, runder, okt2, pameldinger2 })); } catch { /* bare i minnet */ }
   siFra();
 }
 function siFra() {
-  oktLyttere.forEach(cb => cb(okt));
-  pameldteLyttere.forEach(cb => cb({ ...pameldinger }));
+  oktLyttere.forEach(cb => cb(okt, okt2));
+  [...pameldteLyttere].forEach(([cb, id]) => cb({ ...(id === okt2?.id ? pameldinger2 : pameldinger) }));
   rundeLyttere.forEach(cb => cb([...runder]));
 }
 function lesTrening() {
-  try { ({ okt = null, pameldinger = {}, runder = [] } = JSON.parse(localStorage.getItem(`${NOKKEL}_trening`))); } catch { /* ingen trening */ }
+  try { ({ okt = null, pameldinger = {}, runder = [], okt2 = null, pameldinger2 = {} } = JSON.parse(localStorage.getItem(`${NOKKEL}_trening`))); } catch { /* ingen trening */ }
 }
 // Flere faner i samme nettleser følger hverandre, så flere spillere kan prøves samtidig.
 addEventListener('storage', e => {
@@ -80,13 +80,38 @@ export async function slettTrening(id) {
   skriv('arkiv', resten);
   skriv('historikk', Object.fromEntries(Object.entries(les('historikk')).filter(([, r]) => r.okt !== id)));
 }
-export function lyttOkt(cb) { oktLyttere.add(cb); cb(okt); return () => oktLyttere.delete(cb); }
-export function lyttPameldinger(oktId, cb) { pameldteLyttere.add(cb); cb({ ...pameldinger }); return () => pameldteLyttere.delete(cb); }
+export function lyttOkt(cb) { oktLyttere.add(cb); cb(okt, okt2); return () => oktLyttere.delete(cb); }
+export function lyttPameldinger(oktId, cb) { pameldteLyttere.set(cb, oktId); cb({ ...(oktId === okt2?.id ? pameldinger2 : pameldinger) }); return () => pameldteLyttere.delete(cb); }
 export async function lagreOkt(id, felter) {
   krevAdmin();
+  if (id && id === okt2?.id) { okt2 = { ...okt2, ...felter }; lagreTrening(); return; }
   if (!id) { pameldinger = {}; runder = []; }
   okt = id ? { ...okt, ...felter } : { id: `okt-${Date.now()}`, apen: true, aktiv: true, ...felter };
   if (!okt.aktiv) { skriv('arkiv', { ...les('arkiv'), [okt.id]: { okt, runder } }); okt = null; }
+  lagreTrening();
+}
+export async function lagreDeler(id, felter, id2, felter2) {
+  krevAdmin();
+  const slutt = felter.aktiv === false;
+  if (!felter2) { okt2 = null; pameldinger2 = {}; }
+  else if (id2) okt2 = { ...okt2, ...felter2 };
+  await lagreOkt(id, felter);
+  if (felter2 && !id2 && okt) { okt = { ...okt, kveld: okt.id, del: 1 }; pameldinger2 = {}; okt2 = { id: `${okt.id}-2`, apen: true, aktiv: true, ...felter2, kveld: okt.id, del: 2 }; }
+  if (slutt && okt2) { skriv('arkiv', { ...les('arkiv'), [okt2.id]: { okt: okt2, runder: [] } }); okt2 = null; pameldinger2 = {}; }
+  lagreTrening();
+}
+export async function fordelSpillere(oktId, kart) {
+  krevAdmin();
+  const til = oktId === okt2?.id ? pameldinger2 : pameldinger;
+  for (const [id, p] of Object.entries(kart)) if (p) til[id] = { ...til[id], ...p }; else delete til[id];
+  lagreTrening();
+}
+export async function startDel2(id, id2, kart, felter) {
+  await fordelSpillere(id2, kart);
+  skriv('arkiv', { ...les('arkiv'), [okt.id]: { okt: { ...okt, aktiv: false, apen: false }, runder } });
+  okt = { ...okt2, ...felter, apen: false };
+  pameldinger = pameldinger2;
+  okt2 = null; pameldinger2 = {}; runder = [];
   lagreTrening();
 }
 export function lyttRunder(oktId, cb) { rundeLyttere.add(cb); cb([...runder]); return () => rundeLyttere.delete(cb); }
@@ -146,10 +171,11 @@ export async function gjenapneSone(oktId, sone) {
 }
 export async function avbrytSone(oktId, sone) { krevAdmin(); runder = runder.filter(r => r.sone !== sone); okt = { ...okt, [sone]: null }; lagreTrening(); }
 export async function meldPa(oktId, id, valg, navn) {
-  if (okt?.id !== oktId) throw brukerfeil('Treningen er avsluttet.');
-  if (!okt.apen && !admin) throw brukerfeil('Påmeldingen er stengt. Snakk med admin.');
-  for (const [hvem, p] of Object.entries(endringer(pameldinger, id, valg, navn, admin))) {
-    if (p) pameldinger[hvem] = p; else delete pameldinger[hvem];
+  const o = oktId === okt2?.id ? okt2 : okt, kart = o === okt2 ? pameldinger2 : pameldinger;
+  if (o?.id !== oktId) throw brukerfeil('Treningen er avsluttet.');
+  if (!o.apen && !admin) throw brukerfeil('Påmeldingen er stengt. Snakk med admin.');
+  for (const [hvem, p] of Object.entries(endringer(kart, id, valg, navn, admin))) {
+    if (p) kart[hvem] = p; else delete kart[hvem];
   }
   lagreTrening();
 }

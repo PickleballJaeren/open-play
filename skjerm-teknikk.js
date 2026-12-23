@@ -149,11 +149,15 @@ export function teknikkslutt() {
 // ---------- Knapper ----------
 const lagreTeknikk = felter => data.lagreOkt(tilstand.okt.id, { teknikk: { ...tilstand.okt.teknikk, ...felter } });
 
+export async function startTeknikkNaa() {
+  const plan = settOpp(pameldte(), baner(), rating);
+  if (plan.feil) throw brukerfeil(plan.feil);
+  await data.lagreOkt(tilstand.okt.id, { apen: false, teknikk: { status: 'spiller', siste: false, grupper: plan.grupper } });
+}
+
 export const teknikkValg = {
   startTeknikk: el => lagre(el, async () => {
-    const plan = settOpp(pameldte(), baner(), rating);
-    if (plan.feil) throw brukerfeil(plan.feil);
-    await data.lagreOkt(tilstand.okt.id, { apen: false, teknikk: { status: 'spiller', siste: false, grupper: plan.grupper } });
+    await startTeknikkNaa();
     toast('Teknikk er i gang');
   }),
   oppdaterTeknikk: el => lagre(el, async () => {

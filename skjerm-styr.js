@@ -11,6 +11,7 @@ import { NAVN, runderI, sekunder, nedtelling, hindring, rating } from './neste-r
 import { erFerdig, avsluttRunde, nokkel, res } from './runde.js';
 import { sluttresultat } from './nivaspill.js';
 import { krevRunde } from './skjerm-endre.js';
+import { delkort, harPlan } from './skjerm-deler.js';
 import { teknikkkort, styrTeknikk } from './skjerm-teknikk.js';
 
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
@@ -60,9 +61,15 @@ export function styr(sone) {
   const r = NAVN[sone] && okt[sone]?.status === 'spiller' ? runderI(sone).at(-1) : null;
   if (!r) {
     const soner = ['niva', 'sosial'].filter(s => okt.soner.includes(s) || okt[s]);
-    return `${topp('Styr treningen', 'Admin')}${soner.map(kort).join('')}${okt.soner.includes('teknikk') || okt.teknikk ? teknikkkort() : ''}
+    if (tilstand.okt2 && !tilstand.pameldte2) return `${topp('Styr treningen', 'Admin')}<p class="laster">Henter …</p>`;
+    const pause = tilstand.fase === 'pause', { en, to } = harPlan() ? delkort() : { en: '', to: '' };
+    // I pausen er det bare det som ble spilt i del 1 som er verdt å vise.
+    const kortene = `${en}${soner.filter(s => !pause || okt[s]).map(kort).join('')}${(okt.soner.includes('teknikk') && !pause) || okt.teknikk ? teknikkkort() : ''}`;
+    const under = { del1: 'Del 1', pause: 'Pause', klar: 'Del 2', del2: 'Del 2' }[tilstand.fase] ?? 'Admin';
+    if (pause) return `${topp('Styr treningen', under)}${to}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}<h2>Del 1</h2>${kortene}`;
+    return `${topp('Styr treningen', under)}${kortene}
     ${okt.soner.some(s => !okt[s]) ? '<p class="dempet liten">Når du starter en aktivitet, stenges påmeldingen for alle. Etterpå kan du fortsatt melde på dem som kommer sent.</p>' : ''}
-    ${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', 'Baner og poeng per kamp')}`;
+    ${to}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', 'Baner og poeng per kamp')}`;
   }
   return `${topp(NAVN[sone], `Runde ${r.nr}`, '#styr')}
   <p>${status(sone, r)}</p>${sone === 'niva' ? nivabaner(r) : kampliste(r)}

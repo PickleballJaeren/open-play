@@ -24,3 +24,10 @@ export function settMakker(m) {
   makkerIMinnet = m;
   try { m ? localStorage.setItem(MAKKER, JSON.stringify(m)) : localStorage.removeItem(MAKKER); } catch { /* bare i minnet */ }
 }
+const PLAN = `openplay_plan_${KLUBB.id}`;        // planen for kvelden slik spilleren så den sist
+let planIMinnet = null;
+export function hentPlan() { try { return JSON.parse(localStorage.getItem(PLAN)); } catch { return planIMinnet; } }
+export function settPlan(p) {
+  planIMinnet = p;
+  try { p ? localStorage.setItem(PLAN, JSON.stringify(p)) : localStorage.removeItem(PLAN); } catch { /* bare i minnet */ }
+}

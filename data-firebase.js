@@ -135,10 +135,12 @@ export async function slettTrening(oktId) {
   await skrivAlle([...[...res.docs, ...runder.docs, ...pameldte.docs].map(slett), b => b.delete(doc(okter, oktId))]);
 }
 
-/** Treningen som er åpnet. Finnes det flere, gjelder den første på datoen. */
+/** Treningen som er åpnet, og del 2 av den. Finnes det flere, gjelder den første på datoen. */
 export function lyttOkt(cb, feil) {
   return onSnapshot(query(okter, where('aktiv', '==', true)), snap => {
-    cb(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.dato + a.fra + a.id < b.dato + b.fra + b.id ? -1 : 1))[0] ?? null);
+    const nokkel = o => `${o.dato}${o.fra}${o.kveld ?? o.id}${o.del ?? 1}`;
+    const [okt = null, ...flere] = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (nokkel(a) < nokkel(b) ? -1 : 1));
+    cb(okt, flere.find(o => o.del === 2 && o.kveld === okt.kveld) ?? null);
   }, feil);
 }
 
@@ -151,6 +153,49 @@ export async function lagreOkt(id, felter) {
   await runTransaction(db, async tx => {
     if (id) tx.update(ref, felter);
     else tx.set(ref, { ...felter, apen: true, aktiv: true, opprettet: serverTimestamp() });
+  });
+}
+
+// ---------- Todelt trening. Se deler.js ----------
+
+export async function lagreDeler(id, felter, id2, felter2) {
+  const ref = id ? doc(okter, id) : doc(okter), ref2 = id2 ? doc(okter, id2) : doc(okter);
+  const borte = id2 && !felter2 ? (await getDocsFromServer(pameldteTil(id2))).docs : [];
+  const ny = { apen: true, aktiv: true, opprettet: serverTimestamp() };
+  await runTransaction(db, async tx => {
+    if (id && !(await tx.get(ref)).data()?.aktiv) throw brukerfeil('Treningen er avsluttet.');
+    const kobling = del => ({ kveld: ref.id, del });
+    if (id) tx.update(ref, { ...felter, ...(felter2 && !id2 ? kobling(1) : {}) });
+    else tx.set(ref, { ...ny, ...felter, ...(felter2 ? kobling(1) : {}) });
+    if (felter2) { if (id2) tx.update(ref2, felter2); else tx.set(ref2, { ...ny, ...felter2, ...kobling(2) }); }
+    else if (id2) { borte.forEach(d => tx.delete(d.ref)); tx.delete(ref2); }
+  });
+}
+
+/** Skriver påmeldingene slik de er. null fjerner. Databasereglene slår opp hver ny spiller, så det går i små bunker. */
+export async function fordelSpillere(oktId, kart) {
+  const alle = Object.entries(kart);
+  for (let i = 0; i < alle.length; i += 10) {
+    await runTransaction(db, async tx => {
+      const bunke = alle.slice(i, i + 10), refs = bunke.map(([id]) => doc(pameldteTil(oktId), id));
+      const finnes = (await Promise.all(refs.map(r => tx.get(r)))).map(d => d.exists());
+      bunke.forEach(([, p], j) => {
+        if (!p) { if (finnes[j]) tx.delete(refs[j]); }
+        else if (finnes[j]) tx.update(refs[j], p);
+        else tx.set(refs[j], { ...p, tid: serverTimestamp(), av: auth.currentUser.uid });
+      });
+    });
+  }
+}
+
+/** Påmeldingene skrives først. Stopper det underveis, er kvelden fortsatt i pausen, og admin kan prøve igjen. */
+export async function startDel2(id, id2, kart, felter) {
+  await lagreOkt(id2, { apen: false });
+  await fordelSpillere(id2, kart);
+  await runTransaction(db, async tx => {
+    if (!(await tx.get(doc(okter, id))).data()?.aktiv) throw brukerfeil('Del 2 er alt startet.');
+    tx.update(doc(okter, id), { aktiv: false, apen: false });
+    tx.update(doc(okter, id2), felter);
   });
 }
 

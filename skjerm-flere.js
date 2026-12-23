@@ -4,14 +4,18 @@ import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { SONER, OVELSER, finn } from './pamelding.js';
+import { KOMMER, bestemt, erStartet } from './deler.js';
 
 let sone = null, ovelse = null, sok = '';
 const valgt = new Set();
 
 const ledige = () => tilstand.spillere.filter(s => !tilstand.pameldte.some(p => p.id === s.id));
-const klar = () => sone && (sone !== 'teknikk' || ovelse);
+/** Bestemmer admin, og ikke har satt én aktivitet for alle, meldes de bare på kvelden og fordeles etterpå. */
+const bareKommer = () => tilstand.fase === 'pause' || (bestemt(tilstand.okt) && tilstand.okt.soner.length !== 1 && !erStartet(tilstand.okt));
+const klar = () => bareKommer() || sone && (sone !== 'teknikk' || ovelse);
 
 function aktiviteter() {
+  if (bareKommer()) return '<p class="dempet">Du fordeler spillerne på aktiviteter etterpå.</p>';
   const { okt } = tilstand, knapp = (gjor, x, naa, klasse) => `<button class="${klasse}" data-gjor="${gjor}" data-id="${x.id}" aria-pressed="${x.id === naa}">${x.navn}</button>`;
   return `<div class="fliser" role="group" aria-label="Aktivitet">${SONER.filter(s => okt.soner.includes(s.id)).map(s => knapp('flereSone', s, sone, `flis ${s.id}flis`)).join('')}</div>
     ${sone === 'teknikk' ? `<h3>Hvilken øvelse?</h3><div class="fliser" role="group" aria-label="Øvelse">${OVELSER.filter(o => okt.ovelser.includes(o.id)).map(o => knapp('flereOvelse', o, ovelse, 'flis teknikkflis')).join('')}</div>` : ''}
@@ -23,7 +27,7 @@ function liste() {
   return treff.map(s => `<li><button class="valg avkrysning" data-gjor="flereVelg" data-id="${esc(s.id)}" aria-pressed="${valgt.has(s.id)}"><i aria-hidden="true">${valgt.has(s.id) ? '✓' : ''}</i><span class="vokser">${esc(s.navn)}</span></button></li>`).join('') || '<li class="dempet">Ingen treff.</li>';
 }
 function bunn() {
-  const n = valgt.size, hvor = klar() ? (sone === 'teknikk' ? finn(OVELSER, ovelse).navn : finn(SONER, sone).navn) : null;
+  const n = valgt.size, hvor = bareKommer() ? 'treningen' : klar() ? (sone === 'teknikk' ? finn(OVELSER, ovelse).navn : finn(SONER, sone).navn) : null;
   const tekst = !hvor ? (sone ? 'Velg øvelse' : 'Velg aktivitet') : n ? `Meld på ${n} til ${hvor}` : 'Kryss av spillere';
   return `<button class="knapp hoved" data-gjor="flereMeld" ${hvor && n ? '' : 'disabled'}>${tekst}</button>`;
 }
@@ -35,7 +39,7 @@ export function meldflere(_, ny) {
   if (!okt || !pameldte || !spillere) return `${topp('Meld på flere', '', '#pameldte')}<p class="laster">Henter …</p>`;
   if (ny) { valgt.clear(); sok = ''; }
   rens();
-  return `${topp('Meld på flere', 'Velg aktivitet, og kryss av dem som er her', '#pameldte')}
+  return `${topp('Meld på flere', bareKommer() ? 'Kryss av dem som er her' : tilstand.okt2 ? 'Velg aktivitet i del 1, og kryss av dem som er her' : 'Velg aktivitet, og kryss av dem som er her', '#pameldte')}
   <div class="stabel" id="flereaktivitet">${aktiviteter()}</div>
   <div><label for="flersok">Søk etter navn</label><input id="flersok" type="search" autocomplete="off" value="${esc(sok)}"></div>
   <ul class="liste" id="flereliste">${liste()}</ul>
@@ -90,7 +94,7 @@ export const flereValg = {
     tilstand.tegn();
   }),
   flereMeld: async el => {
-    const ider = [...valgt], valg = { sone, maate: sone === 'sosial' ? 'miks' : null, ovelse: sone === 'teknikk' ? ovelse : null };
+    const ider = [...valgt], valg = bareKommer() ? { sone: KOMMER, maate: null, ovelse: null } : { sone, maate: sone === 'sosial' ? 'miks' : null, ovelse: sone === 'teknikk' ? ovelse : null };
     let n = 0;
     if (!await lagre(el, async () => { n = await data.meldPaFlere(tilstand.okt.id, ider, valg); })) return;
     valgt.clear();

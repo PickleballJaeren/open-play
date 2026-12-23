@@ -7,9 +7,12 @@
 //   leggTilSpiller(navn)            -> id. Kaster brukerfeil med finnes: id hvis navnet er i bruk
 //   endreSpiller(id, felter)        bare admin
 //   fjernSpiller(id)                bare admin, historikken beholdes
-//   lyttOkt(cb, feil)               cb(trening | null)
+//   lyttOkt(cb, feil)               cb(trening | null, del 2 | null)
 //   lyttPameldinger(oktId, cb, feil) cb({ spillerId: påmelding })
 //   lagreOkt(id | null, felter)     bare admin. null lager en ny
+//   lagreDeler(id | null, felter, id2 | null, felter2 | null)  bare admin. Lagrer begge delene samlet. felter2 null fjerner del 2
+//   fordelSpillere(oktId, { spillerId: påmelding | null })  bare admin
+//   startDel2(id, id2, { spillerId: påmelding | null }, felter2)  bare admin. Avslutter del 1
 //   meldPa(oktId, id, valg | null, navn)  null melder av. navn(id) brukes i feilmeldinger
 //   meldPaFlere(oktId, ider, valg)  -> antall. Bare admin
 //   lyttRunder(oktId, cb, feil)     cb([runde]) for alle aktiviteter, sortert på nr. Se runde.js

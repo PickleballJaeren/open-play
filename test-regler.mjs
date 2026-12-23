@@ -303,3 +303,61 @@ test('admin melder på ti spillere samtidig, også når påmeldingen er stengt',
   await assertFails(alle(spiller('a'), 'a'));
   await assertSucceeds(alle(admin(), 'sjef'));
 });
+
+// ---------- Todelt trening ----------
+const O2 = `klubber/${K}/okter/o2`, pam2 = id => `${O2}/pameldinger/${id}`;
+const todelt = (mer = {}, mer2 = {}) => env.withSecurityRulesDisabled(async c => {
+  const db = c.firestore();
+  await setDoc(doc(db, O), okt({ kveld: 'o1', del: 1, valg: 'fri', ...mer }));
+  await setDoc(doc(db, O2), okt({ kveld: 'o1', del: 2, valg: 'admin', soner: [], ovelser: [], ...mer2 }));
+  for (const id of ['aa', 'bb', 'cc', 'dd']) await setDoc(doc(db, sti(id)), ny('a'));
+});
+const kommer = uid => p(uid, { sone: 'kommer' });
+
+test('bare admin åpner en todelt trening, og planen kan være tom når admin bestemmer', async () => {
+  const begge = db => { const b = writeBatch(db); b.set(doc(db, O), okt({ kveld: 'o1', del: 1, valg: 'fri' })); b.set(doc(db, O2), okt({ kveld: 'o1', del: 2, valg: 'admin', soner: [], ovelser: [] })); return b.commit(); };
+  await assertFails(begge(spiller('a')));
+  await assertSucceeds(begge(admin()));
+  await assertFails(updateDoc(doc(admin(), O), { soner: [] }));
+  await assertFails(updateDoc(doc(admin(), O2), { valg: 'noe' }));
+  await assertFails(updateDoc(doc(admin(), O2), { del: 3 }));
+  await assertSucceeds(updateDoc(doc(admin(), O2), { valg: 'fri', soner: ['niva'] }));
+});
+test('når admin bestemmer, kan spillerne bare si at de kommer', async () => {
+  await todelt({}, { soner: ['niva', 'sosial'] });
+  await assertFails(setDoc(doc(spiller('a'), pam2('aa')), p('a')));
+  await assertSucceeds(setDoc(doc(spiller('a'), pam2('aa')), kommer('a')));
+  await assertFails(updateDoc(doc(spiller('a'), pam2('aa')), { sone: 'niva' }));
+  await assertSucceeds(updateDoc(doc(admin(), pam2('aa')), { sone: 'niva' }));
+  await assertFails(updateDoc(doc(admin(), pam2('aa')), { sone: 'teknikk', ovelse: 'dink' }));
+  await assertFails(setDoc(doc(spiller('a'), pam('aa')), kommer('a')));
+  await assertSucceeds(setDoc(doc(spiller('a'), pam('aa')), p('a')));
+});
+test('overtar admin planen, kan et par fortsatt melde seg av', async () => {
+  await todelt({ valg: 'admin', soner: ['niva'] });
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), pam('aa')), venn('a', 'bb')); await setDoc(doc(c.firestore(), pam('bb')), venn('a', 'aa')); });
+  const db = spiller('a');
+  await assertFails(updateDoc(doc(db, pam('bb')), { sone: 'niva', maate: null, med: [] }));
+  await assertSucceeds(updateDoc(doc(db, pam('bb')), { maate: 'miks', med: [] }));
+  await assertSucceeds(deleteDoc(doc(db, pam('aa'))));
+});
+test('spillerne kan bytte i del 2 mens del 1 pågår, helt til admin starter den', async () => {
+  await todelt({ apen: false, niva: { status: 'spiller', siste: false } }, { valg: 'fri', soner: ['niva', 'sosial'] });
+  await assertFails(setDoc(doc(spiller('a'), pam('aa')), p('a')));
+  await assertSucceeds(setDoc(doc(spiller('a'), pam2('aa')), p('a')));
+  await assertSucceeds(updateDoc(doc(spiller('b'), pam2('aa')), { sone: 'sosial', maate: 'miks' }));
+  await assertSucceeds(updateDoc(doc(admin(), O2), { apen: false }));
+  await assertFails(updateDoc(doc(spiller('a'), pam2('aa')), { sone: 'niva', maate: null }));
+  await assertSucceeds(setDoc(doc(admin(), pam2('bb')), kommer('sjef')));
+  const start = db => { const b = writeBatch(db); b.update(doc(db, O), { aktiv: false }); b.update(doc(db, O2), { fordeling: { niva: 1, sosial: 1, teknikk: 0 } }); return b.commit(); };
+  await assertFails(start(spiller('a')));
+  await assertSucceeds(start(admin()));
+});
+test('del 2 kan fjernes så lenge ingen har spilt i den', async () => {
+  await todelt();
+  await assertFails(deleteDoc(doc(spiller('a'), O2)));
+  await assertFails(deleteDoc(doc(admin(), O)));
+  await assertSucceeds(deleteDoc(doc(admin(), O2)));
+  await todelt({}, { niva: { status: 'spiller', siste: false }, soner: ['niva'] });
+  await assertFails(deleteDoc(doc(admin(), O2)));
+});

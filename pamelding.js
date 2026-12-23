@@ -1,7 +1,7 @@
 // Ren logikk for trening, påmelding og banefordeling. Ingen DOM og ingen database.
 //
 // En påmelding: { sone, maate, ovelse, med }
-//   sone    'niva' | 'sosial' | 'teknikk'
+//   sone    'niva' | 'sosial' | 'teknikk', eller 'kommer' når den ikke er bestemt ennå (se deler.js)
 //   maate   bare sosial: 'miks' | 'venn' | 'fire'
 //   ovelse  bare teknikk
 //   med     de andre i paret eller gruppen (0, 1 eller 3 spiller-id-er)
@@ -34,15 +34,13 @@ export const finn = (liste, id) => liste.find(x => x.id === id);
 
 // ---------- Treningen ----------
 
-/** null når treningen er i orden, ellers en forklaring til admin. */
+/** null når dato, tid og baner er i orden, ellers en forklaring til admin. Aktivitetene sjekkes av planfeil i deler.js. */
 export function treningsfeil(t, idag) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t.dato)) return 'Velg en dato.';
   if (t.dato < idag) return 'Datoen har vært.';
   if (!/^\d{2}:\d{2}$/.test(t.fra) || !/^\d{2}:\d{2}$/.test(t.til)) return 'Fyll inn når treningen starter og slutter.';
   if (t.til <= t.fra) return 'Treningen må slutte etter at den starter.';
   if (!Number.isInteger(t.baner) || t.baner < 1 || t.baner > 20) return 'Antall baner må være mellom 1 og 20.';
-  if (!t.soner.length) return 'Velg minst én aktivitet.';
-  if (t.soner.includes('teknikk') && !t.ovelser.length) return 'Velg minst én øvelse i Teknikk.';
   return null;
 }
 
@@ -109,7 +107,7 @@ function slipp(kart, id) {
  */
 export function opptatt(kart, gruppe, m, navn = x => x, admin = false) {
   const naa = { ...kart, ...slipp(kart, gruppe[0]) }, p = naa[m];
-  if (!p) return null;
+  if (!p || p.sone === 'kommer') return null;
   if (p.sone !== 'sosial') return `${navn(m)} er alt påmeldt ${finn(SONER, p.sone).navn}, og må bytte aktivitet først.`;
   if (!admin && kart[m].maate === 'miks') return `${navn(m)} har valgt Miks meg. Vil dere spille sammen, må ${navn(m)} melde seg av først.`;
   const annen = p.med?.find(x => !gruppe.includes(x) && naa[x]?.med?.includes(m));
@@ -152,7 +150,7 @@ export function endringer(kart, id, valg, navn = x => x, admin = false) {
 /** Antall per sone. I Teknikk teller hele par, for begge må øve på det samme. */
 export function tell(pameldte) {
   const n = { niva: 0, sosial: 0, teknikk: 0, par: 0 };
-  for (const p of pameldte) n[p.sone]++;
+  for (const p of pameldte) if (p.sone in n) n[p.sone]++;
   for (const o of OVELSER) n.par += Math.floor(pameldte.filter(p => p.ovelse === o.id).length / 2);
   return n;
 }

@@ -20,12 +20,14 @@ import { styr, styrValg } from './skjerm-styr.js';
 import { bytt, oppsett, endreValg } from './skjerm-endre.js';
 import { folgMed } from './neste-runde.js';
 import { ryddPameldte } from './pamelding.js';
+import { fordelt, del2, fase } from './deler.js';
+import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet, sosial, teknikk, pameldt, pameldte, meldflere, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, storskjerm, poeng, styr, bytt, oppsett };
+const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, storskjerm, poeng, styr, bytt, oppsett };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg,
+  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -50,6 +52,7 @@ let sist = null, skjemaFor = null;
 
 function tegn() {
   folgMed();
+  folgFase(gjeldende()[0]);
   const [navn, id] = gjeldende(), sted = `${navn}/${id ?? ''}`;
   document.body.classList.toggle('tv', navn === 'storskjerm');
   if (tilstand.feil && !tilstand.spillere && navn !== 'storskjerm') {
@@ -71,7 +74,7 @@ function tegn() {
   const f = document.activeElement?.closest?.('#app [data-gjor]')?.dataset;
   // Åpnede runder i stillingen forblir åpne.
   const apne = sist === sted ? [...app.querySelectorAll('details')].map(d => d.open) : null;
-  app.innerHTML = skjermer[navn](id, sist !== sted);
+  app.innerHTML = pauselinje(navn) + skjermer[navn](id, sist !== sted);
   if (apne) app.querySelectorAll('details').forEach((d, i, alle) => { const f = i - (alle.length - apne.length); if (f >= 0) d.open = apne[f]; });
   if (sist !== null && sist !== sted) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
   // Samme knapp beholder fokus når skjermen tegnes på nytt.
@@ -99,13 +102,22 @@ document.getElementById('provelinje').hidden = !PROVEMODUS;
 
 tegn();
 const rydd = () => {
-  const { kart, spillere: alle } = tilstand;
-  tilstand.pameldte = kart && alle ? ryddPameldte(kart, alle) : null;
+  const { okt, okt2, kart, kart2, spillere: alle } = tilstand, t = tilstand;
+  t.pameldte = okt && kart && alle ? ryddPameldte(fordelt(okt, kart), alle) : null;
+  t.pameldte2 = okt2 && kart2 && t.pameldte ? ryddPameldte(del2(okt, okt2, t.pameldte, kart2), alle) : null;
+  t.fase = fase(okt, okt2, t.pameldte ?? []);
   tegn();
 };
-let avlytt = [];
-function nyOkt(okt) {
+let avlytt = [], avlytt2 = null;
+function nyOkt(okt, okt2) {
   const bytte = okt?.id !== tilstand.okt?.id;
+  if (okt2?.id !== tilstand.okt2?.id) {
+    avlytt2?.();
+    tilstand.kart2 = null;
+    tilstand.okt2 = okt2;
+    avlytt2 = okt2 ? data.lyttPameldinger(okt2.id, kart => { tilstand.kart2 = kart; rydd(); }, feilet) : null;
+  }
+  tilstand.okt2 = okt2;
   tilstand.okt = okt;
   if (bytte) {
     avlytt.forEach(av => av());
@@ -118,7 +130,7 @@ function nyOkt(okt) {
       }, feilet),
     ] : [];
   }
-  tegn();
+  rydd();
 }
 const feilet = e => { tilstand.feil = feiltekst(e); tegn(); };
 try {

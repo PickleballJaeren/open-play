@@ -144,6 +144,28 @@ summary{gap:12px}summary>.vokser{flex:1}summary>.dempet{font-weight:400}
 dialog{width:100%;max-width:480px;margin:auto auto 0;padding:24px 20px calc(28px + env(safe-area-inset-bottom));border:1px solid var(--kant);border-bottom:0;border-radius:22px 22px 0 0;background:var(--flate);color:var(--tekst)}
 dialog::backdrop{background:rgba(2,7,15,.8)}
 dialog form{display:flex;flex-direction:column;gap:14px}
+/* Todelt trening */
+.fordeling{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.delsone[aria-pressed=true]{border-color:var(--sone);background:color-mix(in srgb,var(--sone) 14%,var(--bunn))}.delsone{--sone:var(--niva);background:var(--flate);min-height:56px;font-size:18px}.delsone.sosial{--sone:var(--sosial)}.delsone.teknikk{--sone:var(--teknikk)}
+.undervalg{padding-left:12px;border-left:2px solid var(--kant)}.undervalg .velger button[aria-pressed=true]{border-color:var(--gul);background:#2a2612}
+.velgselv,.gul{color:var(--gul);font-weight:600}
+.plan{border-width:2px}.nivaplan{border-color:var(--niva);background:#33211b}.sosialplan{border-color:var(--sosial);background:#0d2b2a}.teknikkplan{border-color:var(--teknikk);background:#1f2044}
+.tidslinje{list-style:none;padding:0;display:flex;flex-direction:column}
+.tidslinje li{--c:var(--dempet);position:relative;padding:0 0 18px 30px;overflow-wrap:anywhere}.tidslinje li:last-child{padding-bottom:4px}
+.tidslinje i{position:absolute;left:1px;top:6px;width:14px;height:14px;border-radius:7px;background:var(--c)}.tidslinje li:not(:last-child)::after{content:'';position:absolute;left:7px;top:26px;bottom:2px;width:2px;background:var(--kant)}
+.tidslinje .niva,.tidslinje .sosial,.tidslinje .teknikk{background:none}.tidslinje .niva{--c:var(--niva)}.tidslinje .sosial{--c:var(--sosial)}.tidslinje .teknikk{--c:var(--teknikk)}
+.tidslinje .velg i{background:none;border:3px solid var(--gul)}.tidslinje .senere i{background:none;border:3px solid var(--dempet)}.tidslinje strong{font-size:18px}
+.brikker{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.brikke{padding:4px 10px;border-radius:12px;background:#15263f;font-size:14px;font-weight:600;white-space:nowrap}
+.varselkort{border:2px solid var(--gul);background:#2a2612}.varselkort h3{color:var(--tekst);font-size:18px}.pausekort{border:2px solid var(--gul)}
+.delplakat{padding:18px 20px;gap:4px}.delplakat .plakattittel{font-size:38px}.ventplakat{background:var(--gul)}
+.navneliste{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:18px}
+.faner .delfane[aria-current]{background:var(--bla);color:var(--tekst)}.deltittel{padding-top:8px;border-top:1px solid var(--kant)}
+.velgere{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.velgere label{display:grid;place-items:center;min-height:48px;margin:0;padding:4px 6px;border:2px solid var(--kant);border-radius:12px;background:var(--felt);color:var(--tekst);font-weight:400;text-align:center;cursor:pointer}
+.velgere input{position:absolute;width:1px;min-height:0;height:1px;padding:0;opacity:0}.velgere label:has(:checked){border-color:var(--gul);background:#2a2612}.velgere label:has(:focus-visible){outline:2px solid var(--lenke);outline-offset:2px}.velgere label:has(:disabled){opacity:.6}
+.over{margin-bottom:6px}.del{display:flex;flex-direction:column;gap:6px}.del legend{font:400 26px/1 var(--tittel);letter-spacing:1px;color:var(--tekst);margin-bottom:8px}.del .ovelser h3{margin-top:10px}
+form:has([name=deler][value="1"]:checked) .del2,form:has([name=deler][value="1"]:checked) .baretodelt{display:none}
+.del:has([value=fri]:checked) .bareadmin,.del:has([value=admin]:checked) .barefri,.del:not(:has([value=teknikk]:checked)) .ovelser{display:none}
 /* Storskjerm. --u er en hundredel av bredden på en 16:9-skjerm, så alt vokser med skjermen. */
 body.tv{--u:min(1vw,1.7778vh);height:100dvh;overflow:hidden}
 body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var(--u)*1.7) calc(var(--u)*2.4);font-size:calc(var(--u)*1.45);line-height:1.25}
@@ -182,3 +204,4 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var
 :focus-visible{outline:3px solid var(--lenke);outline-offset:2px}
 @media(max-width:360px){.sone{padding:12px 3px;font-size:14px}.soner{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tvplan{display:flex;gap:2em;font-size:calc(var(--u)*1.9)}.tvstor{font-size:calc(var(--u)*5)}.tvhvitt{border:0;background:#f1f5f9}

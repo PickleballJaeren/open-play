@@ -3,6 +3,7 @@ import { esc, topp, toast, dialog, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentForrige, settForrige } from './lager.js';
 import { data } from './data.js';
+import { bestemt, egetValg, erStartet, planfeil } from './deler.js';
 import { SONER, OVELSER, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre } from './pamelding.js';
 
 const FORMAT = { niva: 'poeng', poengNiva: 15, poengSosial: 15 };
@@ -15,19 +16,41 @@ export function trening() {
   if (okt === undefined) return `${topp('Trening', 'Admin')}<p class="laster">Henter …</p>`;
   const f = hentForrige();
   const t = okt ?? { fra: '18:00', til: '20:00', baner: 7, soner: SONER.map(s => s.id), ovelser: OVELSER.map(o => o.id), ...f, dato: nesteDato(f.dato, lokalDato(new Date())) };
-  const kryss = (navn, liste, valgt) => liste.map(x => `<label class="kryss"><input type="checkbox" name="${navn}" value="${x.id}" ${valgt.includes(x.id) ? 'checked' : ''}>${x.navn}</label>`).join('');
+  const okt2 = tilstand.okt2 ?? null, laast = !!okt && erStartet(okt), sistDel = okt?.del === 2;
+  const p2 = okt2 ?? { valg: 'admin', soner: [], ovelser: OVELSER.map(o => o.id), ...f.del2 };
+  const deler = okt ? (okt2 ? 2 : 1) : f.deler ?? 1;
   return `${topp(okt ? 'Endre treningen' : 'Åpne påmelding', 'Admin')}
   <form class="stabel" id="treningsskjema">
     <div><label for="dato">Dato</label><input id="dato" type="date" value="${esc(t.dato)}"></div>
     <div class="tre"><div><label for="fra">Fra</label><input id="fra" type="time" value="${esc(t.fra)}"></div>
       <div><label for="til">Til</label><input id="til" type="time" value="${esc(t.til)}"></div>
       <div><label for="antallbaner">Baner</label><input id="antallbaner" type="number" inputmode="numeric" min="1" max="20" value="${esc(t.baner)}"></div></div>
-    <fieldset class="kort"><legend>Hva kan spillerne velge?</legend>${kryss('soner', SONER, t.soner)}</fieldset>
-    <fieldset class="kort"><legend>Øvelser i Teknikk</legend>${kryss('ovelser', OVELSER, t.ovelser)}</fieldset>
+    ${sistDel ? '<input type="hidden" name="deler" value="1">' : `<div><h3 class="over">Hvor mange deler har treningen?</h3>${radio('deler', [[1, 'Én del'], [2, 'To deler']], deler)}</div>`}
+    ${delskjema(1, t, laast, sistDel ? 'Del 2' : null)}
+    ${sistDel ? '' : delskjema(2, p2, false, 'Del 2')}
   </form>
   <div class="bunn"><button class="knapp hoved" data-gjor="lagreTrening">${okt ? 'Lagre' : 'Åpne påmelding'}</button>
   ${okt ? `<button class="knapp" data-gjor="stengApne">${okt.apen ? 'Steng påmeldingen' : 'Åpne påmeldingen igjen'}</button>
     <button class="knapp fare" data-gjor="avsluttTrening">Avslutt treningen</button>` : ''}</div>`;
+}
+
+/** To eller flere valg ved siden av hverandre. */
+const radio = (navn, valg, naa, laast) => `<div class="velgere">${valg.map(([v, tekst]) => `<label><input type="radio" name="${navn}" value="${v}" ${String(naa) === String(v) ? 'checked' : ''} ${laast ? 'disabled' : ''}>${tekst}</label>`).join('')}</div>`;
+
+/** Planen for én del. Hvilke felter som vises, styres av valgene i styles.css. Er delen i gang, kan ikke valg endres. */
+function delskjema(d, o, laast, tittel) {
+  const admin = o.valg === 'admin', kryss = (navn, liste, valgt, type = 'checkbox') => liste.map(x => `<label class="kryss"><input type="${type}" name="${navn}" value="${x.id}" ${valgt.includes(x.id) ? 'checked' : ''}>${x.navn}</label>`).join('');
+  return `<fieldset class="kort del del${d}"><legend><span class="${tittel ? '' : 'baretodelt'}">${tittel ?? 'Del 1'}</span></legend>
+    ${radio(`valg${d}`, [['fri', 'Valgfri'], ['admin', 'Admin bestemmer']], admin ? 'admin' : 'fri', laast)}
+    <p class="dempet liten barefri">Spillerne kan velge mellom:</p><p class="dempet liten bareadmin">Velg én for alle, eller flere hvis du vil fordele spillerne. Velger du ingen, ser spillerne at planen kommer senere.</p>
+    ${kryss(`soner${d}`, SONER, o.soner)}
+    <div class="ovelser"><h3>Øvelser i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
+      <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div></fieldset>`;
+}
+function lesDel(d, gammel) {
+  const valgt = navn => [...document.querySelectorAll(`#treningsskjema [name=${navn}]:checked`)].map(x => x.value);
+  const valg = valgt(`valg${d}`)[0] ?? gammel?.valg ?? 'fri', soner = valgt(`soner${d}`);
+  return { valg, soner, ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [] };
 }
 
 // ---------- Fordele baner ----------
@@ -64,22 +87,28 @@ export function baner(_, ny) {
 // ---------- Knapper ----------
 export const treningValg = {
   lagreTrening: async el => {
-    const { okt, pameldte } = tilstand, valgt = navn => [...document.querySelectorAll(`#treningsskjema [name=${navn}]:checked`)].map(x => x.value);
-    const verdi = id => document.getElementById(id).value;
-    const soner = valgt('soner');
-    const t = { dato: verdi('dato'), fra: verdi('fra').slice(0, 5), til: verdi('til').slice(0, 5), baner: Number(verdi('antallbaner')), soner, ovelser: soner.includes('teknikk') ? valgt('ovelser') : [] };
+    const { okt, okt2, pameldte, kart2 } = tilstand, verdi = id => document.getElementById(id).value;
+    const felles = { dato: verdi('dato'), fra: verdi('fra').slice(0, 5), til: verdi('til').slice(0, 5), baner: Number(verdi('antallbaner')) };
+    const to = document.querySelector('#treningsskjema [name=deler]:checked')?.value === '2', en = lesDel(1, okt), tto = to ? lesDel(2, okt2) : null;
+    const ny = { fordeling: null, format: { ...FORMAT, ...(okt?.format ?? hentForrige().format) } };
+    // En fordeling som ikke passer lenger, må lages på nytt.
+    const behold = (o, d) => { const f = o.fordeling; return f && f.niva + f.sosial + f.teknikk <= felles.baner && SONER.every(s => !f[s.id] || d.soner.includes(s.id)) ? f : null; };
     const gikk = await lagre(el, async () => {
       // En trening som alt er i gang eller nettopp ferdig, skal fortsatt kunne rettes.
-      const feil = treningsfeil(t, okt && t.dato === okt.dato ? t.dato : lokalDato(new Date())) ?? (okt ? ibruk(t, pameldte ?? []) : null);
+      const feil = treningsfeil(felles, okt && felles.dato === okt.dato ? felles.dato : lokalDato(new Date()))
+        ?? [en, tto].filter(Boolean).map((d, i) => { const f = planfeil(d); return f && (to ? `Del ${i + 1}: ${f[0].toLowerCase()}${f.slice(1)}` : f); }).find(Boolean)
+        // Velger spillerne selv, kan ikke det de har valgt fjernes. Bestemmer admin, følger alle med.
+        ?? (okt && (erStartet(okt) || (!bestemt(okt) && !bestemt(en))) ? ibruk(en, pameldte ?? []) : null)
+        ?? (okt2 && tto && !bestemt(okt2) && !bestemt(tto) ? ibruk(tto, (pameldte ?? []).map(p => kart2?.[p.id]).filter(p => egetValg(okt2, p))) : null);
       if (feil) throw brukerfeil(feil);
-      if (!okt) return data.lagreOkt(null, { ...t, fordeling: null, format: { ...FORMAT, ...hentForrige().format } });
-      const f = okt.fordeling, passer = f && f.niva + f.sosial + f.teknikk <= t.baner && SONER.every(s => !f[s.id] || soner.includes(s.id));
-      return data.lagreOkt(okt.id, { ...t, fordeling: passer ? f : null });
+      if (okt && !okt2 && !tto) return data.lagreOkt(okt.id, { ...felles, ...en, fordeling: behold(okt, en) });
+      return data.lagreDeler(okt?.id ?? null, { ...felles, ...en, ...(okt ? { fordeling: behold(okt, en) } : ny) }, okt2?.id ?? null, tto && { ...felles, ...tto, ...(okt2 ? { fordeling: behold(okt2, tto) } : ny) });
     });
     if (!gikk) return;
-    settForrige({ ...hentForrige(), ...t, ovelser: t.ovelser.length ? t.ovelser : OVELSER.map(o => o.id) });
+    const husk = d => ({ ...d, ovelser: d.ovelser.length ? d.ovelser : OVELSER.map(o => o.id) });
+    if (okt?.del !== 2) settForrige({ ...hentForrige(), ...felles, ...husk(en), deler: to ? 2 : 1, ...(tto ? { del2: husk(tto) } : {}) });
     toast(okt ? 'Lagret' : 'Påmeldingen er åpen');
-    location.hash = '#hjem';
+    location.hash = okt && (okt2 || tto) ? '#styr' : '#hjem';
   },
   stengApne: async el => {
     const { okt } = tilstand;
@@ -88,12 +117,13 @@ export const treningValg = {
     location.hash = '#hjem';
   },
   avsluttTrening: () => dialog(`<h2>Avslutte treningen?</h2>
-    <p>Treningen forsvinner fra forsiden for alle, og kan ikke åpnes igjen. Resultatene finner du under Arkiv.</p>
+    <p>Treningen forsvinner fra forsiden for alle, og kan ikke åpnes igjen. Resultatene finner du under Tidligere treninger.${tilstand.okt2 ? ' Del 2 blir ikke spilt.' : ''}</p>
     <button class="knapp fare" type="submit">Avslutt treningen</button>`, async () => {
     for (const [sone, navn] of [['niva', 'Nivåspill'], ['teknikk', 'Teknikk']]) {
       if (tilstand.okt[sone]?.status === 'spiller') throw brukerfeil(`${navn} pågår. Avslutt det under Styr treningen først, ellers blir ikke ratingen lagret.`);
     }
-    await data.lagreOkt(tilstand.okt.id, { aktiv: false, apen: false });
+    const { okt, okt2 } = tilstand, slutt = { aktiv: false, apen: false };
+    await (okt2 ? data.lagreDeler(okt.id, slutt, okt2.id, slutt) : data.lagreOkt(okt.id, slutt));
     toast('Treningen er avsluttet');
     location.hash = '#hjem';
   }),

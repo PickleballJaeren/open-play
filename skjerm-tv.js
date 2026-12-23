@@ -10,6 +10,7 @@ import { banerI, rangering, flytting } from './nivaspill.js';
 import { stilling } from './americano.js';
 import { pluss } from './skjerm-niva.js';
 import { navn } from './skjerm-pamelding.js';
+import { KOMMER, bestemt, plantekst } from './deler.js';
 
 /** Fullt navn når det er plass, ellers fornavn og etternavn, og til slutt fornavn og forbokstav. */
 export function kortnavn(navn, plass = 19) {
@@ -26,8 +27,19 @@ function kampflis(sone, bane, info, k, x) {
   return rute(sone, bane, info, `${k.a.map(id => linje(id)).join('')}${x && !x.strok ? `<strong class="tvres">${resultattekst(x)}</strong>` : `<em>${x ? 'strøket' : 'mot'}</em>`}${k.b.map(id => linje(id)).join('')}${k.hviler && !x ? `<em class="tvhviler">${n(k.hviler)} hviler</em>` : ''}`, x ? 'tvferdig' : '');
 }
 
+// Når skjermen så at del 2 var i gang. Oversikten over banene står til første kamp er ført, men høyst i fem minutter.
+let del2Fra = null;
+function finnBane() {
+  const { okt, runder } = tilstand, alle = [...runder.niva, ...runder.sosial];
+  if (okt.del !== 2 || !alle.length || alle.some(r => r.nr > 1 || Object.keys(r.resultat).length)) { if (okt.del !== 2) del2Fra = null; return false; }
+  del2Fra ??= Date.now();
+  return Date.now() - del2Fra < 5 * 60e3;
+}
+
 function nivafliser() {
   const r = runderI('niva').at(-1), neste = sekunder('niva') !== null ? trekk('niva') : null;
+  // I starten av del 2 leter alle etter banen sin.
+  if (finnBane()) return banerI(r).map(b => rute('niva', b.bane, 'Runde 1', b.ider.map(id => linje(id)).join('')));
   if (neste) {
     const f = flytting(r, neste);
     return banerI(neste).map(b => rute('niva', b.bane, `Runde ${neste.nr}`, b.ider.map(id => linje(id, { opp: '<small>▲ opp</small>', ned: '<small>▼ ned</small>' }[f[id].vei] ?? '')).join(''), 'tvny'));
@@ -85,35 +97,53 @@ function banevisning() {
   const rader = Math.ceil(f.length / kol), ekstra = kol * rader - f.length;
   if (ekstra && f.at(-1).sone === 'ledig') f.at(-1).html = f.at(-1).html.replace('<section', `<section style="grid-column:span ${ekstra + 1}"`);
   const band = ['niva', 'sosial'].filter(s => sekunder(s) !== null).map(s => `<div class="tvband tv-${s}"><span>${s === 'niva' ? 'Nivåspill: finn den nye banen din' : 'Sosial Americano: nye lag trekkes snart'}</span><span>Runde ${runderI(s).at(-1).nr + 1} om ${nedtelling(s)} sek</span></div>`).join('');
+  const start = finnBane() ? `<div class="tvband tv-${okt.soner.length === 1 ? okt.soner[0] : 'ledig tvhvitt'}"><span>Del 2${bestemt(okt) && okt.soner.length === 1 ? `: ${plantekst(okt)}` : ' er i gang'}</span><span>Finn banen din</span></div>` : '';
   const hviler = ['niva', 'sosial'].filter(s => okt[s]?.status === 'spiller').map(s => {
     const r = (s === 'niva' && sekunder(s) !== null && trekk(s)) || runderI(s).at(-1);
     return r?.hviler.length ? `<span class="tv-${s}"><strong>${s === 'niva' ? 'Venter i Nivåspill' : 'Hviler i Americano'}:</strong> ${r.hviler.map(id => n(id)).join(', ')}</span>` : '';
   }).join('');
   // Skriften følger størrelsen på rutene.
-  const skala = (rader === 1 ? 1.75 : Math.min(1, 4 / kol, 2 / rader)) * (band ? 0.9 : 1) * (hviler ? 0.95 : 1);
-  return `${band}<div class="tvbaner" style="--kol:${kol};--rader:${rader};--s:${skala.toFixed(3)}">${f.map(x => x.html).join('')}</div>${hviler ? `<footer class="tvhvil">${hviler}</footer>` : ''}`;
+  const skala = (rader === 1 ? 1.75 : Math.min(1, 4 / kol, 2 / rader)) * (band || start ? 0.9 : 1) * (hviler ? 0.95 : 1);
+  return `${start}${band}<div class="tvbaner" style="--kol:${kol};--rader:${rader};--s:${skala.toFixed(3)}">${f.map(x => x.html).join('')}</div>${hviler ? `<footer class="tvhvil">${hviler}</footer>` : ''}`;
 }
 
 const kolonne = (sone, tittel, info, innhold) => `<section class="tvkolonne tv-${sone}"><header><b>${tittel}</b><span>${info}</span></header>${innhold}</section>`;
 const qr = '<aside class="tvqr"><img src="qr.svg" alt="QR-kode til appen"><strong>Skann for å melde deg på</strong></aside>';
 
 function forStart() {
-  const { okt, pameldte } = tilstand, plan = banenumre(okt.fordeling), MAKS = 24;
-  return `<h2 class="tvtid">${datotekst(okt.dato)}, ${klokke(okt.fra)}–${klokke(okt.til)}</h2>
+  const { okt, pameldte } = tilstand, nummer = banenumre(okt.fordeling), MAKS = 24;
+  const { okt2 } = tilstand, plan = [[1, okt], [2, okt2]].filter(([, o]) => o).map(([d, o]) => `<span><strong>Del ${d}:</strong> ${plantekst(o)}</span>`).join('');
+  const kommer = pameldte.filter(p => p.sone === KOMMER);
+  return `<h2 class="tvtid">${okt.del === 2 ? 'Del 2 starter snart' : `${datotekst(okt.dato)}, ${klokke(okt.fra)}–${klokke(okt.til)}`}</h2>${okt2 ? `<p class="tvplan">${plan}</p>` : ''}
   <div class="tvkolonner">${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
-    const her = pameldte.filter(p => p.sone === s.id), nr = plan[s.id];
+    const her = pameldte.filter(p => p.sone === s.id), nr = nummer[s.id];
     return kolonne(s.id, s.navn, `${her.length} påmeldt${nr.length ? `, bane ${nr.length > 1 ? `${nr[0]}–${nr.at(-1)}` : nr[0]}` : ''}`,
       `<ul class="${her.length > 12 ? 'tvmange' : ''}">${her.slice(0, MAKS).map(p => `<li>${n(p.id, her.length > 12 ? 12 : 18)}</li>`).join('')}${her.length > MAKS ? `<li>og ${her.length - MAKS} til</li>` : ''}</ul>`);
-  }).join('')}${okt.apen ? qr : ''}</div>`;
+  }).join('')}${kommer.length || !okt.soner.length ? kolonne('ledig', bestemt(okt) ? plantekst(okt) : 'Ikke valgt', `${kommer.length} kommer`, `<ul class="${kommer.length > 12 ? 'tvmange' : ''}">${kommer.slice(0, MAKS).map(p => `<li>${n(p.id, kommer.length > 12 ? 12 : 18)}</li>`).join('')}${kommer.length > MAKS ? `<li>og ${kommer.length - MAKS} til</li>` : ''}</ul>`) : ''}${okt.apen ? qr : ''}</div>`;
 }
 
-function etterSlutt() {
+/** Pausen: resultatene fra del 1, og hva som skjer i del 2. Velger spillerne selv, veksler skjermen mellom de to. */
+const vekslesiden = () => Math.floor(Date.now() / 20000) % 2;
+let side = null;
+function pausen() {
+  const { okt2, pameldte2 } = tilstand, fri = !bestemt(okt2), MAKS = 9;
+  if (!pameldte2) return '<p class="tvmidt">Henter …</p>';
+  side = vekslesiden();
+  if (!fri || side) return `<div class="tvband tv-${!fri && okt2.soner.length === 1 ? okt2.soner[0] : 'ledig tvhvitt'}"><span>Del 2: ${fri ? 'Velg i appen' : plantekst(okt2)}</span><span>${fri ? '' : 'Starter snart'}</span></div>${etterSlutt('Resultater fra del 1')}`;
+  return `<div><h2 class="tvstor">Del 2: Hva vil du spille nå?</h2><p class="dempet">Velg i appen. Gjør du ingenting, fortsetter du med det samme.</p></div>
+  <div class="tvkolonner">${SONER.filter(s => okt2.soner.includes(s.id)).map(s => {
+    const her = pameldte2.filter(p => p.sone === s.id);
+    return kolonne(s.id, s.navn, `${her.length} valgt`, `<ul>${her.slice(0, MAKS).map(p => `<li>${n(p.id)}</li>`).join('')}${her.length > MAKS ? `<li>og ${her.length - MAKS} til</li>` : ''}</ul>`);
+  }).join('')}${qr.replace('Skann for å melde deg på', 'Skann og velg')}</div>`;
+}
+
+function etterSlutt(tittel = 'Takk for i kveld!') {
   const { okt } = tilstand, MAKS = 10, rad = (plass, id, tall, mer = '') => `<li><i>${plass}</i><span>${n(id)}</span><b>${tall}</b>${mer}</li>`;
   const ut = [];
   if (okt.niva) ut.push(kolonne('niva', NAVN.niva, 'ny rating', `<ol>${(okt.niva.resultat ?? []).slice(0, MAKS).map(r => rad(r.plass, r.id, r.til, `<small>${pluss(r.til - r.fra)}</small>`)).join('')}</ol>`));
   if (okt.sosial) ut.push(kolonne('sosial', NAVN.sosial, 'poeng', `<ol>${stilling(runderI('sosial')).slice(0, MAKS).map(x => rad(x.plass, x.id, x.poeng)).join('')}</ol>`));
   if (okt.teknikk) ut.push(kolonne('teknikk', NAVN.teknikk, 'endte på bane', `<ol>${(okt.teknikk.resultat ?? []).slice(0, MAKS).map(r => rad('', r.id, r.slutt, `<small>${pluss(r.til - r.fra)}</small>`)).join('')}</ol>`));
-  return `<h2 class="tvtid">Takk for i kveld!</h2><div class="tvkolonner">${ut.join('')}</div>`;
+  return `<h2 class="tvtid">${tittel}</h2><div class="tvkolonner">${ut.join('')}</div>`;
 }
 
 export function storskjerm() {
@@ -127,7 +157,8 @@ export function storskjerm() {
   if (!okt) return `${topp}<div class="tvmidt"><p>${esc(KLUBB.navn)}<br>Ingen trening er åpnet.</p>${qr.replace('Skann for å melde deg på', 'Skann for å åpne appen')}</div>`;
   const startet = ['niva', 'sosial', 'teknikk'].filter(s => okt[s]);
   if (!startet.length) return topp + forStart();
-  return topp + (startet.every(s => okt[s].status === 'ferdig') ? etterSlutt() : banevisning());
+  if (tilstand.fase === 'pause') return topp + pausen();
+  return topp + (!tilstand.okt2 && startet.every(s => okt[s].status === 'ferdig') ? etterSlutt() : banevisning());
 }
 
 // ---------- Holde skjermen i gang ----------
@@ -148,6 +179,7 @@ function startTv() {
   setInterval(() => {
     const el = document.getElementById('tvklokke');
     if (el) el.textContent = naa();
+    if (pa() && ((tilstand.fase === 'pause' && side !== vekslesiden()) || (del2Fra && Date.now() - del2Fra > 5 * 60e3))) { if (del2Fra) del2Fra = 0; tilstand.tegn(); }
     // En skjerm som står på i dagevis, må hente nye versjoner av appen når det ikke er trening.
     const { okt } = tilstand, opptatt = okt && ['niva', 'sosial', 'teknikk'].some(s => okt[s]?.status === 'spiller');
     if (pa() && navigator.onLine && !opptatt && Date.now() - apnet > 20 * 3600e3) location.reload();

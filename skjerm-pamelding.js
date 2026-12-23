@@ -6,6 +6,8 @@ import { hentMeg, hentMakker, settMakker } from './lager.js';
 import { data } from './data.js';
 import { SLETTET } from './rydd.js';
 import { avPaBane, spillerNaa } from './skjerm-endre.js';
+import { KOMMER, bestemt, erStartet } from './deler.js';
+import { harPlan, meldside, pameldtDelt } from './skjerm-deler.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt } from './pamelding.js';
 
@@ -17,6 +19,7 @@ const pamelding = id => tilstand.pameldte?.find(p => p.id === id);
 
 /** 'Sosial Americano, sammen med Cato Moe' */
 export function valgtekst(p) {
+  if (p.sone === KOMMER) return 'Kommer';
   if (p.sone === 'niva') return 'Nivåspill';
   if (p.sone === 'teknikk') return `Teknikk, ${finn(OVELSER, p.ovelse)?.navn ?? ''}`;
   return `Sosial Americano, ${p.med.length ? `sammen med ${og(p.med.map(navn))}` : 'Miks meg'}`;
@@ -48,14 +51,14 @@ export function makkerkort(min) {
     ${okt.apen || admin ? '<button class="knapp" data-gjor="spillMedAndre">Spill med andre i stedet</button>' : ''}</section>`;
 }
 
-/** Felles sjekk. Gir en ferdig side når påmelding ikke er mulig, ellers null. */
-function stopp(id, tittel) {
+/** Felles sjekk. Gir en ferdig side når påmelding ikke er mulig, ellers null. likevel: også når påmeldingen er stengt. */
+export function stopp(id, tittel, likevel = false) {
   const { okt, pameldte, spillere, admin } = tilstand;
   const side = tekst => `${topp(tittel, '')}<p>${tekst}</p><a class="knapp" href="#hjem">Til forsiden</a>`;
   if (okt === undefined || !spillere || (okt && !pameldte)) return `${topp(tittel, '')}<p class="laster">Henter …</p>`;
   if (!okt) return side('Ingen trening er åpnet.');
   if (!spillere.some(s => s.id === id)) return side('Velg hvem du er på forsiden først.');
-  if (!okt.apen && !admin) return side('Påmeldingen er stengt. Snakk med admin hvis noe må endres.');
+  if (!okt.apen && !admin && !likevel) return side('Påmeldingen er stengt. Snakk med admin hvis noe må endres.');
   return null;
 }
 const forHvem = (id, ellers) => (id === hentMeg() ? ellers : `For ${navn(id)}`);
@@ -160,6 +163,7 @@ export function pameldt() {
   if (!okt || !pameldte || !min) {
     return `${topp('Påmelding', '')}<p>${okt === undefined || (okt && !pameldte) ? 'Henter …' : okt ? 'Du er ikke påmeldt.' : 'Ingen trening er åpnet.'}</p><a class="knapp" href="#hjem">Til forsiden</a>`;
   }
+  if (harPlan()) return pameldtDelt(min);
   const s = finn(SONER, min.sone), baner = banetekst(banenumre(okt.fordeling)[min.sone]);
   const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: finn(MAATER, min.maate)?.navn }[min.sone];
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
@@ -175,21 +179,26 @@ export function pameldt() {
 }
 
 // ---------- Hvem kommer ----------
-export function pameldte() {
-  const { okt, pameldte: alle, admin } = tilstand;
+export function pameldte(del) {
+  const { okt2, fase, admin } = tilstand, to = okt2 && (del ? del === '2' : fase === 'pause');
+  const okt = to ? okt2 : tilstand.okt, alle = to ? tilstand.pameldte2 : tilstand.pameldte;
   if (!okt || !alle) return `${topp('Påmeldte', '')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   const rad = p => {
     const info = p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? (p.med.length ? `Med ${og(p.med.map(fornavn))}` : 'Miks meg') : '';
     const inne = `<span class="vokser">${esc(p.navn)}</span><span class="dempet liten">${esc(info)}</span>`;
     return `<li>${admin ? `<button class="valg" data-gjor="endrePameldt" data-id="${esc(p.id)}">${inne}</button>` : `<div class="valg">${inne}</div>`}</li>`;
   };
+  const kommer = alle.filter(p => p.sone === KOMMER);
   return `${topp('Påmeldte', `${alle.length} til ${datotekst(okt.dato).toLowerCase()}`)}
+  ${okt2 ? `<nav class="faner to" aria-label="Del"><a class="delfane" href="#pameldte/1" ${to ? '' : 'aria-current="page"'}>Del 1</a><a class="delfane" href="#pameldte/2" ${to ? 'aria-current="page"' : ''}>Del 2</a></nav>` : ''}
   ${admin ? `<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.${[okt.sosial, okt.niva, okt.teknikk].some(x => x?.status === 'spiller') ? ' Er aktiviteten i gang, gjelder endringer fra neste runde. I Teknikk må du også oppdatere banene under Styr treningen.' : ''}</p>` : ''}
   ${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
     const her = alle.filter(p => p.sone === s.id);
     return `<section class="stabel"><h2 class="${s.id}tekst">${s.navn} <span class="tall">${her.length}</span></h2>
       <ul class="liste">${her.map(rad).join('') || '<li class="dempet">Ingen ennå.</li>'}</ul></section>`;
   }).join('')}
+  ${kommer.length ? `<section class="stabel"><h2>${!bestemt(okt) ? 'Har ikke valgt' : okt.soner.length ? 'Ikke fordelt ennå' : 'Kommer'} <span class="tall">${kommer.length}</span></h2><ul class="liste">${kommer.map(rad).join('')}</ul></section>` : ''}
+  ${admin && bestemt(okt) && okt.soner.length > 1 && !erStartet(okt) ? `<a class="knapp" href="#fordel/${to ? 2 : 1}">Fordel spillerne</a>` : ''}
   ${admin ? '<div class="bunn"><a class="knapp hoved" href="#meldflere">Meld på flere</a><button class="knapp" data-gjor="meldPaAndre">Meld på en spiller</button></div>' : ''}`;
 }
 
@@ -241,13 +250,13 @@ export const pameldingValg = {
     });
   },
   meldAv: el => bekreftAv(el.dataset.id),
-  meldPaAndre: () => velgSpiller('Meld på en spiller', [], id => (pamelding(id) ? 'Alt påmeldt' : null), id => { location.hash = `#aktivitet/${encodeURIComponent(id)}`; }),
+  meldPaAndre: () => velgSpiller('Meld på en spiller', [], id => (pamelding(id) ? 'Alt påmeldt' : null), id => { location.hash = `#${meldside()}/${encodeURIComponent(id)}`; }),
   endrePameldt: el => {
     const p = pamelding(el.dataset.id);
     if (!p) return;
     const form = dialog(`<h2>${esc(p.navn)}</h2><p>${esc(valgtekst(p))}</p>
       <button class="knapp hoved" type="submit">Bytt aktivitet</button>
-      <button class="knapp fare" type="button" data-av>Meld av</button>`, () => { location.hash = `#aktivitet/${encodeURIComponent(p.id)}`; });
+      <button class="knapp fare" type="button" data-av>Meld av</button>`, () => { location.hash = `#${meldside()}/${encodeURIComponent(p.id)}`; });
     form.querySelector('[data-av]').onclick = () => bekreftAv(p.id);
   },
 };

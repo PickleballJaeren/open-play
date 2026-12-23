@@ -70,13 +70,15 @@ service cloud.firestore {
       }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk'])) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'valg', 'del', 'kveld'])) && o.keys().hasAll(felter)
           && gyldigStatus(o.get('sosial', null)) && gyldigStatus(o.get('niva', null)) && gyldigStatus(o.get('teknikk', null))
           && o.dato is string && o.dato.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && o.fra is string && o.fra.matches('^[0-9]{2}:[0-9]{2}$')
           && o.til is string && o.til.matches('^[0-9]{2}:[0-9]{2}$')
           && o.baner is int && o.baner >= 1 && o.baner <= 20
-          && o.soner is list && o.soner.size() >= 1 && o.soner.hasOnly(['niva', 'sosial', 'teknikk'])
+          // Bestemmer admin, kan planen være tom til han har bestemt seg.
+          && o.get('valg', 'fri') in ['fri', 'admin'] && o.get('del', 1) in [1, 2] && o.get('kveld', '') is string
+          && o.soner is list && (o.soner.size() >= 1 || o.get('valg', 'fri') == 'admin') && o.soner.hasOnly(['niva', 'sosial', 'teknikk'])
           && o.ovelser is list && o.ovelser.hasOnly(['dink', 'reset', 'drive', 'drop', 'singles'])
           && gyldigFordeling(o.fordeling, o.baner) && gyldigFormat(o.format)
           && o.apen is bool && o.aktiv is bool;
@@ -87,8 +89,10 @@ service cloud.firestore {
         && gyldigOkt(request.resource.data) && request.resource.data.opprettet == request.time;
       allow update: if kjentKlubb(klubbId) && erAdmin(klubbId)
         && gyldigOkt(request.resource.data) && request.resource.data.opprettet == resource.data.opprettet;
-      // Bare avsluttede treninger kan slettes.
-      allow delete: if kjentKlubb(klubbId) && erAdmin(klubbId) && resource.data.aktiv == false;
+      // Bare avsluttede treninger kan slettes, og del 2 så lenge ingen har spilt i den.
+      allow delete: if kjentKlubb(klubbId) && erAdmin(klubbId)
+        && (resource.data.aktiv == false || (resource.data.get('del', 1) == 2 && resource.data.get('sosial', null) == null
+          && resource.data.get('niva', null) == null && resource.data.get('teknikk', null) == null));
 
       // Påmeldinger. Spillerne logger ikke inn, og en venn kan melde på flere,
       // så alle kan endre påmeldinger så lenge påmeldingen er åpen. Etterpå bare admin.
@@ -100,10 +104,16 @@ service cloud.firestore {
         function erRegistrert() {
           return get(/databases/$(database)/documents/klubber/$(klubbId)/spillere/$(spillerId)).data.aktiv == true;
         }
-        function gyldigPamelding(p) {
+        // Bestemmer admin, sier spillerne bare at de kommer. Aktiviteten settes av admin.
+        function gyldigSone(sone) {
+          return erAdmin(klubbId) ? sone in okt().soner || sone == 'kommer'
+            : okt().get('valg', 'fri') == 'admin' ? sone == 'kommer' : sone in okt().soner;
+        }
+        // forrige er aktiviteten fra før: den som har den, kan beholde den, for eksempel når vennen melder seg av.
+        function gyldigPamelding(p, forrige) {
           return p.keys().hasOnly(['sone', 'maate', 'ovelse', 'med', 'tid', 'av'])
             && p.keys().hasAll(['sone', 'maate', 'ovelse', 'med', 'tid', 'av'])
-            && p.sone in okt().soner && p.med is list && !(spillerId in p.med)
+            && (gyldigSone(p.sone) || p.sone == forrige) && p.med is list && !(spillerId in p.med)
             && (p.sone == 'teknikk' ? p.ovelse in okt().ovelser : p.ovelse == null)
             && (p.sone == 'sosial'
               ? (p.maate == 'miks' && p.med.size() == 0) || (p.maate == 'venn' && p.med.size() == 1) || (p.maate == 'fire' && p.med.size() == 3)
@@ -111,9 +121,9 @@ service cloud.firestore {
         }
 
         allow read: if innlogget() && kjentKlubb(klubbId);
-        allow create: if kanEndre() && erRegistrert() && gyldigPamelding(request.resource.data)
+        allow create: if kanEndre() && erRegistrert() && gyldigPamelding(request.resource.data, null)
           && request.resource.data.tid == request.time && request.resource.data.av == request.auth.uid;
-        allow update: if kanEndre() && gyldigPamelding(request.resource.data)
+        allow update: if kanEndre() && gyldigPamelding(request.resource.data, resource.data.sone)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sone', 'maate', 'ovelse', 'med']);
         allow delete: if (kjentKlubb(klubbId) && erAdmin(klubbId)) || kanEndre();
       }
