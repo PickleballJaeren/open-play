@@ -77,6 +77,28 @@ fieldset{min-width:0}legend{float:left;width:100%;font-size:15px;font-weight:600
 .steg{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--kant);background:var(--felt);font-size:22px}
 .steg:disabled{opacity:.35;cursor:default}.stegtall{min-width:28px;text-align:center;font-size:22px}
 .velger.to{grid-template-columns:repeat(2,minmax(0,1fr))}.velger.to button{min-height:48px;padding:4px 6px}
+details{border:1px solid var(--kant);border-radius:16px;background:var(--flate);padding:0 12px}details[open]{padding-bottom:12px}
+summary{min-height:50px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details .valg{background:var(--felt)}
+.banenr{font:400 28px/1 var(--tittel);color:var(--sosial);min-width:22px;text-align:center}
+.stilling{list-style:none;padding:0 16px;background:var(--flate);border:1px solid var(--kant);border-radius:16px}
+.stilling li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--kant)}.stilling li:first-child{border-top:0}
+.stilling .vokser{flex:1;min-width:0;overflow-wrap:anywhere}.stilling .tall:first-child{min-width:24px}.stilling .meg{font-weight:700;color:var(--gul)}
+.bane{display:flex;flex-direction:column;height:340px;background:#14663a;border:2px solid #dcfce7}
+.bane>div{flex:1;display:grid;grid-template-columns:1fr 1fr}
+.bane span{display:grid;place-items:center;padding:0 8px;text-align:center;font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.bane span+span{border-left:2px solid #dcfce7}.bane .meg{color:#fde047}
+.bane i{height:92px;background:linear-gradient(var(--gul),var(--gul)) center/100% 4px no-repeat,#0f4d2c;border:solid #dcfce7;border-width:2px 0}
+.tolag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0;padding:0}
+.lagboks{padding:14px 8px;border-radius:16px;border:2px solid var(--kant);background:var(--flate);line-height:1.35;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:space-between}
+.lagboks>*{width:100%}.lagboks b{font:400 84px/1.05 var(--tittel)}
+.lagboks[aria-pressed=true]{border-color:var(--sosial);background:#0d2b2a}
+.tallknapper{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:10px}
+.tallknapper button{min-height:56px;border-radius:12px;border:1px solid var(--kant);background:var(--flate);font:500 22px var(--tall)}
+.tallknapper button[aria-pressed=true]{background:var(--bla);border-color:var(--bla)}
+.byttvalg{justify-content:center;text-align:center}.tallfelt{text-align:center;font:500 26px var(--tall)}
+fieldset.tolag{align-items:end}summary::after{content:'';width:9px;height:9px;margin:-4px 6px 0 auto;border:solid var(--dempet);border-width:0 2px 2px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+fieldset.tolag legend{grid-column:1/-1;float:none}.kryss.kort{padding:8px 16px}
 .laster{padding:64px 0;text-align:center;color:var(--dempet)}
 .linje{position:sticky;top:0;z-index:5;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#7c2d12;font-size:15px;text-align:center}
 .linje.prove{background:#3b3208}

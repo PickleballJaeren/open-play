@@ -2,12 +2,13 @@
 import { STARTRATING } from './konfig.js';
 import { ryddNavn, navnTilId, sorterSpillere } from './navn.js';
 import { endringer } from './pamelding.js';
+import { erFerdig } from './americano.js';
 import { brukerfeil } from './feil.js';
 
 const NOKKEL = 'openplay_prove';
 const PROVEPIN = '123456';
-let spillere = {}, okt = null, pameldinger = {}, admin = false;
-const spillerLyttere = new Set(), adminLyttere = new Set(), oktLyttere = new Set(), pameldteLyttere = new Set();
+let spillere = {}, okt = null, pameldinger = {}, runder = [], admin = false;
+const spillerLyttere = new Set(), adminLyttere = new Set(), oktLyttere = new Set(), pameldteLyttere = new Set(), rundeLyttere = new Set();
 
 const synlige = () => sorterSpillere(Object.entries(spillere).filter(([, s]) => s.aktiv).map(([id, s]) => ({ id, ...s })));
 function lagre() {
@@ -15,15 +16,24 @@ function lagre() {
   spillerLyttere.forEach(cb => cb(synlige()));
 }
 function lagreTrening() {
-  try { localStorage.setItem(`${NOKKEL}_trening`, JSON.stringify({ okt, pameldinger })); } catch { /* bare i minnet */ }
+  try { localStorage.setItem(`${NOKKEL}_trening`, JSON.stringify({ okt, pameldinger, runder })); } catch { /* bare i minnet */ }
+  siFra();
+}
+function siFra() {
   oktLyttere.forEach(cb => cb(okt));
   pameldteLyttere.forEach(cb => cb({ ...pameldinger }));
+  rundeLyttere.forEach(cb => cb([...runder]));
 }
+function lesTrening() {
+  try { ({ okt = null, pameldinger = {}, runder = [] } = JSON.parse(localStorage.getItem(`${NOKKEL}_trening`))); } catch { /* ingen trening */ }
+}
+// Flere faner i samme nettleser følger hverandre, så flere spillere kan prøves samtidig.
+addEventListener('storage', e => { if (e.key === `${NOKKEL}_trening`) { lesTrening(); siFra(); } });
 function krevAdmin() { if (!admin) throw brukerfeil('Lås opp admin først.'); }
 
 export async function start() {
   try { spillere = JSON.parse(localStorage.getItem(NOKKEL)) ?? {}; } catch { spillere = {}; }
-  try { ({ okt, pameldinger } = JSON.parse(localStorage.getItem(`${NOKKEL}_trening`))); } catch { /* ingen trening */ }
+  lesTrening();
 }
 export function lyttSpillere(cb) { spillerLyttere.add(cb); cb(synlige()); return () => spillerLyttere.delete(cb); }
 export function lyttAdmin(cb) { adminLyttere.add(cb); cb(admin); return () => adminLyttere.delete(cb); }
@@ -41,11 +51,37 @@ export function lyttOkt(cb) { oktLyttere.add(cb); cb(okt); return () => oktLytte
 export function lyttPameldinger(oktId, cb) { pameldteLyttere.add(cb); cb({ ...pameldinger }); return () => pameldteLyttere.delete(cb); }
 export async function lagreOkt(id, felter) {
   krevAdmin();
-  if (!id) pameldinger = {};
+  if (!id) { pameldinger = {}; runder = []; }
   okt = id ? { ...okt, ...felter } : { id: `okt-${Date.now()}`, apen: true, aktiv: true, ...felter };
   if (!okt.aktiv) okt = null;
   lagreTrening();
 }
+export function lyttRunder(oktId, cb) { rundeLyttere.add(cb); cb([...runder]); return () => rundeLyttere.delete(cb); }
+export async function startSosial(oktId, runde) {
+  krevAdmin();
+  if (okt.sosial) throw brukerfeil('Sosial Americano er alt startet.');
+  okt = { ...okt, apen: false, sosial: { status: 'spiller', siste: false } };
+  runder = [{ ...runde, id: `sosial-${runde.nr}` }];
+  lagreTrening();
+}
+export async function nesteRunde(oktId, runde) {
+  lesTrening();
+  if (runder.some(r => r.nr === runde.nr) || okt?.sosial?.status !== 'spiller' || !erFerdig(runder.at(-1))) return;
+  runder.push({ ...runde, id: `sosial-${runde.nr}` });
+  lagreTrening();
+}
+export async function endreRunde(oktId, id, endring) {
+  lesTrening();
+  runder = runder.map(r => (r.id === id ? { ...r, ...endring(r) } : r));
+  lagreTrening();
+}
+export async function avsluttSosial(oktId, tomRunde) {
+  krevAdmin();
+  runder = runder.filter(r => r.id !== tomRunde);
+  okt = { ...okt, sosial: { status: 'ferdig', siste: false } };
+  lagreTrening();
+}
+export async function avbrytSosial() { krevAdmin(); runder = []; okt = { ...okt, sosial: null }; lagreTrening(); }
 export async function meldPa(oktId, id, valg, navn) {
   if (okt?.id !== oktId) throw brukerfeil('Treningen er avsluttet.');
   if (!okt.apen && !admin) throw brukerfeil('Påmeldingen er stengt. Snakk med admin.');

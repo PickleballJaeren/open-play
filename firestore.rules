@@ -54,9 +54,15 @@ service cloud.firestore {
           && f.poengNiva is int && f.poengNiva >= 5 && f.poengNiva <= 50
           && f.poengSosial is int && f.poengSosial >= 5 && f.poengSosial <= 50;
       }
+      // null før start. siste: ingen flere runder etter den som pågår.
+      function gyldigSosial(s) {
+        return s == null || (s.keys().hasOnly(['status', 'siste']) && s.keys().hasAll(['status', 'siste'])
+          && s.status in ['spiller', 'ferdig'] && s.siste is bool);
+      }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial'])) && o.keys().hasAll(felter)
+          && gyldigSosial(o.get('sosial', null))
           && o.dato is string && o.dato.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && o.fra is string && o.fra.matches('^[0-9]{2}:[0-9]{2}$')
           && o.til is string && o.til.matches('^[0-9]{2}:[0-9]{2}$')
@@ -100,6 +106,45 @@ service cloud.firestore {
         allow update: if kanEndre() && gyldigPamelding(request.resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sone', 'maate', 'ovelse', 'med']);
         allow delete: if kanEndre();
+      }
+
+      // Runder i Sosial Americano. Neste runde lages av den første telefonen som ser at
+      // alle banene er ferdige, derfor kan også spillere lage den, men bare i riktig rekkefølge.
+      match /runder/{rundeId} {
+        function okt() { return getAfter(/databases/$(database)/documents/klubber/$(klubbId)/okter/$(oktId)).data; }
+        function sosial() { return okt().get('sosial', null); }
+        function spilles() { return innlogget() && kjentKlubb(klubbId) && okt().aktiv && sosial() != null && sosial().status == 'spiller'; }
+        function forrigeFerdig(nr) {
+          let f = get(/databases/$(database)/documents/klubber/$(klubbId)/okter/$(oktId)/runder/$('sosial-' + string(nr - 1))).data;
+          return f.resultat.size() == f.kamper.size();
+        }
+        function gyldigRunde(r) {
+          let felter = ['sone', 'nr', 'poeng', 'kamper', 'hviler', 'resultat', 'sist', 'opprettet'];
+          return r.keys().hasOnly(felter) && r.keys().hasAll(felter)
+            && r.sone == 'sosial' && r.nr is int && r.nr >= 1 && rundeId == 'sosial-' + string(r.nr)
+            && r.poeng is int && r.poeng >= 5 && r.poeng <= 50
+            && r.kamper is list && r.kamper.size() >= 1 && r.kamper.size() <= 20
+            && r.hviler is list && r.resultat is map && r.resultat.size() <= r.kamper.size();
+        }
+        // Spillere fører én kamp om gangen, og summen må stemme.
+        function gyldigForing(ny, gammel) {
+          let k = ny.sist;
+          let r = ny.resultat[k];
+          return k is string && ny.resultat.diff(gammel.resultat).affectedKeys().hasOnly([k])
+            && r.keys().hasOnly(['a', 'b']) && r.a is int && r.b is int && r.a >= 0 && r.b >= 0 && r.a + r.b == ny.poeng;
+        }
+
+        allow read: if innlogget() && kjentKlubb(klubbId);
+        allow create: if spilles() && gyldigRunde(request.resource.data)
+          && request.resource.data.opprettet == request.time && request.resource.data.resultat.size() == 0
+          && (request.resource.data.nr == 1 ? erAdmin(klubbId) : forrigeFerdig(request.resource.data.nr));
+        allow update: if gyldigRunde(request.resource.data)
+          && ((erAdmin(klubbId) && kjentKlubb(klubbId)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kamper', 'hviler', 'resultat', 'sist']))
+            || (spilles()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resultat', 'sist'])
+              && gyldigForing(request.resource.data, resource.data)));
+        allow delete: if kjentKlubb(klubbId) && erAdmin(klubbId);
       }
     }
 

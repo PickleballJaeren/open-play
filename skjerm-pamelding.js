@@ -7,9 +7,9 @@ import { data } from './data.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt } from './pamelding.js';
 
-const navn = id => tilstand.spillere?.find(s => s.id === id)?.navn ?? 'Spilleren';
+export const navn = id => tilstand.spillere?.find(s => s.id === id)?.navn ?? 'Spilleren';
 const fornavn = id => navn(id).split(' ')[0];
-const og = liste => (liste.length > 1 ? `${liste.slice(0, -1).join(', ')} og ${liste.at(-1)}` : liste[0] ?? '');
+export const og = liste => (liste.length > 1 ? `${liste.slice(0, -1).join(', ')} og ${liste.at(-1)}` : liste[0] ?? '');
 const lenke = (skjerm, id) => `#${skjerm}${id === hentMeg() ? '' : `/${encodeURIComponent(id)}`}`;
 const pamelding = id => tilstand.pameldte?.find(p => p.id === id);
 
@@ -134,6 +134,7 @@ export function pameldt() {
   <section class="plakat ${min.sone}"><div class="plakattittel">${s.navn}</div><strong>${esc(linje)}</strong>
     ${min.med.length ? `<span>Sammen med ${esc(og(min.med.map(navn)))}</span>` : ''}${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
   <section class="kort stabel"><h3>Slik blir det</h3><p>${SLIK[min.sone]}</p></section>
+  ${min.sone === 'sosial' && okt.sosial ? `<a class="knapp hoved" href="#bane">${okt.sosial.status === 'ferdig' ? 'Se resultatet' : 'Se banen min'}</a>` : ''}
   <a class="knapp" href="#pameldte">Se hvem som kommer</a>
   ${okt.apen || admin ? `<div class="bunn"><a class="knapp" href="#aktivitet">Bytt aktivitet</a>
     <button class="knapp fare" data-gjor="meldAv" data-id="${esc(id)}">Meld meg av</button></div>`
@@ -150,7 +151,7 @@ export function pameldte() {
     return `<li>${admin ? `<button class="valg" data-gjor="endrePameldt" data-id="${esc(p.id)}">${inne}</button>` : `<div class="valg">${inne}</div>`}</li>`;
   };
   return `${topp('Påmeldte', `${alle.length} til ${datotekst(okt.dato).toLowerCase()}`)}
-  ${admin ? '<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.</p>' : ''}
+  ${admin ? `<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.${okt.sosial?.status === 'spiller' ? ' Endringer i Sosial Americano gjelder fra neste runde.' : ''}</p>` : ''}
   ${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
     const her = alle.filter(p => p.sone === s.id);
     return `<section class="stabel"><h2 class="${s.id}tekst">${s.navn} <span class="tall">${her.length}</span></h2>

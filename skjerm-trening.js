@@ -57,7 +57,7 @@ export function baner(_, ny) {
       <button data-gjor="format" data-id="best3" aria-pressed="${format.niva === 'best3'}">Nivåspill best av 3</button></div>
       ${format.niva === 'poeng' ? poengrad('poengNiva', 'Nivåspill') : '<p class="dempet liten">Game til 11, vinn med 2.</p>'}` : ''}
     ${okt.soner.includes('sosial') ? poengrad('poengSosial', 'Sosial Americano') : ''}</section>` : ''}
-  <div class="bunn"><p class="dempet liten midt">${okt.fordeling ? (uenig ? 'Spillerne ser fortsatt den forrige fordelingen.' : 'Spillerne ser denne fordelingen nå.') : 'Spillerne ser ikke banene før du viser dem.'}</p>
+  <div class="bunn"><p class="dempet liten midt">${okt.fordeling ? (uenig ? 'Spillerne ser fortsatt den forrige fordelingen.' : okt.sosial?.status === 'spiller' ? 'Endringer gjelder fra neste runde.' : 'Spillerne ser denne fordelingen nå.') : 'Spillerne ser ikke banene før du viser dem.'}</p>
     <button class="knapp hoved" data-gjor="visBaner">${okt.fordeling ? 'Lagre' : 'Vis banene til spillerne'}</button></div>`;
 }
 

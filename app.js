@@ -7,13 +7,16 @@ import { hvem, treff, hvemValg } from './skjerm-hvem.js';
 import { spillere, spillereValg } from './skjerm-spillere.js';
 import { aktivitet, sosial, teknikk, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
 import { trening, baner, treningValg } from './skjerm-trening.js';
+import { bane, stilling, poeng, baneValg } from './skjerm-bane.js';
+import { styr, bytt, styrValg } from './skjerm-styr.js';
+import { folgMed } from './neste-runde.js';
 import { ryddPameldte } from './pamelding.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner };
+const skjermer = { hjem, hvem, spillere, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner, bane, stilling, poeng, styr, bytt };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...pameldingValg, ...treningValg,
+  ...hvemValg, ...spillereValg, ...pameldingValg, ...treningValg, ...baneValg, ...styrValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -37,6 +40,7 @@ function gjeldende() {
 let sist = null, skjemaFor = null;
 
 function tegn() {
+  folgMed();
   const [navn, id] = gjeldende(), sted = `${navn}/${id ?? ''}`;
   if (tilstand.feil && !tilstand.spillere) {
     app.innerHTML = `<h1 class="stor">Open Play</h1><p>${esc(tilstand.feil)}</p><button class="knapp" data-gjor="prov">Prøv igjen</button>`;
@@ -54,7 +58,10 @@ function tegn() {
   skjemaFor = skjema;
 
   const f = document.activeElement?.closest?.('#app [data-gjor]')?.dataset;
+  // Åpnede runder i stillingen forblir åpne.
+  const apne = sist === sted ? [...app.querySelectorAll('details')].map(d => d.open) : null;
   app.innerHTML = skjermer[navn](id, sist !== sted);
+  if (apne) app.querySelectorAll('details').forEach((d, i, alle) => { const f = i - (alle.length - apne.length); if (f >= 0) d.open = apne[f]; });
   if (sist !== null && sist !== sted) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
   // Samme knapp beholder fokus når skjermen tegnes på nytt.
   else if (f) [...app.querySelectorAll('[data-gjor]')].find(k => k.dataset.gjor === f.gjor && k.dataset.id === f.id && k.dataset.steg === f.steg)?.focus({ preventScroll: true });
@@ -84,15 +91,17 @@ const rydd = () => {
   tilstand.pameldte = kart && alle ? ryddPameldte(kart, alle) : null;
   tegn();
 };
-let avPameldte = null;
+let avlytt = [];
 function nyOkt(okt) {
   const bytte = okt?.id !== tilstand.okt?.id;
   tilstand.okt = okt;
   if (bytte) {
-    avPameldte?.();
-    avPameldte = null;
-    tilstand.kart = tilstand.pameldte = null;
-    if (okt) avPameldte = data.lyttPameldinger(okt.id, kart => { tilstand.kart = kart; rydd(); }, feilet);
+    avlytt.forEach(av => av());
+    tilstand.kart = tilstand.pameldte = tilstand.runder = null;
+    avlytt = okt ? [
+      data.lyttPameldinger(okt.id, kart => { tilstand.kart = kart; rydd(); }, feilet),
+      data.lyttRunder(okt.id, runder => { tilstand.runder = runder; tegn(); }, feilet),
+    ] : [];
   }
   tegn();
 }

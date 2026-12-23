@@ -2,6 +2,7 @@
 import { FIREBASE, KLUBB, REGION, STARTRATING } from './konfig.js';
 import { ryddNavn, navnTilId, sorterSpillere } from './navn.js';
 import { endringer } from './pamelding.js';
+import { erFerdig } from './americano.js';
 import { brukerfeil } from './feil.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
@@ -23,6 +24,8 @@ const tjenester = getFunctions(app, REGION);
 const spillerRef = id => doc(db, 'klubber', KLUBB.id, 'spillere', id);
 const okter = collection(db, 'klubber', KLUBB.id, 'okter');
 const pameldteTil = oktId => collection(okter, oktId, 'pameldinger');
+const runderTil = oktId => collection(okter, oktId, 'runder');
+const rundeId = r => `${r.sone}-${r.nr}`;
 
 /** Alle får en anonym bruker, så reglene kan skille enheter og admin fra hverandre. */
 export async function start() {
@@ -89,6 +92,58 @@ export async function lagreOkt(id, felter) {
   await runTransaction(db, async tx => {
     if (id) tx.update(ref, felter);
     else tx.set(ref, { ...felter, apen: true, aktiv: true, opprettet: serverTimestamp() });
+  });
+}
+
+export function lyttRunder(oktId, cb, feil) {
+  return onSnapshot(runderTil(oktId), snap => cb(snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.nr - b.nr)), feil);
+}
+
+/** Første runde og status på treningen skrives samlet, så treningen aldri blir halvveis startet. */
+export async function startSosial(oktId, runde) {
+  await runTransaction(db, async tx => {
+    const okt = (await tx.get(doc(okter, oktId))).data(), ref = doc(runderTil(oktId), rundeId(runde));
+    if (!okt?.aktiv) throw brukerfeil('Treningen er avsluttet.');
+    if (okt.sosial || (await tx.get(ref)).exists()) throw brukerfeil('Sosial Americano er alt startet.');
+    tx.update(doc(okter, oktId), { apen: false, sosial: { status: 'spiller', siste: false } });
+    tx.set(ref, { ...runde, opprettet: serverTimestamp() });
+  });
+}
+
+/** Flere telefoner kan prøve samtidig. Bare den første lager runden, de andre gjør ingenting. */
+export async function nesteRunde(oktId, runde) {
+  await runTransaction(db, async tx => {
+    const ref = doc(runderTil(oktId), rundeId(runde));
+    const okt = (await tx.get(doc(okter, oktId))).data();
+    const forrige = (await tx.get(doc(runderTil(oktId), rundeId({ ...runde, nr: runde.nr - 1 })))).data();
+    if ((await tx.get(ref)).exists() || okt?.sosial?.status !== 'spiller' || !forrige || !erFerdig(forrige)) return;
+    tx.set(ref, { ...runde, opprettet: serverTimestamp() });
+  });
+}
+
+/** endring(runde) får det som ligger i databasen nå, og gir feltene som skal skrives. */
+export async function endreRunde(oktId, id, endring) {
+  await runTransaction(db, async tx => {
+    const ref = doc(runderTil(oktId), id), runde = (await tx.get(ref)).data();
+    if (!runde) throw brukerfeil('Runden finnes ikke lenger.');
+    tx.update(ref, endring(runde));
+  });
+}
+
+/** tomRunde er id-en til en runde ingen har ført noe i, eller null. Har noen rukket å føre, beholdes den. */
+export async function avsluttSosial(oktId, tomRunde) {
+  await runTransaction(db, async tx => {
+    const ref = tomRunde && doc(runderTil(oktId), tomRunde), runde = ref && (await tx.get(ref)).data();
+    tx.update(doc(okter, oktId), { sosial: { status: 'ferdig', siste: false } });
+    if (runde && !Object.keys(runde.resultat).length) tx.delete(ref);
+  });
+}
+
+/** Sletter rundene og gjør Sosial Americano klar til å startes på nytt. */
+export async function avbrytSosial(oktId, ider) {
+  await runTransaction(db, async tx => {
+    tx.update(doc(okter, oktId), { sosial: null });
+    ider.forEach(id => tx.delete(doc(runderTil(oktId), id)));
   });
 }
 

@@ -116,3 +116,59 @@ test('når påmeldingen er stengt, kan bare admin endre', async () => {
   await klargjor({ aktiv: false });
   await assertFails(deleteDoc(doc(admin(), pam('dd'))));
 });
+
+// ---------- Runder i Sosial Americano ----------
+const rst = nr => `${O}/runder/sosial-${nr}`;
+const runde = (nr, mer = {}) => ({ sone: 'sosial', nr, poeng: 15, kamper: [{ bane: 4, a: ['aa', 'bb'], b: ['cc', 'dd'] }, { bane: 5, a: ['ee', 'ff'], b: ['gg', 'hh'] }],
+  hviler: [], resultat: {}, sist: null, opprettet: serverTimestamp(), ...mer });
+const SPILLES = { apen: false, sosial: { status: 'spiller', siste: false } };
+const FERDIG = { resultat: { 4: { a: 9, b: 6 }, 5: { a: 8, b: 7 } }, sist: '5' };
+const medRunde = (oktMer, rundeMer) => env.withSecurityRulesDisabled(async c => {
+  await setDoc(doc(c.firestore(), O), okt(oktMer));
+  await setDoc(doc(c.firestore(), rst(1)), runde(1, rundeMer));
+});
+
+test('bare admin starter, og start og første runde skrives samlet', async () => {
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), O), okt()));
+  const start = db => { const b = writeBatch(db); b.update(doc(db, O), SPILLES); b.set(doc(db, rst(1)), runde(1)); return b.commit(); };
+  await assertFails(setDoc(doc(admin(), rst(1)), runde(1)));
+  await assertFails(start(spiller('a')));
+  await assertSucceeds(start(admin()));
+  await assertFails(updateDoc(doc(admin(), O), { sosial: { status: 'noe', siste: false } }));
+});
+test('spillere fører én kamp om gangen, og summen må stemme', async () => {
+  await medRunde(SPILLES);
+  const r = doc(spiller('a'), rst(1));
+  await assertSucceeds(updateDoc(r, { resultat: { 4: { a: 9, b: 6 } }, sist: '4' }));
+  await assertSucceeds(updateDoc(r, { resultat: { 4: { a: 6, b: 9 } }, sist: '4' }));
+  await assertSucceeds(updateDoc(r, { resultat: { 4: { a: 6, b: 9 }, 5: { a: 15, b: 0 } }, sist: '5' }));
+  await assertFails(updateDoc(r, { resultat: { 4: { a: 6, b: 8 }, 5: { a: 15, b: 0 } }, sist: '4' }));
+  await assertFails(updateDoc(r, { resultat: { 4: { a: 9, b: 6 }, 5: { a: 0, b: 15 } }, sist: '4' }));
+  await assertFails(updateDoc(r, { resultat: { 4: { strok: true }, 5: { a: 15, b: 0 } }, sist: '4' }));
+  await assertFails(updateDoc(r, { hviler: ['aa'] }));
+  await assertFails(deleteDoc(r));
+});
+test('neste runde kan lages av en spiller, men bare når forrige er ferdig', async () => {
+  await medRunde(SPILLES, { resultat: { 4: { a: 9, b: 6 } }, sist: '4' });
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2)));
+  await medRunde(SPILLES, FERDIG);
+  await assertFails(setDoc(doc(spiller('a'), rst(3)), runde(3)));
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2, FERDIG)));
+  await assertSucceeds(setDoc(doc(spiller('a'), rst(2)), runde(2)));
+});
+test('etter at admin har avsluttet, kan bare admin rette', async () => {
+  await medRunde({ apen: false, sosial: { status: 'ferdig', siste: false } }, FERDIG);
+  const rettet = { resultat: { 4: { a: 6, b: 9 }, 5: { a: 8, b: 7 } }, sist: '4' };
+  await assertFails(updateDoc(doc(spiller('a'), rst(1)), rettet));
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2)));
+  await assertSucceeds(updateDoc(doc(admin(), rst(1)), rettet));
+});
+test('admin kan bytte om, stryke og avbryte', async () => {
+  await medRunde(SPILLES);
+  const r = doc(admin(), rst(1));
+  await assertSucceeds(updateDoc(r, { hviler: ['aa'], kamper: [{ bane: 4, a: ['xx', 'bb'], b: ['cc', 'dd'] }, runde(1).kamper[1]], resultat: {} }));
+  await assertSucceeds(updateDoc(r, { resultat: { 4: { a: 6, b: 4 }, 5: { strok: true } } }));
+  await assertFails(updateDoc(r, { nr: 2 }));
+  await assertSucceeds(deleteDoc(r));
+  await assertSucceeds(updateDoc(doc(admin(), O), { sosial: null }));
+});

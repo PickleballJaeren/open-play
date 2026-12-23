@@ -4,6 +4,7 @@ export const tilstand = {
   okt: undefined,      // undefined = henter, null = ingen trening
   kart: null,          // rå påmeldinger fra databasen
   pameldte: null,      // ryddet liste, se ryddPameldte i pamelding.js
+  runder: null,        // rundene i Sosial Americano, sortert på nr
   admin: false,
   feil: null,
   tegn() {},           // tegner skjermen på nytt
