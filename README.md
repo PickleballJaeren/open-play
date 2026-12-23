@@ -1,6 +1,6 @@
 # Open Play
 
-App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano) og **trinn 4** (Nivåspill med rating). Teknikk kommer i trinn 5.
+App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano), **trinn 4** (Nivåspill med rating) og **trinn 5** (Teknikk med rating). Spillerprofil kommer i trinn 6.
 
 Så lenge `konfig.js` er tom, går appen i prøvemodus og lagrer bare på enheten.
 
@@ -44,7 +44,7 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle atten testene skal bestå. Testene krever Java.
+Alle nitten testene skal bestå. Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.
@@ -81,6 +81,7 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Føre, rette, avslutte og bytte om, felles (testet) | `runde.js` |
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
 | Baner, opprykk og rating i Nivåspill (testet) | `nivaspill.js` |
+| Baner, sluttrekkefølge og rating i Teknikk (testet) | `teknikk.js` |
 | Nedtellingen som starter neste runde | `neste-runde.js` |
 | Eneste fil som snakker med Firebase | `data-firebase.js` |
 | Prøvemodus uten Firebase | `data-lokal.js` |
@@ -95,7 +96,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Spillere logger ikke inn, så hvem som helst med adressen kan se navnene og legge inn et navn. Bare admin kan endre og fjerne spillere.
 - Mens påmeldingen er åpen, kan alle også melde på og av andre. Det trengs for at en venn eller gruppe skal bli med samtidig. Når den er stengt, kan bare admin.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
-- Ratingen skrives bare når admin avslutter Nivåspill. Åpnes det igjen, settes ratingen tilbake først.
+- Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk. Åpnes det igjen, settes ratingen tilbake først.
 - PIN-koden sjekkes på serveren. Etter 8 forsøk på et kvarter fra samme nett, eller 30 i timen for hele klubben, stopper den.
 
 Skriftene Bebas Neue, DM Sans og DM Mono følger med under SIL Open Font License 1.1.

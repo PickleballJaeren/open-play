@@ -225,3 +225,28 @@ test('Nivåspill: bare admin avslutter og setter rating', async () => {
   await assertFails(deleteDoc(doc(spiller('a'), `klubber/${K}/resultater/o1-niva-aa`)));
   await assertSucceeds(deleteDoc(doc(admin(), `klubber/${K}/resultater/o1-niva-aa`)));
 });
+
+// ---------- Teknikk ----------
+test('Teknikk: bare admin setter opp baner, avslutter og setter rating', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), O), okt());
+    await setDoc(doc(c.firestore(), sti('aa')), ny('a'));
+  });
+  const teknikk = { status: 'spiller', siste: false, grupper: [{ ovelse: 'dink', baner: [{ bane: '6A', spillere: ['aa', 'bb'] }, { bane: '6B', spillere: ['cc', 'dd'] }] }] };
+  await assertFails(updateDoc(doc(spiller('a'), O), { apen: false, teknikk }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { apen: false, teknikk }));
+  await assertFails(updateDoc(doc(admin(), O), { teknikk: { ...teknikk, noe: 1 } }));
+  const id = `klubber/${K}/resultater/o1-teknikk-aa`;
+  const slutt = (db, felt = { rating: { soft: 1020 }, antall: { dink: 1 } }) => {
+    const b = writeBatch(db);
+    b.update(doc(db, O), { teknikk: { ...teknikk, status: 'ferdig', resultat: [{ id: 'aa', fra: 1000, til: 1020, foer: null }] } });
+    b.update(doc(db, sti('aa')), { teknikk: felt });
+    b.set(doc(db, id), { spiller: 'aa', okt: 'o1', dato: '2027-01-07', sone: 'teknikk', ovelse: 'dink', start: '6B', slutt: '6A', fra: 1000, til: 1020, tid: serverTimestamp() });
+    return b.commit();
+  };
+  await assertFails(slutt(spiller('a')));
+  await assertFails(slutt(admin(), { rating: { noe: 1020 }, antall: {} }));
+  await assertSucceeds(slutt(admin()));
+  await assertFails(updateDoc(doc(spiller('a'), sti('aa')), { teknikk: { rating: { soft: 3000 }, antall: {} } }));
+  await assertSucceeds(deleteDoc(doc(admin(), id)));
+});

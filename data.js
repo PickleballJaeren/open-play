@@ -2,7 +2,7 @@
 //
 // Begge kildene har samme funksjoner:
 //   start()                         gjør klar innlogging
-//   lyttSpillere(cb, feil)          cb([{id, navn, startrating, rating}]), også ved endringer
+//   lyttSpillere(cb, feil)          cb([{id, navn, startrating, rating, teknikk}]), også ved endringer
 //   lyttAdmin(cb)                   cb(true | false)
 //   leggTilSpiller(navn)            -> id. Kaster brukerfeil med finnes: id hvis navnet er i bruk
 //   endreSpiller(id, felter)        bare admin
@@ -16,6 +16,7 @@
 //   nesteRunde(oktId, runde)        gjør ingenting hvis noen andre alt har laget den
 //   endreRunde(oktId, id, endring)  endring(runde) gir feltene som skal skrives
 //   avsluttSone(oktId, sone, tomRunde, resultat)  bare admin. resultat gir ny rating i Nivåspill
+//   avsluttTeknikk(oktId, ider, beregn)  bare admin. beregn(spiller) gir listen fra resultat() i teknikk.js
 //   gjenapneSone(oktId, sone)       bare admin. Setter ratingen tilbake
 //   avbrytSone(oktId, sone, ider)   bare admin
 //   laasOpp(pin) / laas()

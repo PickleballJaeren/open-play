@@ -108,6 +108,16 @@ summary{gap:12px}summary>.vokser{flex:1}summary>.dempet{font-weight:400}
 .sosialfarge,.nivafarge{flex:1;gap:16px}.sosialfarge>.knapp.hoved,.nivafarge>.knapp.hoved{margin-top:auto}
 .nivafarge .lagboks[aria-pressed=true]{border-color:var(--niva);background:#33211b}
 .lagboks small{color:var(--dempet);font-size:15px}.velger button:disabled{opacity:.45;cursor:default}
+.delt{display:grid;grid-template-columns:1fr 1fr;border:2px solid #ede9fe;background:#43389a}
+.halv{display:flex;flex-direction:column;height:360px;min-width:0}.halv+.halv{border-left:2px solid #ede9fe}
+.halv>b{padding:8px 0;text-align:center;font:400 34px/1 var(--tittel);background:#2f2868}
+.halv>div{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 8px;text-align:center;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.halv i{height:84px;border:solid #ede9fe;border-width:2px 0;background:linear-gradient(var(--gul),var(--gul)) center/100% 4px no-repeat,#2f2868}
+.halv .meg{color:#fde047}.halv.annen{color:#d9d4f5;background:#372e80}
+.banenr.teknikktekst{color:var(--teknikk)}.minbane{border:2px solid var(--teknikk)}
+.faner{display:flex;flex-wrap:wrap;gap:8px}.faner a{display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--kant);color:var(--tekst);font-size:15px;font-weight:600;text-decoration:none}
+.faner a[aria-current]{background:var(--teknikk);border-color:var(--teknikk);color:#06121f}.faner .niva[aria-current]{background:var(--niva);border-color:var(--niva)}
+.faner a.niva:not([aria-current]){background:none}
 .laster{padding:64px 0;text-align:center;color:var(--dempet)}
 .linje{position:sticky;top:0;z-index:5;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#7c2d12;font-size:15px;text-align:center}
 .linje.prove{background:#3b3208}

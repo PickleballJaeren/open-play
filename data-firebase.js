@@ -130,7 +130,7 @@ export async function endreRunde(oktId, id, endring) {
   });
 }
 
-const resultatRef = (oktId, spillerId) => doc(db, 'klubber', KLUBB.id, 'resultater', `${oktId}-niva-${spillerId}`);
+const resultatRef = (oktId, spillerId, sone) => doc(db, 'klubber', KLUBB.id, 'resultater', `${oktId}-${sone}-${spillerId}`);
 
 /**
  * tomRunde er id-en til en runde ingen har ført noe i, eller null. Har noen rukket å føre, beholdes den.
@@ -147,7 +147,7 @@ export async function avsluttSone(oktId, sone, tomRunde, resultat = null) {
     if (runde && !Object.keys(runde.resultat).length) tx.delete(ref);
     (resultat ?? []).forEach((r, i) => {
       if (spillere[i].exists()) tx.update(spillerRef(r.id), { rating: r.til });
-      tx.set(resultatRef(oktId, r.id), {
+      tx.set(resultatRef(oktId, r.id, sone), {
         spiller: r.id, okt: oktId, dato: okt.dato, sone, plass: r.plass, antall: resultat.length,
         fra: r.fra, til: r.til, kamper: r.kamper, tid: serverTimestamp(),
       });
@@ -155,16 +155,38 @@ export async function avsluttSone(oktId, sone, tomRunde, resultat = null) {
   });
 }
 
-/** Åpner en avsluttet aktivitet igjen. I Nivåspill settes ratingen tilbake til slik den var før kvelden. */
+/**
+ * Avslutter Teknikk. beregn(spiller) får en funksjon fra id til spilleren slik han ligger i databasen nå,
+ * og gir listen fra resultat() i teknikk.js. Rating, historikk og status skrives samlet.
+ */
+export async function avsluttTeknikk(oktId, ider, beregn) {
+  await runTransaction(db, async tx => {
+    const okt = (await tx.get(doc(okter, oktId))).data();
+    if (okt?.teknikk?.status !== 'spiller') throw brukerfeil('Teknikk er alt avsluttet.');
+    const spillere = new Map();
+    await Promise.all(ider.map(async id => spillere.set(id, (await tx.get(spillerRef(id))).data())));
+    const liste = beregn(id => spillere.get(id));
+    tx.update(doc(okter, oktId), { teknikk: { ...okt.teknikk, status: 'ferdig', resultat: liste.map(({ teknikk, ...r }) => r) } });
+    for (const { id, ovelse, start, slutt, fra, til, teknikk } of liste) {
+      if (spillere.get(id) && teknikk) tx.update(spillerRef(id), { teknikk });
+      tx.set(resultatRef(oktId, id, 'teknikk'), { spiller: id, okt: oktId, dato: okt.dato, sone: 'teknikk', ovelse, start, slutt, fra, til, tid: serverTimestamp() });
+    }
+  });
+}
+
+/** Åpner en avsluttet aktivitet igjen. I Nivåspill og Teknikk settes ratingen tilbake til slik den var før kvelden. */
 export async function gjenapneSone(oktId, sone) {
   await runTransaction(db, async tx => {
     const okt = (await tx.get(doc(okter, oktId))).data();
     if (!okt?.aktiv || okt[sone]?.status !== 'ferdig') throw brukerfeil('Aktiviteten er ikke avsluttet.');
     const liste = okt[sone].resultat ?? [], spillere = await Promise.all(liste.map(r => tx.get(spillerRef(r.id))));
-    tx.update(doc(okter, oktId), { [sone]: { status: 'spiller', siste: true } });
+    const { resultat: _, ...status } = okt[sone];
+    tx.update(doc(okter, oktId), { [sone]: { ...status, status: 'spiller', siste: true } });
     liste.forEach((r, i) => {
-      if (spillere[i].exists()) tx.update(spillerRef(r.id), { rating: r.ny ? deleteField() : r.fra });
-      tx.delete(resultatRef(oktId, r.id));
+      if (spillere[i].exists()) {
+        tx.update(spillerRef(r.id), sone === 'teknikk' ? { teknikk: r.foer ?? deleteField() } : { rating: r.ny ? deleteField() : r.fra });
+      }
+      tx.delete(resultatRef(oktId, r.id, sone));
     });
   });
 }

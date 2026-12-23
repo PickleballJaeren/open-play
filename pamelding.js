@@ -19,11 +19,16 @@ export const MAATER = [
   { id: 'fire', navn: 'Spill fast med fire', tekst: 'Dere fire har samme bane hele økten.', andre: 3 },
 ];
 export const OVELSER = [
-  { id: 'dink', navn: 'Dink and Volley', kategori: 'Soft Play' },
-  { id: 'reset', navn: 'Volley Reset', kategori: 'Power Play' },
-  { id: 'drive', navn: 'Volley Drive', kategori: 'Power Play' },
-  { id: 'drop', navn: '3rd Shot Drop', kategori: 'Defense' },
-  { id: 'singles', navn: 'Singles', kategori: 'Singles' },
+  { id: 'dink', kat: 'soft', navn: 'Dink and Volley', kategori: 'Soft Play' },
+  { id: 'reset', kat: 'power', navn: 'Volley Reset', kategori: 'Power Play' },
+  { id: 'drive', kat: 'power', navn: 'Volley Drive', kategori: 'Power Play' },
+  { id: 'drop', kat: 'defense', navn: '3rd Shot Drop', kategori: 'Defense' },
+  { id: 'singles', kat: 'singles', navn: 'Singles', kategori: 'Singles' },
+];
+/** Ratingene i Teknikk. Volley Reset og Volley Drive deler Power Play. */
+export const KATEGORIER = [
+  { id: 'soft', navn: 'Soft Play' }, { id: 'power', navn: 'Power Play' },
+  { id: 'defense', navn: 'Defense' }, { id: 'singles', navn: 'Singles' },
 ];
 export const finn = (liste, id) => liste.find(x => x.id === id);
 

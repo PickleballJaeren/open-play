@@ -1,4 +1,4 @@
-// Nivåspill for spilleren: min bane, alle banene, kveldens resultat og ratinglisten.
+// Nivåspill for spilleren: min bane, alle banene og kveldens resultat.
 import { esc, topp } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
@@ -6,14 +6,14 @@ import { navn } from './skjerm-pamelding.js';
 import { lag, poenglenke } from './skjerm-bane.js';
 import { sekunder, nedtelling, runderI, trekk, rating as naaRating } from './neste-runde.js';
 import { erFerdig, res, resultattekst } from './runde.js';
-import { banerI, rangering, flytting, ratingTil } from './nivaspill.js';
+import { banerI, rangering, flytting } from './nivaspill.js';
 
 function tomt(tittel) {
   const { okt, runder, spillere, pameldte } = tilstand;
   if (okt === undefined || (okt && !(runder && spillere && pameldte))) return `${topp(tittel, '')}<p class="laster">Henter …</p>`;
   return okt?.niva && runder.niva.length ? null : `${topp(tittel, '')}<p>Nivåspill har ikke startet.</p><a class="knapp" href="#hjem">Til forsiden</a>`;
 }
-const pluss = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+export const pluss = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 function kamprader(r, bane) {
   const kan = tilstand.okt.niva.status === 'spiller', neste = bane.kamper.find(k => !res(r, k));
@@ -90,14 +90,4 @@ export function nivaresultat() {
     : `${topp('Nivåspill', `Runde ${r.nr}`)}${nivabaner(r)}`}
   ${tidligere.map(x => `<h2>Runde ${x.nr}</h2>${nivabaner(x, false)}`).join('')}
   ${admin ? '<div class="bunn"><a class="knapp" href="#styr/niva">Styr treningen</a></div>' : ''}`;
-}
-
-export function rating() {
-  const { spillere } = tilstand, meg = hentMeg();
-  if (!spillere) return `${topp('Ratingliste', 'Nivåspill')}<p class="laster">Henter …</p>`;
-  const liste = spillere.filter(s => s.rating !== undefined).sort((a, b) => b.rating - a.rating);
-  const plass = s => liste.findIndex(x => x.rating === s.rating) + 1;
-  return `${topp('Ratingliste', 'Nivåspill')}
-  ${liste.length ? `<ol class="stilling">${liste.map(s => `<li class="${s.id === meg ? 'meg' : ''}"><span class="tall dempet">${plass(s)}</span><span class="vokser">${esc(s.navn)}</span><span class="tall">${ratingTil(s)}</span></li>`).join('')}</ol>` : '<p>Ingen har fått rating ennå.</p>'}
-  <p class="dempet liten">Alle starter på 1000 hvis ikke admin har satt et annet startnivå. Du kommer på listen etter første kveld med Nivåspill.</p>`;
 }

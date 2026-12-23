@@ -11,7 +11,7 @@ const VENT = 15000;   // tid til å rette en feil
 const ur = { sosial: { pa: null }, niva: { pa: null } };
 let klokke = null;
 
-export const NAVN = { sosial: 'Sosial Americano', niva: 'Nivåspill' };
+export const NAVN = { sosial: 'Sosial Americano', niva: 'Nivåspill', teknikk: 'Teknikk' };
 export const runderI = sone => tilstand.runder?.[sone] ?? [];
 export const rating = id => ratingTil(tilstand.spillere?.find(s => s.id === id));
 const med = sone => tilstand.pameldte?.filter(p => p.sone === sone) ?? [];

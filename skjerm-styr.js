@@ -10,6 +10,7 @@ import { nivabaner } from './skjerm-niva.js';
 import { NAVN, runderI, sekunder, nedtelling, trekk, hindring, rating } from './neste-runde.js';
 import { erFerdig, avsluttRunde, byttSpillere, lagreBytte, nokkel, res } from './runde.js';
 import { banerI, sluttresultat } from './nivaspill.js';
+import { teknikkkort, styrTeknikk } from './skjerm-teknikk.js';
 
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
 const lenke = (href, tekst, under) => `<a class="valg" href="${href}"><span class="vokser"><strong>${tekst}</strong><br><span class="dempet liten">${under}</span></span>${ikon('videre')}</a>`;
@@ -54,12 +55,12 @@ export function styr(sone) {
   if (!admin) return bareAdmin('Styr treningen');
   if (okt === null) return `${topp('Styr treningen', 'Admin')}<p>Ingen trening er åpnet.</p>`;
   if (!okt || !runder || !pameldte || !spillere) return `${topp('Styr treningen', 'Admin')}<p class="laster">Henter …</p>`;
+  if (sone === 'teknikk' && okt.teknikk?.status === 'spiller') return styrTeknikk();
   const r = NAVN[sone] && okt[sone]?.status === 'spiller' ? runderI(sone).at(-1) : null;
   if (!r) {
     const soner = ['niva', 'sosial'].filter(s => okt.soner.includes(s) || okt[s]);
-    return `${topp('Styr treningen', 'Admin')}${soner.map(kort).join('')}
-    ${soner.some(s => !okt[s]) ? '<p class="dempet liten">Når du starter en aktivitet, stenges påmeldingen for alle. Etterpå kan du fortsatt melde på dem som kommer sent.</p>' : ''}
-    ${okt.soner.includes('teknikk') ? '<p class="dempet liten">Teknikk kommer i neste trinn. Foreløpig må den styres utenfor appen.</p>' : ''}
+    return `${topp('Styr treningen', 'Admin')}${soner.map(kort).join('')}${okt.soner.includes('teknikk') || okt.teknikk ? teknikkkort() : ''}
+    ${okt.soner.some(s => !okt[s]) ? '<p class="dempet liten">Når du starter en aktivitet, stenges påmeldingen for alle. Etterpå kan du fortsatt melde på dem som kommer sent.</p>' : ''}
     ${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', 'Baner og poeng per kamp')}`;
   }
   return `${topp(NAVN[sone], `Runde ${r.nr}`, '#styr')}
@@ -117,7 +118,7 @@ export const styrValg = {
   gjenapne: el => {
     const sone = el.dataset.id;
     dialog(`<h2>Åpne ${NAVN[sone]} igjen?</h2>
-      <p>${sone === 'niva' ? 'Ratingen settes tilbake til slik den var før kvelden, og regnes på nytt når du avslutter.' : 'Spillerne kan føre og rette poeng igjen.'} Det starter ingen ny runde før du fjerner krysset for siste runde.</p>
+      <p>${sone !== 'sosial' ? 'Ratingen settes tilbake til slik den var før kvelden, og regnes på nytt når du avslutter.' : 'Spillerne kan føre og rette poeng igjen.'}${sone === 'teknikk' ? '' : ' Det starter ingen ny runde før du fjerner krysset for siste runde.'}</p>
       <button class="knapp hoved" type="submit">Åpne igjen</button>`, async () => {
       await data.gjenapneSone(tilstand.okt.id, sone);
       location.hash = `#styr/${sone}`;
@@ -154,7 +155,7 @@ export const styrValg = {
   avbrytSone: el => {
     const sone = el.dataset.id;
     dialog(`<h2>Avbryte uten å lagre?</h2>
-      <p>Alle rundene og poengene i ${NAVN[sone]} slettes${sone === 'niva' ? ', og ingen får ny rating' : ''}. Dette kan ikke angres. Påmeldingene beholdes, så du kan starte på nytt.</p>
+      <p>${sone === 'teknikk' ? 'Banene i Teknikk' : `Alle rundene og poengene i ${NAVN[sone]}`} slettes${sone !== 'sosial' ? ', og ingen får ny rating' : ''}. Dette kan ikke angres. Påmeldingene beholdes, så du kan starte på nytt.</p>
       <button class="knapp fare" type="submit">Slett og avbryt</button>`, async () => {
       await data.avbrytSone(tilstand.okt.id, sone, runderI(sone).map(r => r.id));
       toast(`${NAVN[sone]} er avbrutt`);

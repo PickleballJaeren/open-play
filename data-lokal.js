@@ -89,10 +89,19 @@ export async function avsluttSone(oktId, sone, tomRunde, resultat = null) {
   lagre();
   lagreTrening();
 }
+export async function avsluttTeknikk(oktId, ider, beregn) {
+  krevAdmin();
+  const liste = beregn(id => spillere[id]);
+  okt = { ...okt, teknikk: { ...okt.teknikk, status: 'ferdig', resultat: liste.map(({ teknikk, ...r }) => r) } };
+  liste.forEach(r => { spillere[r.id] = { ...spillere[r.id], teknikk: r.teknikk ?? undefined }; });
+  lagre();
+  lagreTrening();
+}
 export async function gjenapneSone(oktId, sone) {
   krevAdmin();
-  (okt[sone].resultat ?? []).forEach(r => { spillere[r.id] = { ...spillere[r.id], rating: r.ny ? undefined : r.fra }; });
-  okt = { ...okt, [sone]: { status: 'spiller', siste: true } };
+  const { resultat = [], ...status } = okt[sone];
+  resultat.forEach(r => { spillere[r.id] = { ...spillere[r.id], ...(sone === 'teknikk' ? { teknikk: r.foer ?? undefined } : { rating: r.ny ? undefined : r.fra }) }; });
+  okt = { ...okt, [sone]: { ...status, status: 'spiller', siste: true } };
   lagre();
   lagreTrening();
 }

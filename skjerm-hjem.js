@@ -9,8 +9,8 @@ import { valgtekst } from './skjerm-pamelding.js';
 /** Knapp til banen, stillingen eller resultatet når aktiviteten er startet. */
 function status(sone, okt, min) {
   if (!okt[sone]) return '';
-  const min_ = min?.sone === sone, ferdig = okt[sone].status === 'ferdig', niva = sone === 'niva';
-  const til = min_ && !ferdig ? (niva ? 'nivabane' : 'bane') : niva ? 'nivaresultat' : 'stilling';
+  const min_ = min?.sone === sone, ferdig = okt[sone].status === 'ferdig';
+  const til = { sosial: ['bane', 'stilling'], niva: ['nivabane', 'nivaresultat'], teknikk: ['teknikkbane', 'teknikkbane'] }[sone][min_ && !ferdig ? 0 : 1];
   return `<a class="knapp ${min_ ? 'hoved' : ''}" href="#${til}">${min_ ? (ferdig ? 'Se resultatet' : 'Se banen min') : `${NAVN[sone]}: ${ferdig ? 'resultat' : 'se banene'}`}</a>`;
 }
 
@@ -27,7 +27,7 @@ function trening(meg) {
   return `<section class="kort stabel"><div><h2>${esc(datotekst(okt.dato))}</h2>
       <p class="dempet">${klokke(okt.fra)}–${klokke(okt.til)} · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}${okt.apen ? '' : ' · påmeldingen er stengt'}</p></div>
     <a class="soner" href="#pameldte" aria-label="Se hvem som kommer">${SONER.filter(s => okt.soner.includes(s.id)).map(s => `<span class="sone ${s.id}"><b>${pameldte ? pameldte.filter(p => p.sone === s.id).length : '–'}</b>${s.navn}${baner[s.id].length ? `<small>${banetekst(baner[s.id])}</small>` : ''}</span>`).join('')}</a>
-    ${['sosial', 'niva'].map(x => status(x, okt, min)).join('')}
+    ${['sosial', 'niva', 'teknikk'].map(x => status(x, okt, min)).join('')}
     ${min ? `<p>Du er påmeldt <strong>${esc(valgtekst(min))}</strong>.</p><a class="knapp ${min && okt[min.sone] ? '' : 'hoved'}" href="#pameldt">Se påmeldingen min</a>`
     : meg && pameldte ? (okt.apen || admin ? '<a class="knapp hoved" href="#aktivitet">Meld deg på</a>' : '<p>Du er ikke påmeldt. Snakk med admin hvis du vil være med.</p>') : ''}
   </section>`;
@@ -43,7 +43,7 @@ export function hjem() {
     <a class="knapp smal" href="#hvem">Bytt</a></div>`
     : `<section class="kort stabel"><h2>Hvem er du?</h2><p>Finn navnet ditt i listen, eller legg det inn første gang.</p><a class="knapp hoved" href="#hvem">Velg deg selv</a></section>`}
   ${trening(meg)}
-  ${spillere?.some(s => s.rating !== undefined) ? `<a class="valg" href="#rating"><span class="vokser">Ratingliste</span>${ikon('videre')}</a>` : ''}
+  ${spillere?.some(s => s.rating !== undefined || s.teknikk) ? `<a class="valg" href="#rating"><span class="vokser">Ratinglister</span>${ikon('videre')}</a>` : ''}
   ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>
     ${okt ? `<a class="valg" href="#styr"><span class="vokser">Styr treningen</span>${ikon('videre')}</a>
     <a class="valg" href="#pameldte"><span class="vokser">Påmeldte</span>${ikon('videre')}</a>

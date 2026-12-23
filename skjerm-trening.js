@@ -90,7 +90,9 @@ export const treningValg = {
   avsluttTrening: () => dialog(`<h2>Avslutte treningen?</h2>
     <p>Treningen og påmeldingene forsvinner fra appen for alle. Dette kan ikke angres.</p>
     <button class="knapp fare" type="submit">Avslutt treningen</button>`, async () => {
-    if (tilstand.okt.niva?.status === 'spiller') throw brukerfeil('Nivåspill pågår. Avslutt det under Styr treningen først, ellers blir ikke ratingen lagret.');
+    for (const [sone, navn] of [['niva', 'Nivåspill'], ['teknikk', 'Teknikk']]) {
+      if (tilstand.okt[sone]?.status === 'spiller') throw brukerfeil(`${navn} pågår. Avslutt det under Styr treningen først, ellers blir ikke ratingen lagret.`);
+    }
     await data.lagreOkt(tilstand.okt.id, { aktiv: false, apen: false });
     toast('Treningen er avsluttet');
     location.hash = '#hjem';
