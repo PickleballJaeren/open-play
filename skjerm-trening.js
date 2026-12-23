@@ -88,7 +88,7 @@ export const treningValg = {
     location.hash = '#hjem';
   },
   avsluttTrening: () => dialog(`<h2>Avslutte treningen?</h2>
-    <p>Treningen og påmeldingene forsvinner fra appen for alle. Dette kan ikke angres.</p>
+    <p>Treningen forsvinner fra forsiden for alle, og kan ikke åpnes igjen. Resultatene finner du under Arkiv.</p>
     <button class="knapp fare" type="submit">Avslutt treningen</button>`, async () => {
     for (const [sone, navn] of [['niva', 'Nivåspill'], ['teknikk', 'Teknikk']]) {
       if (tilstand.okt[sone]?.status === 'spiller') throw brukerfeil(`${navn} pågår. Avslutt det under Styr treningen først, ellers blir ikke ratingen lagret.`);

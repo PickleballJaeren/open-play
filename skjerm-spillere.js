@@ -1,6 +1,6 @@
-// Admin: rette navn, sette startnivå og fjerne spillere.
+// Admin: rette navn, sette startnivå, nullstille rating, og fjerne, hente tilbake og slette spillere.
 import { STARTNIVAER } from './konfig.js';
-import { esc, topp, toast, dialog, brukerfeil } from './ui.js';
+import { esc, topp, toast, dialog, dialogSlett, lagre, ikon, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { ratingTil } from './nivaspill.js';
@@ -12,7 +12,33 @@ export function spillere() {
   return `${topp('Spillere', `${alle?.length ?? 0} registrert`)}
   <p class="dempet liten">Trykk på en spiller for å rette navnet eller sette startnivå.</p>
   <ul class="liste">${(alle ?? []).map(s => `<li><button class="valg" data-gjor="rediger" data-id="${esc(s.id)}"><span class="vokser" style="flex:1">${esc(s.navn)}</span><span class="dempet">${ratingTil(s)}</span></button></li>`).join('') || '<li class="dempet">Ingen er registrert ennå.</li>'}</ul>
-  <div class="bunn"><button class="knapp hoved" data-gjor="leggtil">Legg til spiller</button></div>`;
+  <div class="bunn"><button class="knapp hoved" data-gjor="leggtil">Legg til spiller</button>
+    <a class="valg" href="#fjernede"><span class="vokser">Fjernede spillere</span>${ikon('videre')}</a>
+    <button class="knapp fare" data-gjor="nullstillAlle">Nullstill rating for alle</button></div>`;
+}
+
+export function fjernede() {
+  const { alle, admin } = tilstand;
+  if (!admin) return `${topp('Fjernede spillere', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
+  const liste = (alle ?? []).filter(s => !s.aktiv);
+  return `${topp('Fjernede spillere', `${liste.length} fjernet`, '#spillere')}
+  <p class="dempet liten">De som er fjernet, vises ikke i lister, men rating og historikk er tatt vare på. Slett for godt når noen vil ha opplysningene sine bort.</p>
+  <ul class="liste">${liste.map(s => `<li class="kort stabel"><strong>${esc(s.navn)}</strong><div class="tolag"><button class="knapp" data-gjor="hentTilbake" data-id="${esc(s.id)}">Hent tilbake</button><button class="knapp fare" data-gjor="slettSpiller" data-id="${esc(s.id)}">Slett for godt</button></div></li>`).join('') || '<li class="dempet">Ingen er fjernet.</li>'}</ul>`;
+}
+
+/** Rating kan ikke nullstilles mens en kveld er åpen, for den settes tilbake hvis admin åpner kvelden igjen. */
+function krevIngenKveld() {
+  if (tilstand.okt?.niva || tilstand.okt?.teknikk) throw brukerfeil('Avslutt treningen under Endre treningen først. Ellers kan de gamle ratingene komme tilbake.');
+}
+const nullstillvalg = `<fieldset class="kort"><legend>Hva skal nullstilles?</legend>
+  <label class="kryss"><input type="checkbox" name="soner" value="niva" checked>Rating i Nivåspill</label>
+  <label class="kryss"><input type="checkbox" name="soner" value="teknikk" checked>Ratingene i Teknikk</label></fieldset>
+  <label class="kryss kort"><input type="checkbox" name="historikk"><span>Slett også historikken i profilen</span></label>`;
+async function nullstill(id, f) {
+  krevIngenKveld();
+  const soner = [...f.querySelectorAll('[name=soner]:checked')].map(x => x.value);
+  if (!soner.length) throw brukerfeil('Velg hva som skal nullstilles.');
+  await data.nullstillRating(id, soner, f.historikk.checked);
 }
 
 function sjekkNavn(navn, egenId) {
@@ -23,6 +49,28 @@ function sjekkNavn(navn, egenId) {
 }
 
 export const spillereValg = {
+  nullstillAlle: () => dialogSlett(`<h2>Nullstille rating for alle?</h2>${nullstillvalg}
+    <p>Alle begynner på startnivået sitt igjen, også spillere som er fjernet.</p>`, 'Nullstill for alle', async f => {
+    await nullstill(null, f);
+    toast('Ratingen er nullstilt for alle');
+  }),
+  hentTilbake: el => lagre(el, async () => {
+    const s = tilstand.alle.find(x => x.id === el.dataset.id);
+    sjekkNavn(s.navn, s.id);
+    await data.endreSpiller(s.id, { aktiv: true });
+    toast(`${s.navn} er tilbake`);
+  }),
+  slettSpiller: el => {
+    const s = tilstand.alle.find(x => x.id === el.dataset.id);
+    dialogSlett(`<h2>Slette ${esc(s.navn)} for godt?</h2>
+      <p>Navn, rating og historikk slettes. I de andres kamper og i gamle treninger står det «Slettet spiller» i stedet.</p>`, 'Slett for godt', async () => {
+      // Den åpne treningen skriver spillerne fortløpende, så der må han være ute først.
+      const { okt, kart, runder } = tilstand;
+      if (okt && (kart?.[s.id] || JSON.stringify([runder, okt]).includes(`"${s.id}"`))) throw brukerfeil('Spilleren er med i treningen som er åpen. Avslutt den først.');
+      await data.slettSpiller(s.id);
+      toast('Spilleren er slettet for godt');
+    });
+  },
   leggtil: () => dialog(`<h2>Legg til spiller</h2>
     <div><label for="navn">Fornavn og etternavn</label><input id="navn" maxlength="60" autocomplete="off"></div>
     <button class="knapp hoved" type="submit">Legg til</button>`, async f => {
@@ -40,16 +88,25 @@ export const spillereValg = {
         ${STARTNIVAER.map(n => `<button type="button" data-niva="${n.verdi}" aria-pressed="${n.verdi === niva}"><b>${n.verdi}</b>${esc(n.navn)}</button>`).join('')}</div>
         <p class="dempet liten" style="margin-top:8px">Brukes til å fordele baner til spilleren har fått en egen rating.</p></div>`}
       <button class="knapp hoved" type="submit">Lagre</button>
+      ${s.rating !== undefined || s.teknikk ? '<button class="knapp" type="button" data-nullstill>Nullstill rating</button>' : ''}
       <button class="knapp fare" type="submit" value="fjern">Fjern spilleren</button>`, async (f, knapp) => {
       if (knapp?.value === 'fjern') {
         if (knapp.dataset.sikker) { await data.fjernSpiller(s.id); toast(`${s.navn} er fjernet`); return; }
         knapp.dataset.sikker = '1';
         knapp.textContent = `Ja, fjern ${s.navn}`;
-        throw brukerfeil('Spilleren forsvinner fra listene. Trykk en gang til for å bekrefte.');
+        throw brukerfeil('Spilleren forsvinner fra listene, men kan hentes tilbake under Fjernede spillere. Trykk en gang til for å bekrefte.');
       }
       sjekkNavn(f.navn.value, s.id);
       await data.endreSpiller(s.id, { navn: ryddNavn(f.navn.value), startrating: niva });
       toast('Lagret');
+    });
+    form.querySelector('[data-nullstill]')?.addEventListener('click', () => {
+      dialog(`<h2>Nullstille ${esc(s.navn)}?</h2>${nullstillvalg}
+        <p>Spilleren begynner på startnivået igjen. Dette kan ikke angres.</p>
+        <button class="knapp fare" type="submit">Nullstill</button>`, async f => {
+        await nullstill(s.id, f);
+        toast('Ratingen er nullstilt');
+      });
     });
     form.querySelectorAll('[data-niva]').forEach(k => {
       k.onclick = () => {

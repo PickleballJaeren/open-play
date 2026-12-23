@@ -42,7 +42,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['navn', 'startrating', 'rating', 'teknikk', 'aktiv']);
 
       // Spillere fjernes ved å sette aktiv til false, så gamle resultater beholder navnet.
-      allow delete: if false;
+      // Admin må fjerne spilleren fra listene først, så ingen slettes for godt ved et feiltrykk.
+      allow delete: if kjentKlubb(klubbId) && erAdmin(klubbId) && resource.data.aktiv == false;
     }
 
     // En trening. Admin åpner, endrer og avslutter. Alle kan se den.
@@ -86,7 +87,8 @@ service cloud.firestore {
         && gyldigOkt(request.resource.data) && request.resource.data.opprettet == request.time;
       allow update: if kjentKlubb(klubbId) && erAdmin(klubbId)
         && gyldigOkt(request.resource.data) && request.resource.data.opprettet == resource.data.opprettet;
-      allow delete: if false;
+      // Bare avsluttede treninger kan slettes.
+      allow delete: if kjentKlubb(klubbId) && erAdmin(klubbId) && resource.data.aktiv == false;
 
       // Påmeldinger. Spillerne logger ikke inn, og en venn kan melde på flere,
       // så alle kan endre påmeldinger så lenge påmeldingen er åpen. Etterpå bare admin.
@@ -113,7 +115,7 @@ service cloud.firestore {
           && request.resource.data.tid == request.time && request.resource.data.av == request.auth.uid;
         allow update: if kanEndre() && gyldigPamelding(request.resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sone', 'maate', 'ovelse', 'med']);
-        allow delete: if kanEndre();
+        allow delete: if (kjentKlubb(klubbId) && erAdmin(klubbId)) || kanEndre();
       }
 
       // Runder i Sosial Americano og Nivåspill. Neste runde lages av den første telefonen som ser at

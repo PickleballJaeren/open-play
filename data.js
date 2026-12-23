@@ -2,7 +2,7 @@
 //
 // Begge kildene har samme funksjoner:
 //   start()                         gjør klar innlogging
-//   lyttSpillere(cb, feil)          cb([{id, navn, startrating, rating, teknikk}]), også ved endringer
+//   lyttSpillere(cb, feil)          cb([{id, navn, startrating, rating, teknikk, aktiv}]), også ved endringer
 //   lyttAdmin(cb)                   cb(true | false)
 //   leggTilSpiller(navn)            -> id. Kaster brukerfeil med finnes: id hvis navnet er i bruk
 //   endreSpiller(id, felter)        bare admin
@@ -20,6 +20,9 @@
 //   avsluttTeknikk(oktId, ider, beregn)  bare admin. beregn(spiller) gir listen fra resultat() i teknikk.js
 //   gjenapneSone(oktId, sone)       bare admin. Setter ratingen tilbake
 //   avbrytSone(oktId, sone, ider)   bare admin
+//   slettSpiller(id)                bare admin. For godt, og anonym i de andres kamper
+//   nullstillRating(id | null, soner, historikk)  bare admin. null = alle
+//   hentArkiv() / hentRunder(oktId) / slettTrening(oktId)  avsluttede treninger
 //   laasOpp(pin) / laas()
 import { FIREBASE } from './konfig.js';
 export const PROVEMODUS = !FIREBASE.apiKey;

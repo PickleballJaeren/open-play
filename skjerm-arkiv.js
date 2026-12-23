@@ -1,0 +1,63 @@
+// Admin: tidligere treninger med resultater, og sletting av en trening.
+import { esc, topp, toast, dialogSlett, ikon, feiltekst } from './ui.js';
+import { tilstand } from './tilstand.js';
+import { data } from './data.js';
+import { OVELSER, finn, datotekst, klokke } from './pamelding.js';
+import { NAVN } from './neste-runde.js';
+import { navn } from './skjerm-pamelding.js';
+import { pluss } from './skjerm-niva.js';
+import { stilling } from './americano.js';
+
+let liste = null, runder = {}, feil = null;
+
+async function hent(jobb) {
+  feil = null;
+  try { await jobb(); } catch (e) { feil = feiltekst(e); }
+  tilstand.tegn();
+}
+const hentListe = () => hent(async () => {
+  liste = (await data.hentArkiv()).sort((a, b) => (a.dato + a.fra < b.dato + b.fra ? 1 : -1));
+});
+
+const dag = o => `${datotekst(o.dato)} ${o.dato.slice(0, 4)}`;
+const spilt = o => ['niva', 'sosial', 'teknikk'].filter(s => o[s]);
+const rad = (plass, id, tall, mer) => `<li>${plass === null ? '' : `<span class="tall dempet">${plass}</span>`}<span class="vokser">${esc(navn(id))}</span><span class="tall">${tall}</span>${mer === undefined ? '' : `<span class="tall endring ${mer > 0 ? 'opp' : mer < 0 ? 'ned' : 'dempet'}">${pluss(mer)}</span>`}</li>`;
+const del = (sone, tittel, rader) => `<section class="stabel"><h2 class="${sone}tekst">${tittel}</h2>${rader.length ? `<ol class="stilling">${rader.join('')}</ol>` : '<p class="dempet">Ingen resultater.</p>'}</section>`;
+
+export function arkiv(id, ny) {
+  if (!tilstand.admin) return `${topp('Arkiv', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
+  const tilbake = id ? '#arkiv' : '#hjem';
+  if (ny && !id) { liste = null; hentListe(); } else if (ny && !liste) hentListe();
+  if (feil) return `${topp('Arkiv', '', tilbake)}<p class="varsel">${esc(feil)}</p><button class="knapp" data-gjor="arkivIgjen">Prøv igjen</button>`;
+  if (!liste || !tilstand.alle) return `${topp('Arkiv', '', tilbake)}<p class="laster">Henter …</p>`;
+  if (id) return detaljer(id, ny);
+  return `${topp('Arkiv', `${liste.length} ${liste.length === 1 ? 'tidligere trening' : 'tidligere treninger'}`)}
+  <ul class="liste">${liste.map(o => `<li><a class="valg" href="#arkiv/${encodeURIComponent(o.id)}"><span class="vokser"><strong>${dag(o)}</strong><br><span class="dempet liten">${spilt(o).map(s => NAVN[s]).join(', ') || 'Ingen aktivitet ble startet'}</span></span>${ikon('videre')}</a></li>`).join('') || '<li class="dempet">Ingen treninger er avsluttet ennå.</li>'}</ul>`;
+}
+
+function detaljer(id, ny) {
+  const o = liste.find(x => x.id === id);
+  if (!o) return `${topp('Arkiv', '', '#arkiv')}<p>Fant ikke treningen. Den kan være slettet.</p>`;
+  if (o.sosial && !runder[id]) hent(async () => { runder[id] = await data.hentRunder(id); });
+  const sosiale = runder[id]?.filter(r => r.sone === 'sosial');
+  return `${topp(dag(o), `${klokke(o.fra)}–${klokke(o.til)}`, '#arkiv')}
+  ${o.niva ? del('niva', 'Nivåspill', (o.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, r.til - r.fra))) : ''}
+  ${o.sosial ? (sosiale ? del('sosial', 'Sosial Americano', stilling(sosiale).map(x => rad(x.plass, x.id, x.poeng))) : '<p class="laster">Henter …</p>') : ''}
+  ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, r.slutt, r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}
+  ${spilt(o).length ? '' : '<p>Ingen aktivitet ble startet.</p>'}
+  <div class="bunn"><button class="knapp fare" data-gjor="slettTrening" data-id="${esc(id)}">Slett treningen</button></div>`;
+}
+
+export const arkivValg = {
+  arkivIgjen: () => { runder = {}; hentListe(); },
+  slettTrening: el => {
+    const o = liste.find(x => x.id === el.dataset.id);
+    dialogSlett(`<h2>Slette ${esc(datotekst(o.dato).toLowerCase())}?</h2>
+      <p>Treningen forsvinner fra arkivet og fra profilene til spillerne. Ratingen deres endres ikke.</p>`, 'Slett treningen', async () => {
+      await data.slettTrening(o.id);
+      liste = liste.filter(x => x !== o);
+      toast('Treningen er slettet');
+      location.hash = '#arkiv';
+    });
+  },
+};

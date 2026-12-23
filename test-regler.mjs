@@ -2,7 +2,7 @@
 import test, { before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, writeBatch, serverTimestamp } from 'firebase/firestore';
 
 const K = 'pickleball-jaeren', sti = (id = 'dina-hagen', k = K) => `klubber/${k}/spillere/${id}`;
 let env;
@@ -27,7 +27,7 @@ test('en spiller kan legge inn seg selv, men ikke velge nivå', async () => {
   await assertFails(setDoc(doc(spiller('a'), sti('b-b')), ny('a', { admin: true })));
   await assertFails(setDoc(doc(spiller('a'), sti('b-b', 'annen-klubb')), ny('a')));
 });
-test('bare admin kan endre, og ingen kan slette', async () => {
+test('bare admin kan endre, og ingen kan slette en aktiv spiller', async () => {
   await finnes();
   await assertFails(updateDoc(doc(spiller('a'), sti()), { navn: 'Noe Annet' }));
   await assertFails(setDoc(doc(spiller('b'), sti()), ny('b')));
@@ -114,7 +114,9 @@ test('når påmeldingen er stengt, kan bare admin endre', async () => {
   await assertSucceeds(setDoc(doc(admin(), pam('aa')), p('sjef')));
   await assertSucceeds(deleteDoc(doc(admin(), pam('dd'))));
   await klargjor({ aktiv: false });
-  await assertFails(deleteDoc(doc(admin(), pam('dd'))));
+  await assertFails(updateDoc(doc(admin(), pam('dd')), { sone: 'sosial', maate: 'miks' }));
+  await assertFails(deleteDoc(doc(spiller('a'), pam('dd'))));
+  await assertSucceeds(deleteDoc(doc(admin(), pam('dd'))));
 });
 
 // ---------- Runder i Sosial Americano ----------
@@ -249,4 +251,46 @@ test('Teknikk: bare admin setter opp baner, avslutter og setter rating', async (
   await assertSucceeds(slutt(admin()));
   await assertFails(updateDoc(doc(spiller('a'), sti('aa')), { teknikk: { rating: { soft: 3000 }, antall: {} } }));
   await assertSucceeds(deleteDoc(doc(admin(), id)));
+});
+
+// ---------- Slette og nullstille ----------
+test('spillere slettes for godt bare av admin, og bare når de er fjernet først', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), sti('aa')), ny('a', { rating: 1010, teknikk: { rating: { soft: 1020 }, antall: { dink: 1 } } }));
+    await setDoc(doc(c.firestore(), sti('borte')), ny('a', { aktiv: false }));
+  });
+  await assertFails(updateDoc(doc(spiller('a'), sti('aa')), { rating: deleteField() }));
+  await assertSucceeds(updateDoc(doc(admin(), sti('aa')), { rating: deleteField(), teknikk: deleteField() }));
+  await assertFails(deleteDoc(doc(admin(), sti('aa'))));
+  await assertFails(deleteDoc(doc(spiller('a'), sti('borte'))));
+  await assertFails(updateDoc(doc(spiller('a'), sti('borte')), { aktiv: true }));
+  await assertSucceeds(updateDoc(doc(admin(), sti('borte')), { aktiv: true }));
+  await assertSucceeds(updateDoc(doc(admin(), sti('borte')), { aktiv: false }));
+  await assertSucceeds(deleteDoc(doc(admin(), sti('borte'))));
+});
+test('arkivet: bare admin sletter og gjør anonym, og bare avsluttede treninger', async () => {
+  const id = `klubber/${K}/resultater/o1-niva-bb`;
+  await medNiva({}, { ...NIVA, aktiv: false });
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), pam('aa')), p('a'));
+    await setDoc(doc(c.firestore(), id), { spiller: 'bb', okt: 'o1', dato: '2027-01-07', sone: 'niva', plass: 1, antall: 4, fra: 1000, til: 1010, kamper: [{ med: 'aa', mot: ['cc', 'dd'], for: 9, imot: 6 }], tid: serverTimestamp() });
+  });
+  const anonym = db => {
+    const b = writeBatch(db);
+    b.update(doc(db, nst(1)), { kamper: [{ bane: 1, nr: 1, a: ['slettet-1', 'bb'], b: ['cc', 'dd'], poeng: 15 }] });
+    b.update(doc(db, id), { kamper: [{ med: 'slettet-1', mot: ['cc', 'dd'], for: 9, imot: 6 }] });
+    b.update(doc(db, O), { niva: { status: 'ferdig', siste: false, resultat: [{ id: 'slettet-1', plass: 1, fra: 1000, til: 1010, ny: true }] } });
+    return b.commit();
+  };
+  await assertFails(anonym(spiller('a')));
+  await assertSucceeds(anonym(admin()));
+  const slettAlt = db => {
+    const b = writeBatch(db);
+    for (const s of [id, nst(1), pam('aa'), O]) b.delete(doc(db, s));
+    return b.commit();
+  };
+  await assertFails(slettAlt(spiller('a')));
+  await assertSucceeds(slettAlt(admin()));
+  await medNiva();
+  await assertFails(deleteDoc(doc(admin(), O)));
 });

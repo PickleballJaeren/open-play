@@ -6,6 +6,7 @@ import { data } from './data.js';
 import { OVELSER, finn, datotekst } from './pamelding.js';
 import { navn } from './skjerm-pamelding.js';
 import { pluss } from './skjerm-niva.js';
+import { ratingTil } from './nivaspill.js';
 import { sorterHistorikk, nivaprofil, teknikkprofil, punkter, skala } from './profil.js';
 
 let hentet = {}, punkt = null;
@@ -50,9 +51,9 @@ const kortdato = d => datotekst(d).split(' ').slice(1).join(' ');
 export const profil = (id = hentMeg(), ny) => side(id, ny, 'niva', (s, historikk) => {
   const p = nivaprofil(historikk);
   if (!p) return '<p class="kort">Ingen kamper i Nivåspill ennå. Profilen fylles ut etter første kveld.</p>';
-  const plass = tilstand.spillere.filter(x => x.rating > s.rating).length + 1;
-  return `<section class="plakat niva ratingplakat"><div><strong>Rating i Nivåspill</strong><b>${s.rating ?? p.okter.at(-1).til}</b></div>
-    <p>Nr. ${plass} i klubben<br>${pluss(p.endring)} siste økt</p></section>
+  const plass = s.rating === undefined ? null : tilstand.spillere.filter(x => x.rating > s.rating).length + 1;
+  return `<section class="plakat niva ratingplakat"><div><strong>Rating i Nivåspill</strong><b>${ratingTil(s)}</b></div>
+    <p>${plass ? `Nr. ${plass} i klubben<br>${pluss(p.endring)} siste økt` : 'Startnivå'}</p></section>
   <section class="kort stabel" style="--farge:var(--niva)"><h3>${p.okter.length > 10 ? 'De ti siste øktene' : 'Utvikling'}</h3>${graf(punkter(p.okter), 'Rating i Nivåspill')}</section>
   <div class="tallrad"><div><b>${p.vunnet} %</b>Kamper vunnet</div><div><b>${p.kamper}</b>Kamper</div><div><b>${p.bestePlass.plass}.</b>Beste plass av ${p.bestePlass.antall}</div></div>
   <section class="kort stabel"><div class="rad brytes"><h3>Siste fem kamper</h3><div class="utfall">${p.sisteFem.map(u => `<span class="${u}" title="${{ V: 'Vant', T: 'Tapte', U: 'Uavgjort' }[u]}">${u}</span>`).join('')}</div></div>

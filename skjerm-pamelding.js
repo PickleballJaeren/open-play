@@ -4,10 +4,11 @@ import { esc, topp, toast, dialog, lagre, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
+import { SLETTET } from './rydd.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt } from './pamelding.js';
 
-export const navn = id => tilstand.spillere?.find(s => s.id === id)?.navn ?? 'Spilleren';
+export const navn = id => tilstand.alle?.find(s => s.id === id)?.navn ?? (id?.startsWith(SLETTET) ? 'Slettet spiller' : 'Spilleren');
 const fornavn = id => navn(id).split(' ')[0];
 export const og = liste => (liste.length > 1 ? `${liste.slice(0, -1).join(', ')} og ${liste.at(-1)}` : liste[0] ?? '');
 const lenke = (skjerm, id) => `#${skjerm}${id === hentMeg() ? '' : `/${encodeURIComponent(id)}`}`;

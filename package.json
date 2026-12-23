@@ -4,7 +4,7 @@
   "main": "server.js",
   "engines": { "node": "22" },
   "scripts": {
-    "test": "node --test test-navn.mjs test-pin.mjs test-pamelding.mjs test-americano.mjs test-niva.mjs test-teknikk.mjs test-profil.mjs",
+    "test": "node --test test-navn.mjs test-pin.mjs test-pamelding.mjs test-americano.mjs test-niva.mjs test-teknikk.mjs test-profil.mjs test-rydd.mjs",
     "test:regler": "firebase emulators:exec --only firestore --project demo-open-play \"node --test test-regler.mjs\""
   },
   "dependencies": {

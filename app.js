@@ -4,7 +4,8 @@ import { tilstand } from './tilstand.js';
 import { dialog, toast, feiltekst, brukerfeil, esc } from './ui.js';
 import { hjem } from './skjerm-hjem.js';
 import { hvem, treff, hvemValg } from './skjerm-hvem.js';
-import { spillere, spillereValg } from './skjerm-spillere.js';
+import { spillere, fjernede, spillereValg } from './skjerm-spillere.js';
+import { arkiv, arkivValg } from './skjerm-arkiv.js';
 import { aktivitet, sosial, teknikk, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
 import { trening, baner, treningValg } from './skjerm-trening.js';
 import { bane, stilling } from './skjerm-bane.js';
@@ -19,10 +20,10 @@ import { folgMed } from './neste-runde.js';
 import { ryddPameldte } from './pamelding.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, storskjerm, poeng, styr, bytt };
+const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet, sosial, teknikk, pameldt, pameldte, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, storskjerm, poeng, styr, bytt };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...pameldingValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg,
+  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -119,7 +120,7 @@ const feilet = e => { tilstand.feil = feiltekst(e); tegn(); };
 try {
   await data.start();
   data.lyttAdmin(admin => { if (admin !== tilstand.admin) { tilstand.admin = admin; tegn(); } });
-  data.lyttSpillere(liste => { tilstand.spillere = liste; tilstand.feil = null; rydd(); }, feilet);
+  data.lyttSpillere(liste => { tilstand.alle = liste; tilstand.spillere = liste.filter(s => s.aktiv); tilstand.feil = null; rydd(); }, feilet);
   data.lyttOkt(nyOkt, feilet);
 } catch (e) { feilet(e); }
 

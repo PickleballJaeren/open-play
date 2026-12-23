@@ -9,6 +9,7 @@ import { erFerdig, res, resultattekst } from './runde.js';
 import { banerI, rangering, flytting } from './nivaspill.js';
 import { stilling } from './americano.js';
 import { pluss } from './skjerm-niva.js';
+import { navn } from './skjerm-pamelding.js';
 
 /** Fullt navn når det er plass, ellers fornavn og etternavn, og til slutt fornavn og forbokstav. */
 export function kortnavn(navn, plass = 19) {
@@ -17,7 +18,7 @@ export function kortnavn(navn, plass = 19) {
   const kort = `${deler[0]} ${deler.at(-1)}`;
   return kort.length <= plass ? kort : `${deler[0]} ${deler.at(-1)[0]}.`;
 }
-const n = (id, plass) => esc(kortnavn(tilstand.spillere.find(s => s.id === id)?.navn ?? 'Spilleren', plass));
+const n = (id, plass) => esc(kortnavn(navn(id), plass));
 const linje = (id, merke = '') => `<div><span>${n(id, merke ? 14 : 18)}</span>${merke}</div>`;
 const rute = (sone, nr, info, inne, mer = '') => ({ sone, nr, html: `<section class="tvrute tv-${sone} ${mer}"><header><b>${nr}</b><span>${info}</span></header><div class="tvnavn">${inne}</div></section>` });
 

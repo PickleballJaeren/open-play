@@ -3,6 +3,7 @@ import { STARTRATING } from './konfig.js';
 import { ryddNavn, navnTilId, sorterSpillere } from './navn.js';
 import { endringer } from './pamelding.js';
 import { erFerdig } from './runde.js';
+import { endredeFelter, nyttMerke } from './rydd.js';
 import { brukerfeil } from './feil.js';
 
 const NOKKEL = 'openplay_prove';
@@ -10,7 +11,7 @@ const PROVEPIN = '123456';
 let spillere = {}, okt = null, pameldinger = {}, runder = [], admin = false;
 const spillerLyttere = new Set(), adminLyttere = new Set(), oktLyttere = new Set(), pameldteLyttere = new Set(), rundeLyttere = new Set();
 
-const synlige = () => sorterSpillere(Object.entries(spillere).filter(([, s]) => s.aktiv).map(([id, s]) => ({ id, ...s })));
+const synlige = () => sorterSpillere(Object.entries(spillere).map(([id, s]) => ({ id, ...s })));
 function lagre() {
   try { localStorage.setItem(NOKKEL, JSON.stringify(spillere)); } catch { /* bare i minnet */ }
   spillerLyttere.forEach(cb => cb(synlige()));
@@ -44,20 +45,48 @@ export function lyttAdmin(cb) { adminLyttere.add(cb); cb(admin); return () => ad
 
 export async function leggTilSpiller(navn) {
   const id = navnTilId(navn), finnes = spillere[id];
-  if (finnes) throw brukerfeil(finnes.aktiv ? 'Navnet er allerede registrert.' : 'Dette navnet er fjernet. Snakk med admin.', { finnes: finnes.aktiv ? id : null });
+  if (finnes) throw brukerfeil(finnes.aktiv ? 'Navnet er allerede registrert.' : 'Dette navnet er fjernet. Admin kan hente det tilbake under Spillere.', { finnes: finnes.aktiv ? id : null });
   spillere[id] = { navn: ryddNavn(navn), startrating: STARTRATING, aktiv: true };
   lagre();
   return id;
 }
 export async function endreSpiller(id, felter) { krevAdmin(); spillere[id] = { ...spillere[id], ...felter }; lagre(); }
 export async function fjernSpiller(id) { krevAdmin(); spillere[id].aktiv = false; lagre(); }
+const les = navn => { try { return JSON.parse(localStorage.getItem(`${NOKKEL}_${navn}`)) ?? {}; } catch { return {}; } };
+const skriv = (navn, verdi) => { try { localStorage.setItem(`${NOKKEL}_${navn}`, JSON.stringify(verdi)); } catch { /* valgfritt */ } };
+export async function slettSpiller(id) {
+  krevAdmin();
+  const merke = nyttMerke(), bytt = d => ({ ...d, ...endredeFelter(d, id, merke) });
+  skriv('historikk', Object.fromEntries(Object.entries(les('historikk')).filter(([, r]) => r.spiller !== id).map(([k, r]) => [k, bytt(r)])));
+  skriv('arkiv', Object.fromEntries(Object.entries(les('arkiv')).map(([k, a]) => [k, { okt: bytt(a.okt), runder: a.runder.map(bytt) }])));
+  delete spillere[id];
+  lagre();
+}
+export async function nullstillRating(id, soner, medHistorikk) {
+  krevAdmin();
+  if (medHistorikk) skriv('historikk', Object.fromEntries(Object.entries(les('historikk')).filter(([, r]) => !soner.includes(r.sone) || (id && r.spiller !== id))));
+  for (const [k, s] of Object.entries(spillere)) {
+    if (id && k !== id) continue;
+    if (soner.includes('niva')) delete s.rating;
+    if (soner.includes('teknikk')) delete s.teknikk;
+  }
+  lagre();
+}
+export async function hentArkiv() { return Object.values(les('arkiv')).map(a => a.okt); }
+export async function hentRunder(id) { return les('arkiv')[id]?.runder ?? []; }
+export async function slettTrening(id) {
+  krevAdmin();
+  const { [id]: _, ...resten } = les('arkiv');
+  skriv('arkiv', resten);
+  skriv('historikk', Object.fromEntries(Object.entries(les('historikk')).filter(([, r]) => r.okt !== id)));
+}
 export function lyttOkt(cb) { oktLyttere.add(cb); cb(okt); return () => oktLyttere.delete(cb); }
 export function lyttPameldinger(oktId, cb) { pameldteLyttere.add(cb); cb({ ...pameldinger }); return () => pameldteLyttere.delete(cb); }
 export async function lagreOkt(id, felter) {
   krevAdmin();
   if (!id) { pameldinger = {}; runder = []; }
   okt = id ? { ...okt, ...felter } : { id: `okt-${Date.now()}`, apen: true, aktiv: true, ...felter };
-  if (!okt.aktiv) okt = null;
+  if (!okt.aktiv) { skriv('arkiv', { ...les('arkiv'), [okt.id]: { okt, runder } }); okt = null; }
   lagreTrening();
 }
 export function lyttRunder(oktId, cb) { rundeLyttere.add(cb); cb([...runder]); return () => rundeLyttere.delete(cb); }

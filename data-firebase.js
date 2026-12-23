@@ -3,6 +3,7 @@ import { FIREBASE, KLUBB, REGION, STARTRATING } from './konfig.js';
 import { ryddNavn, navnTilId, sorterSpillere } from './navn.js';
 import { endringer } from './pamelding.js';
 import { erFerdig } from './runde.js';
+import { endredeFelter, nyttMerke } from './rydd.js';
 import { brukerfeil } from './feil.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
@@ -11,7 +12,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, getDocs, onSnapshot, query, where, runTransaction, serverTimestamp, deleteField,
+  collection, doc, getDocs, getDocsFromServer, onSnapshot, writeBatch, query, where, runTransaction, serverTimestamp, deleteField,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 
@@ -21,6 +22,8 @@ const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, brow
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 const tjenester = getFunctions(app, REGION);
 
+const spillerne = collection(db, 'klubber', KLUBB.id, 'spillere');
+const resultatene = collection(db, 'klubber', KLUBB.id, 'resultater');
 const spillerRef = id => doc(db, 'klubber', KLUBB.id, 'spillere', id);
 const okter = collection(db, 'klubber', KLUBB.id, 'okter');
 const pameldteTil = oktId => collection(okter, oktId, 'pameldinger');
@@ -34,8 +37,8 @@ export async function start() {
 }
 
 export function lyttSpillere(cb, feil) {
-  return onSnapshot(collection(db, 'klubber', KLUBB.id, 'spillere'), snap => {
-    cb(sorterSpillere(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => s.aktiv)));
+  return onSnapshot(spillerne, snap => {
+    cb(sorterSpillere(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
   }, feil);
 }
 
@@ -60,7 +63,7 @@ export async function leggTilSpiller(navn) {
     const snap = await tx.get(spillerRef(id));
     if (snap.exists()) {
       const aktiv = snap.data().aktiv;
-      throw brukerfeil(aktiv ? 'Navnet er allerede registrert.' : 'Dette navnet er fjernet. Snakk med admin.', { finnes: aktiv ? id : null });
+      throw brukerfeil(aktiv ? 'Navnet er allerede registrert.' : 'Dette navnet er fjernet. Admin kan hente det tilbake under Spillere.', { finnes: aktiv ? id : null });
     }
     tx.set(spillerRef(id), {
       navn: ryddNavn(navn), startrating: STARTRATING, aktiv: true,
@@ -75,6 +78,62 @@ export async function endreSpiller(id, felter) {
 }
 
 export async function fjernSpiller(id) { await endreSpiller(id, { aktiv: false }); }
+
+// ---------- Slette og nullstille ----------
+// Alt leses fra serveren, ikke fra kopien på enheten, så ingenting blir glemt.
+
+/** Skriver i bunker, siden databasen har et tak per gang. Det som er viktigst å ha igjen ved et avbrudd, står sist. */
+async function skrivAlle(jobber) {
+  for (let i = 0; i < jobber.length; i += 200) {
+    const b = writeBatch(db);
+    jobber.slice(i, i + 200).forEach(j => j(b));
+    await b.commit();
+  }
+}
+const slett = d => b => b.delete(d.ref);
+
+/** Sletter spilleren med rating og historikk, og gjør ham anonym i de andres kamper og i gamle treninger. */
+export async function slettSpiller(id) {
+  const merke = nyttMerke(), jobber = [];
+  const bytt = d => { const f = endredeFelter(d.data(), id, merke); if (f) jobber.push(b => b.update(d.ref, f)); };
+  for (const d of (await getDocsFromServer(resultatene)).docs) if (d.data().spiller === id) jobber.push(slett(d)); else bytt(d);
+  await Promise.all((await getDocsFromServer(okter)).docs.map(async o => {
+    const [runder, pameldte] = await Promise.all([getDocsFromServer(runderTil(o.id)), getDocsFromServer(pameldteTil(o.id))]);
+    runder.docs.forEach(bytt);
+    if (!o.data().aktiv) pameldte.docs.filter(p => p.id === id || p.data().med?.includes(id)).forEach(p => jobber.push(slett(p)));
+    bytt(o);
+  }));
+  await skrivAlle([...jobber, b => b.delete(spillerRef(id))]);
+}
+
+/** soner: ['niva', 'teknikk'] eller én av dem. id er null for alle spillerne, også de som er fjernet. */
+export async function nullstillRating(id, soner, historikk) {
+  const alle = (await getDocsFromServer(spillerne)).docs.filter(d => !id || d.id === id), jobber = [];
+  if (historikk) {
+    const r = (await getDocsFromServer(id ? query(resultatene, where('spiller', '==', id)) : resultatene)).docs;
+    r.filter(d => soner.includes(d.data().sone)).forEach(d => jobber.push(slett(d)));
+  }
+  for (const d of alle) {
+    const felter = {};
+    if (soner.includes('niva') && d.data().rating !== undefined) felter.rating = deleteField();
+    if (soner.includes('teknikk') && d.data().teknikk !== undefined) felter.teknikk = deleteField();
+    if (Object.keys(felter).length) jobber.push(b => b.update(d.ref, felter));
+  }
+  await skrivAlle(jobber);
+}
+
+/** Avsluttede treninger. */
+export async function hentArkiv() {
+  return (await getDocsFromServer(query(okter, where('aktiv', '==', false)))).docs.map(d => ({ ...d.data(), id: d.id }));
+}
+export async function hentRunder(oktId) {
+  return (await getDocsFromServer(runderTil(oktId))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.nr - b.nr);
+}
+/** Sletter en avsluttet trening og resultatene fra den. Ratingen til spillerne endres ikke. */
+export async function slettTrening(oktId) {
+  const [runder, pameldte, res] = await Promise.all([getDocsFromServer(runderTil(oktId)), getDocsFromServer(pameldteTil(oktId)), getDocsFromServer(query(resultatene, where('okt', '==', oktId)))]);
+  await skrivAlle([...[...res.docs, ...runder.docs, ...pameldte.docs].map(slett), b => b.delete(doc(okter, oktId))]);
+}
 
 /** Treningen som er åpnet. Finnes det flere, gjelder den første på datoen. */
 export function lyttOkt(cb, feil) {
@@ -101,7 +160,7 @@ export function lyttRunder(oktId, cb, feil) {
 
 /** Alle kveldene til én spiller i Nivåspill og Teknikk, til profilen. */
 export async function hentHistorikk(spillerId) {
-  const snap = await getDocs(query(collection(db, 'klubber', KLUBB.id, 'resultater'), where('spiller', '==', spillerId)));
+  const snap = await getDocs(query(resultatene, where('spiller', '==', spillerId)));
   // Uten nett gir databasen et tomt svar i stedet for en feil.
   if (snap.empty && snap.metadata.fromCache) throw Object.assign(new Error('uten nett'), { code: 'unavailable' });
   return snap.docs.map(d => ({ ...d.data(), tid: d.data().tid?.toMillis() ?? 0 }));

@@ -1,5 +1,6 @@
 // Små byggeklosser for skjermene.
-export { brukerfeil } from './feil.js';
+import { brukerfeil } from './feil.js';
+export { brukerfeil };
 
 const TEGN = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, t => TEGN[t]);
@@ -53,6 +54,16 @@ export function dialog(innhold, send) {
   };
   if (!d.open) d.showModal();
   return form;
+}
+
+/** Bekreftelse for det som ikke kan angres: ordet SLETT må skrives før jobben kjøres. */
+export function dialogSlett(innhold, knapp, jobb) {
+  return dialog(`${innhold}<p><strong>Dette kan ikke angres.</strong></p>
+    <div><label for="ord">Skriv SLETT for å bekrefte</label><input id="ord" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <button class="knapp fare" type="submit">${knapp}</button>`, async f => {
+    if (f.ord.value.trim().toUpperCase() !== 'SLETT') throw brukerfeil('Skriv ordet SLETT i feltet.');
+    await jobb(f);
+  });
 }
 
 /** Feil fra Firebase er på engelsk. Bare meldinger vi har skrevet selv vises som de er. */
