@@ -45,12 +45,12 @@ export function hjem() {
   ${trening(meg)}
   ${meg ? `<a class="valg" href="#profil/${encodeURIComponent(meg.id)}"><span class="vokser">Min utvikling</span>${ikon('videre')}</a>` : ''}
   ${spillere?.some(s => s.rating !== undefined || s.teknikk) ? `<a class="valg" href="#rating"><span class="vokser">Ratinglister</span>${ikon('videre')}</a>` : ''}
+  <a class="valg" href="#arkiv"><span class="vokser">Tidligere treninger</span>${ikon('videre')}</a>
   ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>
     ${okt ? `<a class="valg" href="#styr"><span class="vokser">Styr treningen</span>${ikon('videre')}</a>
     <a class="valg" href="#pameldte"><span class="vokser">Påmeldte</span>${ikon('videre')}</a>
     <a class="valg" href="#baner"><span class="vokser">Fordel baner</span>${ikon('videre')}</a>
     <a class="valg" href="#trening"><span class="vokser">Endre treningen</span>${ikon('videre')}</a>` : ''}
     <a class="valg" href="#storskjerm"><span class="vokser">Storskjerm</span>${ikon('videre')}</a>
-    <a class="valg" href="#spillere"><span class="vokser">Spillere</span>${ikon('videre')}</a>
-    <a class="valg" href="#arkiv"><span class="vokser">Arkiv</span>${ikon('videre')}</a></nav>` : ''}`;
+    <a class="valg" href="#spillere"><span class="vokser">Spillere</span>${ikon('videre')}</a></nav>` : ''}`;
 }

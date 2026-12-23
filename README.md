@@ -1,6 +1,6 @@
 # Open Play
 
-App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano), **trinn 4** (Nivåspill med rating), **trinn 5** (Teknikk med rating), **trinn 6** (spillerprofil), **trinn 7** (storskjerm) og sletting, nullstilling og arkiv for admin.
+App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano), **trinn 4** (Nivåspill med rating), **trinn 5** (Teknikk med rating), **trinn 6** (spillerprofil), **trinn 7** (storskjerm) og arkiv for alle, og sletting og nullstilling for admin.
 
 **Storskjerm i hallen:** åpne `https://open-play-jaeren.web.app/#storskjerm` på TV-en og trykk Fullskjerm. Den trenger ingen innlogging. QR-koden i `qr.svg` peker på `https://open-play-jaeren.web.app`, og må lages på nytt hvis adressen endres.
 
