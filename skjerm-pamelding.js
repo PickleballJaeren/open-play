@@ -5,6 +5,7 @@ import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
 import { SLETTET } from './rydd.js';
+import { avPaBane, spillerNaa } from './skjerm-endre.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt } from './pamelding.js';
 
@@ -72,10 +73,14 @@ export function sosial(id = hentMeg(), ny) {
 }
 const knapp = (id, sone) => (pamelding(id)?.sone === sone ? 'Lagre' : pamelding(id) ? 'Bytt aktivitet' : 'Meld på');
 
-/** Søk og velg en spiller. grunn(id) gir en tekst når spilleren ikke kan velges. */
-function velgSpiller(tittel, utelat, grunn, ferdig) {
+/** Søk og velg en spiller. grunn(id) gir en tekst når spilleren ikke kan velges. forst: { id: tekst } står øverst. */
+export function velgSpiller(tittel, utelat, grunn, ferdig, forst = new Map()) {
   let treff = [];
-  const velg = async id => { await ferdig(id); document.getElementById('dialog').close(); };
+  const velg = async id => {
+    await ferdig(id);
+    // ferdig kan ha åpnet et nytt spørsmål i samme dialog.
+    if (form.isConnected) document.getElementById('dialog').close();
+  };
   const form = dialog(`<h2>${tittel}</h2>
     <div><label for="finn">Søk etter navn</label><input id="finn" type="search" autocomplete="off"></div>
     <ul class="liste rull" id="finntreff"></ul>`, async f => {
@@ -85,10 +90,10 @@ function velgSpiller(tittel, utelat, grunn, ferdig) {
   });
   const vis = () => {
     const sok = ryddNavn(form.finn.value);
-    treff = sokSpillere(tilstand.spillere ?? [], sok).filter(s => !utelat.includes(s.id));
+    treff = sokSpillere(tilstand.spillere ?? [], sok).filter(s => !utelat.includes(s.id)).map(s => [s, grunn(s.id) ? 2 : forst.has(s.id) ? 0 : 1]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
     const rader = treff.map(s => {
-      const g = grunn(s.id);
-      return `<li><button type="button" class="valg to" data-velg="${esc(s.id)}" ${g ? 'disabled' : ''}><span>${esc(s.navn)}</span>${g ? `<span class="dempet liten">${esc(g)}</span>` : ''}</button></li>`;
+      const g = grunn(s.id) ?? forst.get(s.id);
+      return `<li><button type="button" class="valg to" data-velg="${esc(s.id)}" ${grunn(s.id) ? 'disabled' : ''}><span>${esc(s.navn)}</span>${g ? `<span class="dempet liten">${esc(g)}</span>` : ''}</button></li>`;
     }).join('');
     form.querySelector('#finntreff').innerHTML = rader || (sok && !navnefeil(sok)
       ? `<li class="dempet">Ingen treff. Skriv hele navnet for å legge til en ny spiller.</li><li><button type="button" class="valg tom" data-nytt>Legg til «${esc(sok)}»</button></li>`
@@ -168,9 +173,11 @@ async function meld(el, id, valg) {
   location.hash = id === hentMeg() ? '#pameldt' : '#pameldte';
 }
 function bekreftAv(id) {
+  if (avPaBane(id)) return;
   const med = pamelding(id)?.med ?? [];
   dialog(`<h2>${id === hentMeg() ? 'Melde deg av?' : `Melde av ${esc(navn(id))}?`}</h2>
     ${med.length ? `<p>${esc(og(med.map(navn)))} er fortsatt påmeldt, og går over til Miks meg.</p>` : ''}
+    ${spillerNaa(id) ? '<p class="varsel">Du er på en bane nå. Si fra til admin, så noen kan ta plassen din.</p>' : ''}
     <button class="knapp fare" type="submit">Meld av</button>`, async () => {
     await data.meldPa(tilstand.okt.id, id, null, navn);
     toast(id === hentMeg() ? 'Du er meldt av' : `${navn(id)} er meldt av`);

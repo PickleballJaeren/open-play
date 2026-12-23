@@ -16,15 +16,16 @@ import { rating } from './skjerm-rating.js';
 import { storskjerm, tvValg } from './skjerm-tv.js';
 import { profil, profilteknikk, profilValg } from './skjerm-profil.js';
 import { poeng, poengValg } from './skjerm-poeng.js';
-import { styr, bytt, styrValg } from './skjerm-styr.js';
+import { styr, styrValg } from './skjerm-styr.js';
+import { bytt, oppsett, endreValg } from './skjerm-endre.js';
 import { folgMed } from './neste-runde.js';
 import { ryddPameldte } from './pamelding.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet, sosial, teknikk, pameldt, pameldte, meldflere, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, storskjerm, poeng, styr, bytt };
+const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet, sosial, teknikk, pameldt, pameldte, meldflere, trening, baner, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, rating, profil, profilteknikk, storskjerm, poeng, styr, bytt, oppsett };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg,
+  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {

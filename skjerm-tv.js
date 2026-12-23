@@ -61,6 +61,17 @@ function fliser() {
   }
   if (spilles('teknikk')) alle.push(...teknikkfliser());
   const brukt = new Set(alle.map(f => f.nr)), plan = banenumre(okt.fordeling);
+  // Er en aktivitet ferdig mens andre spiller, vises resultatet på banene den hadde.
+  for (const s of ['niva', 'sosial']) {
+    if (okt[s]?.status !== 'ferdig') continue;
+    const liste = s === 'niva' ? (okt.niva.resultat ?? []).map(r => [r.plass, r.id, r.til]) : stilling(runderI('sosial')).map(x => [x.plass, x.id, x.poeng]);
+    plan[s].filter(nr => nr <= okt.baner && !brukt.has(nr)).forEach((nr, i) => {
+      const del = liste.slice(i * 5, i * 5 + 5);
+      if (!del.length) return;
+      brukt.add(nr);
+      alle.push(rute(s, nr, s === 'niva' ? 'Ny rating' : 'Resultat', del.map(([plass, id, tall]) => `<div><i>${plass}</i><span class="vokser">${n(id, 14)}</span><strong>${tall}</strong></div>`).join(''), 'tvresultat'));
+    });
+  }
   for (let nr = 1; nr <= okt.baner; nr++) {
     if (brukt.has(nr)) continue;
     const s = SONER.find(x => !okt[x.id] && plan[x.id].includes(nr));

@@ -7,9 +7,10 @@ import { banenumre, banetekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { kampliste } from './skjerm-bane.js';
 import { nivabaner } from './skjerm-niva.js';
-import { NAVN, runderI, sekunder, nedtelling, trekk, hindring, rating } from './neste-runde.js';
-import { erFerdig, avsluttRunde, byttSpillere, lagreBytte, nokkel, res } from './runde.js';
-import { banerI, sluttresultat } from './nivaspill.js';
+import { NAVN, runderI, sekunder, nedtelling, hindring, rating } from './neste-runde.js';
+import { erFerdig, avsluttRunde, nokkel, res } from './runde.js';
+import { sluttresultat } from './nivaspill.js';
+import { krevRunde } from './skjerm-endre.js';
 import { teknikkkort, styrTeknikk } from './skjerm-teknikk.js';
 
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
@@ -39,7 +40,7 @@ function kort(sone) {
       const n = pameldte.filter(p => p.sone === sone).length, f = okt.format;
       const format = sone === 'niva' ? (f.niva === 'best3' ? 'best av 3' : `${f.poengNiva} poeng per kamp`) : `${f.poengSosial} poeng per kamp`;
       return `<p>${n} ${n === 1 ? 'spiller' : 'spillere'}${okt.fordeling?.[sone] ? `, ${banetekst(banenumre(okt.fordeling)[sone]).toLowerCase()}` : ''}, ${format}.</p>
-        ${nei ? `<p class="varsel">${nei}</p>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>`;
+        ${nei ? `<p class="varsel">${nei}</p>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}`;
     }
     if (okt[sone].status === 'ferdig') {
       return `<p>Avsluttet etter ${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}.</p>
@@ -68,43 +69,25 @@ export function styr(sone) {
   ${videre(sone, r)}
   <label class="kryss kort"><input type="checkbox" data-gjor="sisteRunde" data-id="${sone}" ${okt[sone].siste ? 'checked' : ''}><span>Dette er siste runde</span></label>
   <div class="stabel">${lenke('#pameldte', 'Spillere', 'Legg til eller ta ut. Gjelder fra neste runde')}
-    ${erFerdig(r) ? '' : lenke(`#bytt/${sone}`, 'Bytt om på banene', 'Bytt plass på to spillere i denne runden')}
+    ${erFerdig(r) ? '' : lenke(`#bytt/${sone}`, 'Endre banene', 'Bytt ut, bytt plass eller flytt spillere i denne runden')}
     ${lenke('#baner', 'Baner og poeng per kamp', 'Gjelder fra neste runde')}
     ${lenke(RESULTAT[sone], sone === 'niva' ? 'Tidligere runder' : 'Stillingen og tidligere runder', 'Trykk på en kamp for å rette den')}</div>
   <div class="bunn"><button class="knapp fare" data-gjor="avsluttSone" data-id="${sone}">Avslutt ${NAVN[sone]}</button>
     <button class="knapp fare" data-gjor="avbrytSone" data-id="${sone}">Avbryt uten å lagre</button></div>`;
 }
 
-// ---------- Bytte om ----------
-let bytte = null;
-
-export function bytt(sone, ny) {
-  const { admin, runder, spillere } = tilstand, tilbake = `#styr/${sone}`;
-  if (!admin) return bareAdmin('Bytt om på banene');
-  const r = runder && spillere && NAVN[sone] ? runderI(sone).at(-1) : null;
-  if (!r) return `${topp('Bytt om på banene', '', '#styr')}<p>Ingen runde pågår.</p>`;
-  if (ny || bytte?.fra.id !== r.id) bytte = { sone, fra: r, til: r, valgt: null };
-  const { fra, til, valgt } = bytte;
-  const knapp = id => `<button class="valg byttvalg" data-gjor="byttVelg" data-id="${esc(id)}" aria-pressed="${id === valgt}">${esc(navn(id))}</button>`;
-  const lagene = k => `<div class="tolag">${k.a.map(knapp).join('')}</div><p class="dempet liten midt">mot</p><div class="tolag">${k.b.map(knapp).join('')}</div>`;
-  const baner = sone === 'niva' ? banerI(til).map(b => ({ ...b, html: `<div class="tolag">${b.ider.map(knapp).join('')}</div>` }))
-    : til.kamper.map(k => ({ bane: k.bane, kamper: [k], html: lagene(k) }));
-  return `${topp('Bytt om på banene', `Runde ${r.nr}`, tilbake)}
-  <p class="dempet">${valgt ? `Trykk på den som skal bytte plass med ${esc(navn(valgt))}.` : 'Trykk på to spillere for å la dem bytte plass.'}</p>
-  ${baner.map(b => {
-    const endret = b.kamper.filter(k => { const f = fra.kamper.find(x => nokkel(x) === nokkel(k)); return [...k.a, ...k.b].join() !== [...f.a, ...f.b].join(); });
-    return `<section class="stabel"><div class="rad"><h2 class="vokser">Bane ${b.bane}</h2>${endret.length ? `<span class="varsel liten">${endret.some(k => res(r, k)) ? 'Poengene må føres på nytt' : 'Endret'}</span>` : ''}</div>${b.html}</section>`;
-  }).join('')}
-  ${til.hviler.length ? `<section class="stabel"><h2>${sone === 'niva' ? 'Venter' : 'Hviler'}</h2><div class="tolag">${til.hviler.map(knapp).join('')}</div></section>` : ''}
-  <div class="bunn"><button class="knapp hoved" data-gjor="byttLagre" ${til === fra ? 'disabled' : ''}>Lagre</button></div>`;
-}
-
 // ---------- Knapper ----------
 const endre = (sone, felter) => data.lagreOkt(tilstand.okt.id, { [sone]: { ...tilstand.okt[sone], ...felter } });
-function krevRunde(sone) {
-  const runde = trekk(sone);
-  if (!runde) throw brukerfeil(hindring(sone) ?? 'Parene og gruppene går ikke opp på banene. Flytt en spiller til Miks meg.');
-  return runde;
+
+/** Felt for stillingen i kampene som ikke er ført, og avlesning av dem. */
+const stillingsfelt = (r, apne) => `<p>Skriv inn ${r.format === 'best3' ? 'hvor mange game hvert lag har vunnet' : 'stillingen slik den er'}. Lar du begge feltene stå tomme, blir kampen strøket. ${r.sone === 'niva' ? 'Uavgjort teller som uavgjort i ratingen.' : 'Da får alle fire hvilepoeng.'}</p>
+  <div class="rull stabel">${apne.map(k => `<fieldset class="tolag"><legend>Bane ${k.bane}${k.nr ? `, kamp ${k.nr}` : ''}</legend>${['a', 'b'].map(l => `<div><label for="${l}${nokkel(k)}">${esc(og(k[l].map(navn)))}</label><input id="${l}${nokkel(k)}" class="tallfelt" inputmode="numeric" maxlength="2" autocomplete="off"></div>`).join('')}</fieldset>`).join('')}</div>`;
+function lesStillinger(f, apne) {
+  const tall = v => (/^\d+$/.test(v.trim()) ? Number(v) : NaN);
+  return Object.fromEntries(apne.map(k => {
+    const [a, b] = ['a', 'b'].map(l => f[`${l}${nokkel(k)}`].value);
+    return [nokkel(k), a.trim() || b.trim() ? { a: tall(a), b: tall(b) } : null];
+  }));
 }
 
 export const styrValg = {
@@ -125,30 +108,36 @@ export const styrValg = {
     });
   },
   avsluttRunden: el => {
-    const r = runderI(el.dataset.id).at(-1), apne = r.kamper.filter(k => !res(r, k)), b3 = r.format === 'best3', niva = r.sone === 'niva';
-    const felt = k => `<fieldset class="tolag"><legend>Bane ${k.bane}${k.nr ? `, kamp ${k.nr}` : ''}</legend>${['a', 'b'].map(l => `<div><label for="${l}${nokkel(k)}">${esc(og(k[l].map(navn)))}</label><input id="${l}${nokkel(k)}" class="tallfelt" inputmode="numeric" maxlength="2" autocomplete="off"></div>`).join('')}</fieldset>`;
-    dialog(`<h2>Avslutt runde ${r.nr} nå</h2><p>Skriv inn ${b3 ? 'hvor mange game hvert lag har vunnet' : 'stillingen slik den er'}. Lar du begge feltene stå tomme, blir kampen strøket. ${niva ? 'Uavgjort teller som uavgjort i ratingen.' : 'Da får alle fire hvilepoeng.'}</p>
-      <div class="rull stabel">${apne.map(felt).join('')}</div>
+    const r = runderI(el.dataset.id).at(-1), apne = r.kamper.filter(k => !res(r, k));
+    dialog(`<h2>Avslutt runde ${r.nr} nå</h2>${stillingsfelt(r, apne)}
       <button class="knapp fare" type="submit">Avslutt runden</button>`, async f => {
-      const tall = v => (/^\d+$/.test(v.trim()) ? Number(v) : NaN);
-      const s = Object.fromEntries(apne.map(k => {
-        const [a, b] = ['a', 'b'].map(l => f[`${l}${nokkel(k)}`].value);
-        return [nokkel(k), a.trim() || b.trim() ? { a: tall(a), b: tall(b) } : null];
-      }));
+      const s = lesStillinger(f, apne);
       await data.endreRunde(tilstand.okt.id, r.id, naa => avsluttRunde(naa, s));
       toast(`Runde ${r.nr} er avsluttet`);
     });
   },
   avsluttSone: el => {
-    const sone = el.dataset.id, runder = runderI(sone), r = runder.at(-1), ferdig = erFerdig(r), fort = Object.keys(r.resultat).length, niva = sone === 'niva';
-    const siste = runder.findLast(erFerdig);
-    if (niva && !sluttresultat(runder, rating).length) { toast('Ingen kamper er ført. Bruk Avbryt uten å lagre.'); return; }
+    const sone = el.dataset.id, runder = runderI(sone), r = runder.at(-1), niva = sone === 'niva', apne = r.kamper.filter(k => !res(r, k));
+    const ingen = !Object.keys(r.resultat).length;
     dialog(`<h2>Avslutte ${NAVN[sone]}?</h2>
-      <p>${ferdig ? 'Alle rundene teller i resultatet.' : fort ? `Runde ${r.nr} er ikke ferdig. Kampene som er ført, teller${niva ? ' i ratingen' : ''}. ${niva && siste ? `Plasseringen blir fra runde ${siste.nr}.` : ''}` : `Runde ${r.nr} er ikke ført, og blir slettet.`}</p>
+      ${apne.length ? `<p>Runde ${r.nr} er ikke ferdig.${ingen && r.nr > 1 ? ' Lar du alt stå tomt, blir hele runden slettet.' : ''}</p>${stillingsfelt(r, apne)}` : '<p>Alle rundene teller i resultatet.</p>'}
       ${niva ? '<p>Ny rating lagres for alle som har spilt.</p>' : ''}
-      <button class="knapp fare" type="submit">Avslutt og vis resultatet</button>`, async () => {
-      const naa = runderI(sone);
-      await data.avsluttSone(tilstand.okt.id, sone, !ferdig && !fort && r.nr > 1 ? r.id : null, niva ? sluttresultat(naa, rating) : null);
+      <button class="knapp fare" type="submit">Avslutt og vis resultatet</button>`, async f => {
+      const s = lesStillinger(f, apne), tom = ingen && Object.values(s).every(x => !x);
+      let med = runder;
+      if (tom && r.nr > 1) med = runder.slice(0, -1);
+      else if (apne.length) {
+        if (niva && !sluttresultat([...runder.slice(0, -1), { ...r, ...avsluttRunde(r, s) }], rating).length) throw brukerfeil('Ingen kamper er ført. Skriv inn minst én stilling, eller bruk Avbryt uten å lagre.');
+        // Resultatet regnes av det som faktisk ble lagret, i tilfelle noen førte en kamp samtidig.
+        let lagret;
+        await data.endreRunde(tilstand.okt.id, r.id, naa => {
+          const felter = avsluttRunde(naa, s);
+          lagret = { ...naa, ...felter };
+          return felter;
+        });
+        med = [...runder.slice(0, -1), lagret];
+      }
+      await data.avsluttSone(tilstand.okt.id, sone, tom && r.nr > 1 ? r.id : null, niva ? sluttresultat(med, rating) : null);
       location.hash = RESULTAT[sone];
     });
   },
@@ -161,17 +150,5 @@ export const styrValg = {
       toast(`${NAVN[sone]} er avbrutt`);
       location.hash = '#styr';
     });
-  },
-  byttVelg: el => {
-    const { id } = el.dataset, { valgt } = bytte;
-    if (valgt && valgt !== id) bytte.til = byttSpillere(bytte.til, valgt, id);
-    bytte.valgt = valgt ? null : id;
-    tilstand.tegn();
-  },
-  byttLagre: async el => {
-    const { sone, fra, til } = bytte;
-    if (!await lagre(el, () => data.endreRunde(tilstand.okt.id, fra.id, r => lagreBytte(r, fra, til)))) return;
-    toast('Banene er endret');
-    location.hash = `#styr/${sone}`;
   },
 };

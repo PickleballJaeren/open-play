@@ -5,7 +5,8 @@
 //   poeng     summen i hver kamp, for eksempel 15
 //   format    'poeng' | 'best3' (best av 3 finnes bare i Nivåspill)
 //   kamper    [{ bane, nr, a: [id, id], b: [id, id], hviler, poeng }]
-//             nr, hviler og poeng finnes bare i Nivåspill, der hver bane har flere kamper
+//             nr, hviler og poeng finnes bare i Nivåspill, der hver bane har flere kamper.
+//             ute: [id] er spillere som har gått fra banen midt i runden
 //   hviler    [id] som ikke er på noen bane
 //   resultat  { nøkkel: { a: 9, b: 6 } } eller { strok: true }. Best av 3: { a: 2, b: 1, games: [{ a, b }] }
 //   sist      nøkkelen som ble ført sist (brukes av databasereglene)
@@ -86,10 +87,51 @@ export function byttSpillere(runde, x, y) {
     hviler: runde.hviler.map(b),
   };
 }
-/** Feltene som skrives etter ombytting. fra er runden slik admin så den, til er den nye. */
+const like = (r, fra) => r.kamper.length === fra.kamper.length && r.kamper.every((k, i) => sammeKamp(k, fra.kamper[i]) && String(k.ute ?? '') === String(fra.kamper[i].ute ?? ''));
+/** Er rundene satt opp likt? Poengene kan være ulike. */
+export const sammeOppsett = (x, y) => like(x, y) && x.hviler.join() === y.hviler.join();
+
+/** Feltene som skrives etter ombytting eller flytting. fra er runden slik admin så den, til er den nye. */
 export function lagreBytte(runde, fra, til) {
-  if (!runde.kamper.every((k, i) => sammeKamp(k, fra.kamper[i]))) throw brukerfeil('Banene er endret av noen andre. Gå tilbake og prøv igjen.');
-  const resultat = { ...runde.resultat };
-  til.kamper.forEach((k, i) => { if (!sammeKamp(k, runde.kamper[i])) delete resultat[nokkel(k)]; });
+  if (!like(runde, fra)) throw brukerfeil('Banene er endret av noen andre. Gå tilbake og prøv igjen.');
+  const resultat = {};
+  for (const k of til.kamper) {
+    const n = nokkel(k), gml = runde.kamper.find(x => nokkel(x) === n);
+    if (runde.resultat[n] && sammeKamp(k, gml) && kampsum(til, k) === kampsum(runde, gml)) resultat[n] = runde.resultat[n];
+  }
   return { kamper: til.kamper, hviler: til.hviler, resultat };
+}
+
+// ---------- Når noen går midt i en runde ----------
+
+const medI = (k, id) => k.a.includes(id) || k.b.includes(id) || k.hviler === id;
+/** Kampene spilleren er satt opp i, som ikke er ført ennå. */
+export const apneKamper = (r, id) => r.kamper.filter(k => !res(r, k) && medI(k, id));
+
+// I Nivåspill har banen flere kamper, og de som er ført står på den som spilte dem. ute er de som har
+// gått fra banen, så de ikke rangeres og rykker opp eller ned i stedet for dem som er igjen.
+const settUte = (runde, id, inn = null) => {
+  const baner = new Set(apneKamper(runde, id).map(k => k.bane));
+  return k => (k.nr && baner.has(k.bane) ? { ...k, ute: [...new Set([...(k.ute ?? []), id])].filter(x => x !== inn) } : k);
+};
+
+/** ny overtar plassen til ut i kampene som ikke er ført. Stillingen i kampen beholdes. */
+export function byttUt(runde, ut, ny) {
+  const apne = new Set(apneKamper(runde, ut).map(nokkel));
+  if (!apne.size) throw brukerfeil('Kampene til spilleren er alt ført. Meld av spilleren i stedet.');
+  if (apneKamper(runde, ny).length) throw brukerfeil('Den nye spilleren er alt på en bane.');
+  const b = id => (id === ut ? ny : id), merk = settUte(runde, ut, ny);
+  return {
+    kamper: runde.kamper.map(k => (apne.has(nokkel(k)) ? { ...k, a: k.a.map(b), b: k.b.map(b), ...(k.hviler ? { hviler: b(k.hviler) } : {}) } : k)).map(merk),
+    hviler: runde.hviler.filter(id => id !== ny),
+  };
+}
+
+/** Stryker kampene spilleren skulle spilt. De andre kampene på banen kan spilles videre. */
+export function strykFor(runde, ut) {
+  const spiller = apneKamper(runde, ut).filter(k => k.hviler !== ut);
+  return {
+    kamper: runde.kamper.map(settUte(runde, ut)),
+    resultat: { ...runde.resultat, ...Object.fromEntries(spiller.map(k => [nokkel(k), { strok: true }])) },
+  };
 }

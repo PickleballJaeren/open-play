@@ -1,6 +1,6 @@
 // Ren logikk for Nivåspill: banefordeling, opprykk og nedrykk, plassering og rating.
 // Reglene og ratingformelen er de samme som i Konkurranse i PB Americano.
-import { alle, erFerdig, res } from './runde.js';
+import { alle, erFerdig, res, byttSpillere } from './runde.js';
 
 export const START = 1000;
 /** Ratingen til en spiller. Har han ikke spilt Nivåspill før, gjelder startnivået. */
@@ -19,12 +19,40 @@ function kamperPa(bane, ider, poeng) {
   }));
 }
 
+/** Baner spilleren kan flyttes til: fra en bane med fem, eller utenfra, til en med fire. Har noen gått, kan banen ha tre. */
+export function flyttbare(runde, id) {
+  const baner = banerI(runde), fra = baner.find(b => b.ider.includes(id));
+  return fra && fra.ider.length < 5 ? [] : baner.filter(b => b !== fra && [3, 4].includes(b.ider.length)).map(b => b.bane);
+}
+/** Flytter én spiller. Begge banene får nytt kampoppsett, så kampene der må spilles på nytt. */
+export function flyttSpiller(runde, id, bane) {
+  const kamper = banerI(runde).flatMap(b => {
+    if (b.bane === bane) return kamperPa(bane, [...b.ider, id], runde.poeng);
+    return b.ider.includes(id) ? kamperPa(b.bane, b.ider.filter(x => x !== id), runde.poeng) : b.kamper;
+  });
+  return { ...runde, kamper, hviler: runde.hviler.filter(x => x !== id) };
+}
+
+/** To bytter plass. Har noen gått fra en av banene, får den nytt kampoppsett, så ingen må spille mot en som er borte. */
+export function byttPlass(runde, x, y) {
+  const til = byttSpillere(runde, x, y), b = id => (id === x ? y : id === y ? x : id);
+  return {
+    ...til,
+    kamper: banerI(runde).flatMap(({ bane, ider, kamper }) => {
+      if (!ider.includes(x) && !ider.includes(y)) return kamper;
+      if (!kamper.some(k => k.ute?.length)) return til.kamper.filter(k => k.bane === bane);
+      return ider.length < 4 ? kamper : kamperPa(bane, ider.map(b), runde.poeng);
+    }),
+  };
+}
+
 /** Banene i en runde, øverst først: [{ bane, ider, kamper }] */
 export function banerI(runde) {
   const nr = [...new Set(runde.kamper.map(k => k.bane))].sort((a, b) => a - b);
   return nr.map(bane => {
     const kamper = runde.kamper.filter(k => k.bane === bane);
-    return { bane, kamper, ider: [...new Set(kamper.flatMap(k => [...k.a, ...k.b]))] };
+    const ute = new Set(kamper.flatMap(k => k.ute ?? []));
+    return { bane, kamper, ider: [...new Set(kamper.flatMap(k => [...k.a, ...k.b]))].filter(id => !ute.has(id)) };
   });
 }
 
@@ -37,6 +65,7 @@ export function rangering(runde, { ider, kamper }, rating = () => START) {
     const game = (x.games ?? []).reduce((sum, g) => sum + g.a - g.b, 0);
     for (const [lag, tegn] of [['a', 1], ['b', -1]]) for (const id of k[lag]) {
       const t = s.get(id), d = tegn * (x.a - x.b);
+      if (!t) continue;   // har gått fra banen
       t.kamper++;
       if (d > 0) t.seire++;
       t.diff += d;

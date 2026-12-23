@@ -163,6 +163,7 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var
 .tvnavn em{font-style:normal;font-weight:400;font-size:.7em;color:var(--dempet)}.tvhviler{margin-top:.4em}
 .tvnavn i{font:500 .9em var(--tall);color:var(--dempet)}.tvnavn small{flex:none;padding:.05em .5em;border-radius:.4em;background:#06121f;color:#fff;font-size:.68em;font-weight:700}
 .tvres{font:500 1.25em/1.15 var(--tall)}.tvferdig .tvnavn{color:var(--dempet)}
+.tvresultat .tvnavn>div{gap:.7em}.tvresultat .vokser{flex:1}.tvresultat strong{font:500 1em var(--tall)}
 .tvny{background:var(--c);color:#06121f}.tvny header,.tvny header b{color:#06121f}
 .tvsone{font:400 1.6em/1 var(--tittel);color:var(--c)}
 .tv-ledig{border-style:dashed}.tv-ledig p{color:var(--dempet);font-weight:400;font-size:.78em}.tv-ledig header b{color:var(--dempet)}

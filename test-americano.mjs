@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { trekkRunde, stilling } from './americano.js';
-import { erFerdig, forKamp, avsluttRunde, byttSpillere, lagreBytte, alle, minKamp } from './runde.js';
+import { erFerdig, forKamp, avsluttRunde, byttSpillere, lagreBytte, byttUt, strykFor, alle, minKamp } from './runde.js';
 
 const slump = (x = 11) => () => (x = (x * 48271) % 2147483647) / 2147483647;
 const spillere = (miks, par = 0, fire = 0) => {
@@ -106,4 +106,14 @@ test('stilling med hvilepoeng, strøket kamp og delt plass', () => {
   assert.deepEqual(s.map(x => [x.id, x.poeng, x.plass, x.kamper]).slice(0, 3), [['a', 9, 1, 1], ['b', 9, 1, 1], ['e', 8, 3, 0]]);
   assert.equal(s.find(x => x.id === 'i').poeng, 8);
   assert.equal(s.at(-1).poeng, 6);
+});
+
+test('bytte ut og stryke i Americano', () => {
+  const r = { ...R, resultat: { 5: { a: 8, b: 7 } } }, e = { ...r, ...byttUt(r, 'a', 'i') };
+  assert.deepEqual([e.kamper[0].a, e.hviler, e.resultat[5].a, e.kamper[0].ute], [['i', 'b'], [], 8, undefined]);
+  assert.throws(() => byttUt(r, 'e', 'ny'), /alt ført/);
+  assert.throws(() => byttUt(r, 'i', 'ny'), /alt ført/);
+  const s = { ...r, ...strykFor(r, 'a') };
+  assert.ok(erFerdig(s));
+  assert.equal(stilling([s]).find(x => x.id === 'b').poeng, 8);
 });
