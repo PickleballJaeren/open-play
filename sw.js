@@ -1,0 +1,49 @@
+// Gjør at appen åpner uten nett. Øk VERSJON når filer legges til eller fjernes under SKALL.
+const VERSJON = 1;
+const CACHE = `openplay-${VERSJON}`;
+const FAST = 'openplay-fast';   // Firebase-biblioteket: adressen har versjon og endres aldri
+const SKALL = [
+  './', 'styles.css', 'manifest.json', 'ikon-192.png',
+  'bebas-neue.woff2', 'dm-mono.woff2', 'dm-sans.woff2',
+  'app.js', 'konfig.js', 'navn.js', 'ui.js', 'lager.js', 'tilstand.js',
+  'data.js', 'data-lokal.js', 'data-firebase.js',
+  'skjerm-hjem.js', 'skjerm-hvem.js', 'skjerm-spillere.js',
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SKALL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(navn => Promise.all(navn.filter(n => n.startsWith('openplay-') && n !== CACHE && n !== FAST).map(n => caches.delete(n))))
+    .then(() => self.clients.claim()));
+});
+
+async function hentFast(foresporsel) {
+  const c = await caches.open(FAST), lagret = await c.match(foresporsel);
+  if (lagret) return lagret;
+  const svar = await fetch(foresporsel);
+  if (svar.ok || svar.type === 'opaque') c.put(foresporsel, svar.clone());
+  return svar;
+}
+
+// Nettet først, så alle får nyeste versjon. Lagret kopi når nettet mangler.
+async function hentEgen(foresporsel) {
+  const c = await caches.open(CACHE);
+  try {
+    const svar = await fetch(foresporsel);
+    if (svar.ok) c.put(foresporsel, svar.clone());
+    return svar;
+  } catch (e) {
+    const lagret = await c.match(foresporsel, { ignoreSearch: true }) ?? (foresporsel.mode === 'navigate' ? await c.match('./') : null);
+    if (lagret) return lagret;
+    throw e;
+  }
+}
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin === location.origin) e.respondWith(hentEgen(e.request));
+  else if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebase')) e.respondWith(hentFast(e.request));
+});

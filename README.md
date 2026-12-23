@@ -1,0 +1,90 @@
+# Open Play
+
+App for Open Play-treningene i Pickleball Jæren. Dette er **trinn 1, grunnmuren**: appskall, spillerregistrering, adminlås med PIN på server og databaseregler. Påmelding og baner kommer i trinn 2.
+
+Så lenge `konfig.js` er tom, går appen i prøvemodus og lagrer bare på enheten.
+
+## Sett opp første gang
+
+Knappene i Firebase kan ha litt andre navn enn her.
+
+### 1. Lag Firebase-prosjektet
+1. Gå til https://console.firebase.google.com og opprett et **nytt** prosjekt, for eksempel `open-play-jaeren`. Ikke bruk prosjektet til de gamle appene.
+2. Oppgrader prosjektet til **Blaze**, og sett et budsjettvarsel, for eksempel 50 kr i måneden. Et varsel gir beskjed, men stopper ikke bruken.
+3. **Authentication**: trykk Kom i gang, og slå på **Anonym** (Anonymous) under påloggingsmetoder.
+4. **Firestore Database**: opprett databasen i produksjonsmodus med plassering **europe-north1 (Finland)**. Plasseringen kan ikke endres senere.
+5. **Prosjektinnstillinger**: legg til en **nettapp** og kopier verdiene i `firebaseConfig`.
+
+### 2. Legg koden på GitHub
+1. Opprett repoet `open-play` og last opp alle filene rett i repoet, uten mapper. Behold filnavnene.
+2. Åpne `konfig.js` på GitHub, og lim inn verdiene fra forrige punkt mellom anførselstegnene.
+
+PIN-koden skal **aldri** inn i repoet.
+
+### 3. Legg ut appen
+Åpne **Cloud Shell** fra Firebase-konsollen. Det er en terminal i nettleseren der du alt er logget inn. Bytt ut `PROSJEKT-ID` med id-en til prosjektet, og kjør én linje om gangen:
+
+```
+git clone https://github.com/PickleballJaeren/open-play.git
+cd open-play
+firebase use PROSJEKT-ID
+npm install
+firebase functions:secrets:set ADMIN_PIN
+firebase deploy
+```
+
+`secrets:set` spør etter PIN-koden. Velg **seks siffer**, og ikke en PIN dere bruker i de gamle appene. Første `deploy` kan feile mens Google klargjør tjenestene. Vent et par minutter og kjør den igjen.
+
+Til slutt vises adressen til appen, vanligvis `https://PROSJEKT-ID.web.app`.
+
+### 4. Kontroller databasereglene
+Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør dette i Cloud Shell, i mappen `open-play`:
+
+```
+npm run test:regler
+```
+
+Alle fem testene skal bestå. Testene krever Java.
+
+### 5. Prøv appen
+- Linjen «Prøvemodus» skal være borte.
+- Legg inn deg selv på mobilen, og sjekk at navnet dukker opp på en annen enhet.
+- Trykk på hengelåsen, skriv feil PIN og så riktig PIN.
+- Åpne **Spillere**, og sett startnivå på en spiller.
+
+## Når koden endres
+```
+cd open-play
+git pull
+npm install
+firebase deploy
+```
+Nye filer som nettleseren trenger, må også inn i listen i `sw.js`, og `VERSJON` økes. Nye filer som *ikke* skal ligge åpent på nettet, må inn under `hosting.ignore` i `firebase.json`.
+
+## Bytte PIN
+```
+firebase functions:secrets:set ADMIN_PIN
+firebase deploy --only functions
+```
+Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30 dager.
+
+## Slik henger det sammen
+| Del | Fil |
+|---|---|
+| Oppstart og navigasjon | `app.js` |
+| Skjermer | `skjerm-*.js` |
+| Regler for navn (testet) | `navn.js` |
+| Eneste fil som snakker med Firebase | `data-firebase.js` |
+| Prøvemodus uten Firebase | `data-lokal.js` |
+| PIN-sjekk på serveren | `server.js` og `server-pin.js` |
+| Hva som legges ut hvor | `firebase.json` |
+| Automatiske tester | `test-*.mjs` |
+| Hvem som får lese og skrive | `firestore.rules` |
+
+Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til i `firestore.rules` og `server.js`, og appen må få klubbvalg.
+
+## Sikkerhet
+- Spillere logger ikke inn, så hvem som helst med adressen kan se navnene og legge inn et navn. Bare admin kan endre og fjerne.
+- PIN-koden sjekkes på serveren. Etter 8 forsøk på et kvarter fra samme nett, eller 30 i timen for hele klubben, stopper den.
+
+Skriftene Bebas Neue, DM Sans og DM Mono følger med under SIL Open Font License 1.1.

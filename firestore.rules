@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Alle som åpner appen får en anonym bruker. Admin-tilgangen legges i
+    // innloggingen av serveren (server.js) etter riktig PIN, og har
+    // en utløpstid. Den kan ikke settes eller endres fra nettleseren.
+    function innlogget() { return request.auth != null; }
+    function kjentKlubb(klubbId) { return klubbId in ['pickleball-jaeren']; }
+    function erAdmin(klubbId) {
+      return innlogget()
+        && request.auth.token.get('admin', {}).get(klubbId, 0) > request.time.toMillis();
+    }
+
+    match /klubber/{klubbId}/spillere/{spillerId} {
+      function gyldigSpiller(s) {
+        return s.keys().hasOnly(['navn', 'startrating', 'aktiv', 'opprettet', 'opprettetAv'])
+          && s.keys().hasAll(['navn', 'startrating', 'aktiv', 'opprettet', 'opprettetAv'])
+          && s.navn is string && s.navn.size() >= 2 && s.navn.size() <= 40
+          && s.startrating is int && s.startrating >= 500 && s.startrating <= 2000
+          && s.aktiv is bool;
+      }
+
+      allow read: if innlogget() && kjentKlubb(klubbId);
+
+      // Spillere legger inn seg selv, alltid på 1000. Startnivå settes av admin.
+      allow create: if innlogget() && kjentKlubb(klubbId)
+        && spillerId.size() >= 2 && spillerId.size() <= 60
+        && gyldigSpiller(request.resource.data)
+        && request.resource.data.startrating == 1000
+        && request.resource.data.aktiv == true
+        && request.resource.data.opprettet == request.time
+        && request.resource.data.opprettetAv == request.auth.uid;
+
+      allow update: if kjentKlubb(klubbId) && erAdmin(klubbId)
+        && gyldigSpiller(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['navn', 'startrating', 'aktiv']);
+
+      // Spillere fjernes ved å sette aktiv til false, så gamle resultater beholder navnet.
+      allow delete: if false;
+    }
+
+    // Alt annet er stengt, også pinForsok, som bare serveren bruker.
+  }
+}
