@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byttPlass, flyttbare, flyttSpiller, nesteNiva, banerI, rangering, flytting, nyRating, sluttresultat } from './nivaspill.js';
+import { banestorrelser, poengMedFem, uavgjort, byttPlass, flyttbare, flyttSpiller, nesteNiva, banerI, rangering, flytting, nyRating, sluttresultat } from './nivaspill.js';
 import { byttUt, strykFor, apneKamper, best3, forKamp, avsluttRunde, nokkel, erFerdig, alle, byttSpillere, lagreBytte, vinnerpoeng } from './runde.js';
 
 const slump = (x = 5) => () => (x = (x * 48271) % 2147483647) / 2147483647;
@@ -164,4 +164,21 @@ test('bytte plass når noen har gått fra banen', () => {
   const t = { ...r, ...strykFor(r, ut) };
   assert.deepEqual(flyttbare(t, 'ny'), [1, 2]);
   assert.deepEqual(banerI(flyttSpiller(t, 'ny', 1)).map(b => b.ider.length), [4, 4]);
+});
+
+test('størrelsen på banene er den samme som runden får', () => {
+  assert.deepEqual([[3, 2], [8, 2], [9, 2], [13, 3], [14, 3], [17, 3], [12, 5], [29, 7], [9, 0]].map(([n, b]) => banestorrelser(n, b)), [[], [4, 4], [4, 5], [4, 4, 5], [4, 5, 5], [5, 5, 5], [4, 4, 4], [4, 4, 4, 4, 4, 4, 5], []]);
+  for (let n = 4; n < 40; n++) for (let b = 1; b < 8; b++) {
+    const r = nesteNiva(Array.from({ length: n }, (_, i) => ({ id: `s${i}` })), [], Array.from({ length: b }, (_, i) => i + 1), { poeng: 15 });
+    assert.deepEqual(banestorrelser(n, b), banerI(r).map(x => x.ider.length));
+  }
+});
+test('poeng med fem spillere, og når en kamp kan ende uavgjort', () => {
+  assert.deepEqual([11, 13, 15, 20, 21, 25].map(poengMedFem), [7, 8, 9, 12, 13, 15]);
+  assert.deepEqual(uavgjort(15, [4, 5]), { summer: [], velg: [] });
+  assert.deepEqual(uavgjort(13, [4, 5]), { summer: [8], velg: [11, 15] });
+  assert.deepEqual(uavgjort(13, [4]), { summer: [], velg: [] });
+  assert.deepEqual(uavgjort(20, [4, 5]), { summer: [20, 12], velg: [19, 21] });
+  assert.deepEqual(uavgjort(14, [4]), { summer: [14], velg: [13, 15] });
+  assert.deepEqual(uavgjort(50, [4]).velg, [49]);
 });

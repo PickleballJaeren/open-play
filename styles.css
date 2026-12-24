@@ -236,3 +236,5 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var
 .velgere:has(label:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
 .testene .velgere{margin:8px 0}
 .velgtest{flex-direction:row;align-items:center}.velgtest strong{font-size:18px}.velgtest b{font:400 40px/1 'Bebas Neue',sans-serif;white-space:nowrap}.kryss .vokser{flex:1}
+/* Kampformat i Nivåspill */
+.formatinfo{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:var(--felt)}.formatantall{min-width:84px;color:var(--dempet)}

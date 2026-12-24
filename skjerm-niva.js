@@ -66,6 +66,7 @@ export function nivabane() {
     <section class="plakat niva"><strong>Alle spiller med alle</strong><span class="plakattittel">Kamp ${naa.nr} av ${b.kamper.length}</span>
       <span>${r.format === 'best3' ? 'Best av 3 game til 11.' : `Spill til dere har ${naa.poeng} poeng til sammen.`}${naa.hviler ? ` ${naa.hviler === id ? 'Du' : esc(navn(naa.hviler))} hviler denne kampen.` : ''}</span></section>
     ${kamprader(r, b)}
+    ${b.ider.length === 5 ? `<p class="kort liten">${r.format === 'best3' ? 'Dere er fem på banen og spiller fem kamper. Én hviler i hver kamp.' : 'Dere er fem på banen og spiller fem kortere kamper. Én hviler i hver kamp.'}</p>` : ''}
     <p class="dempet liten">Etter ${b.kamper.length} kamper rangeres dere etter seire, så poengforskjell.</p>
     <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, naa)}">Registrer kamp ${naa.nr}</a><a class="knapp" href="#nivaresultat">Alle banene</a></div>`;
   }

@@ -6,6 +6,8 @@ import { data } from './data.js';
 import { bestemt, egetValg, erStartet, planfeil } from './deler.js';
 import { TESTER } from './tester.js';
 import { SONER, OVELSER, dagens, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre, banetekst, sumBaner, sonenavn } from './pamelding.js';
+import { banestorrelser, poengMedFem, uavgjort } from './nivaspill.js';
+import { runderI } from './neste-runde.js';
 import { foreslaGruppebaner, storrelser, gruppebaner, gruppenavn, MAKS_GRUPPER } from './nivagrupper.js';
 
 const FORMAT = { niva: 'poeng', poengNiva: 15, poengSosial: 15 };
@@ -64,6 +66,19 @@ function lesDel(d, gammel) {
 }
 
 // ---------- Fordele baner ----------
+/** Det poengvalget i Nivåspill betyr på banene, også når noen må være fem. */
+function nivaformat(antall, baner, format) {
+  const forrige = tilstand.okt.niva?.status === 'spiller' ? runderI('niva').at(-1) : null;
+  const storrelser = banestorrelser(antall, baner.length, forrige), fem = baner.filter((_, i) => storrelser[i] === 5);
+  const hvem = `${banetekst(fem)} får fem spillere`;
+  if (format.niva === 'best3') return `<p class="dempet liten">Game til 11, vinn med 2.</p>${fem.length ? `<p class="varsel liten">${hvem} og fem fulle kamper. ${fem.length === baner.length ? 'Runden tar mye lengre tid enn med fire.' : `${fem.length > 1 ? 'De' : 'Den'} bruker mye lengre tid enn de andre.`}</p>` : ''}`;
+  const { summer, velg } = uavgjort(format.poengNiva, storrelser.length ? storrelser : [4]), linje = (a, b) => `<div class="rad liten"><span class="formatantall">${a}</span><span>${b}</span></div>`;
+  return `<div class="formatinfo">${fem.length ? `${fem.length < storrelser.length ? linje('4 spillere', `3 kamper til ${format.poengNiva}`) : ''}${linje('5 spillere', `5 kamper til ${poengMedFem(format.poengNiva)}`)}
+      <p class="dempet liten">${hvem}. Kampene der er kortere, så ${fem.length < storrelser.length ? 'banene blir ferdige omtrent samtidig' : 'runden ikke tar lengre tid enn med fire'}.</p>`
+    : `<p class="dempet liten">3 kamper til ${format.poengNiva} på hver bane.</p>`}
+    ${summer.length ? `<p class="varsel liten">Kampene til ${summer.join(' og ')} kan ende uavgjort. Velg ${velg.join(' eller ')} for å unngå det.</p>` : ''}</div>`;
+}
+
 let utkast = null;
 
 export function baner(_, ny) {
@@ -96,7 +111,7 @@ export function baner(_, ny) {
     ${okt.soner.includes('niva') ? `<div class="velger to" role="group" aria-label="Kampformat i Nivåspill">
       <button data-gjor="format" data-id="poeng" aria-pressed="${format.niva === 'poeng'}">Nivåspill til poeng</button>
       <button data-gjor="format" data-id="best3" aria-pressed="${format.niva === 'best3'}">Nivåspill best av 3</button></div>
-      ${format.niva === 'poeng' ? poengrad('poengNiva', 'Nivåspill') : '<p class="dempet liten">Game til 11, vinn med 2.</p>'}` : ''}
+      ${format.niva === 'poeng' ? poengrad('poengNiva', 'Nivåspill') : ''}${nivaformat(n.niva, numre.niva, format)}` : ''}
     ${okt.soner.includes('sosial') ? poengrad('poengSosial', sonenavn('sosial', okt)) : ''}</section>` : ''}
   <div class="bunn"><p class="dempet liten midt">${okt.fordeling ? (uenig ? 'Spillerne ser fortsatt den forrige fordelingen.' : [okt.sosial, okt.niva].some(x => x?.status === 'spiller') ? 'Endringer gjelder fra neste runde.' : 'Spillerne ser denne fordelingen nå.') : 'Spillerne ser ikke banene før du viser dem.'}</p>
     <button class="knapp hoved" data-gjor="visBaner">${delt && f.sosial ? 'Lagre og se gruppene' : okt.fordeling ? 'Lagre' : 'Vis banene til spillerne'}</button></div>`;

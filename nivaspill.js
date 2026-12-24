@@ -10,12 +10,15 @@ export const ratingTil = s => s?.rating ?? s?.startrating ?? START;
 const FIRE = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];
 const FEM = [[0, 1, 2, 3, 4], [0, 2, 1, 4, 3], [0, 3, 2, 4, 1], [0, 4, 1, 3, 2], [1, 2, 3, 4, 0]];
 
+/** Poengsummen i kampene på en bane med fem. Fem kamper tar da omtrent like lang tid som tre på de andre banene. */
+export const poengMedFem = poeng => Math.round(poeng * 3 / 5);
+
 /** Kampene på en bane. Med fem spillere er det fem kamper, så hver kamp er kortere. */
 function kamperPa(bane, ider, poeng) {
   const fem = ider.length === 5;
   return (fem ? FEM : FIRE).map(([w, x, y, z, h], i) => ({
     bane, nr: i + 1, a: [ider[w], ider[x]], b: [ider[y], ider[z]],
-    ...(fem ? { hviler: ider[h] } : {}), poeng: fem ? Math.round(poeng * 3 / 5) : poeng,
+    ...(fem ? { hviler: ider[h] } : {}), poeng: fem ? poengMedFem(poeng) : poeng,
   }));
 }
 
@@ -93,6 +96,24 @@ function stige(runde, rating) {
 }
 
 /**
+ * Hvor mange spillere det blir på hver bane, øverst først: [4, 4, 5]. Er det flere enn fem per bane, venter resten.
+ * Banene beholder størrelsen fra forrige runde når antallet er det samme. Ellers får de nederste banene fem.
+ */
+export function banestorrelser(spillere, baner, forrige) {
+  const antall = Math.min(baner, Math.floor(spillere / 4)), plass = Math.min(spillere, antall * 5);
+  const gamle = forrige ? banerI(forrige).map(b => b.ider.length) : [];
+  if (antall && gamle.length === antall && gamle.reduce((s, x) => s + x, 0) === plass) return gamle;
+  return Array.from({ length: antall }, (_, i) => (i >= antall * 5 - plass ? 5 : 4));
+}
+
+/** Kan en kamp ende uavgjort på en bane med fire eller fem? Gir summene det gjelder, og de nærmeste valgene som unngår det. */
+export function uavgjort(poeng, storrelser) {
+  const summer = p => [...new Set(storrelser.map(s => (s === 5 ? poengMedFem(p) : p)))], like = p => summer(p).filter(x => x % 2 === 0);
+  const naermest = steg => { for (let p = poeng + steg; p >= 5 && p <= 50; p += steg) if (!like(p).length) return p; return null; };
+  return { summer: like(poeng), velg: like(poeng).length ? [naermest(-1), naermest(1)].filter(Boolean) : [] };
+}
+
+/**
  * Setter opp neste runde. pameldte er [{ id }], runder er de som er spilt, baner er banenumrene.
  * Runde 1 går etter rating. Er det flere enn fem per bane, venter de nederste, og kommer inn igjen runden etter.
  */
@@ -118,11 +139,7 @@ export function nesteNiva(pameldte, runder, baner, { poeng, format = 'poeng', ra
     if (forMange > fra) venter.push(...rekke.splice(-(forMange - fra)));
   }
 
-  // Banene beholder størrelsen når antallet er det samme. Ellers får de nederste banene fem.
-  const gamle = forrige ? banerI(forrige).map(b => b.ider.length) : [];
-  const behold = gamle.length === antall && gamle.reduce((s, x) => s + x, 0) === rekke.length;
-  const fem = rekke.length - antall * 4;
-  const storrelser = behold ? gamle : Array.from({ length: antall }, (_, i) => (i >= antall - fem ? 5 : 4));
+  const storrelser = banestorrelser(n, baner.length, forrige);
   const nummer = [...baner].sort((a, b) => a - b);
   const kamper = storrelser.flatMap((s, i) => kamperPa(nummer[i], rekke.splice(0, s), poeng));
   return { sone: 'niva', nr: (forrige?.nr ?? 0) + 1, poeng, format, kamper, hviler: venter, resultat: {}, sist: null };
