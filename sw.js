@@ -1,5 +1,5 @@
 // Gjør at appen åpner uten nett. Øk VERSJON når filer legges til eller fjernes under SKALL.
-const VERSJON = 15;
+const VERSJON = 16;
 const CACHE = `openplay-${VERSJON}`;
 const FAST = 'openplay-fast';   // Firebase-biblioteket: adressen har versjon og endres aldri
 const SKALL = [

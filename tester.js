@@ -17,10 +17,10 @@ export const TESTER = [
   { id: 'crosscourt', navn: 'Crosscourt Dink', kort: 'Dink', ovelse: 'dink', tekst: 'Hvor mange dinker klarer du diagonalt? Stopp på 30.', sporsmal: 'Hvor mange dinker?',
     husk: 'Tell bare dine egne dinker som lander i kjøkkenet på skrå. Stopp på 30.',
     regler: ['Stå diagonalt ved kjøkkenlinjen.', 'Tell bare <strong>dine</strong> dinker som lander i kjøkkenet på skrå. Stopp på 30.', 'Forsøket er over når du bommer. Bommer makkeren, fortsetter du der du var.', 'Ta fem forsøk. Snittet delt på 3 er poengsummen din.'] },
-  { id: 'block', navn: 'Volley Block', kort: 'Block', ovelse: 'volley', tekst: 'Hvor mange av 10 drives blokkerer du ned i føttene på mater?', sporsmal: 'Hvor mange av 10 traff målsonen?',
+  { id: 'block', teip: true, navn: 'Volley Block', kort: 'Block', ovelse: 'volley', tekst: 'Hvor mange av 10 drives blokkerer du ned i føttene på mater?', sporsmal: 'Hvor mange av 10 traff målsonen?',
     husk: 'Mater driver fra grunnlinjen. Blokken teller når den lander i målsonen, de bakerste 2,2&nbsp;m.',
     regler: ['Mater slår 10 kontrollerte drives per serie.', 'Blokker ballen ned i føttene på mater.', '1 poeng når ballen lander i målsonen.', 'Ta fem serier. Snittet er poengsummen din.'] },
-  { id: 'grunnslag', navn: 'Grunnslag', kort: 'Grunnslag', ovelse: 'grunnslag', tekst: 'Hvor mange av 5 forehand og 5 backhand lander dypt?', sporsmal: 'Hvor mange traff målsonen?',
+  { id: 'grunnslag', teip: true, navn: 'Grunnslag', kort: 'Grunnslag', ovelse: 'grunnslag', tekst: 'Hvor mange av 5 forehand og 5 backhand lander dypt?', sporsmal: 'Hvor mange traff målsonen?',
     husk: 'Slå 5 forehand og 5 backhand. Ballen teller når den lander i målsonen, de bakerste 2,2&nbsp;m.',
     regler: ['Mater slår kontrollerte baller til deg.', 'Slå 5 forehand og 5 backhand per serie.', '1 poeng når ballen lander i målsonen.', 'Ta fem serier. Snittet er poengsummen din.'] },
 ];
@@ -34,6 +34,12 @@ export function testnavn(ider, felt = 'navn') {
   const l = [...TESTER, ...GAMLE].filter(t => ider?.includes(t.id)).map(t => t[felt]);
   return l.length > 1 ? `${l.slice(0, -1).join(', ')} og ${l.at(-1)}` : l[0] ?? '';
 }
+
+/** Hvor mange tester hver spiller skal ta i treningen. Treninger fra før versjon 16 har ikke antallTester, og der tar alle alle. */
+export const testkrav = okt => Math.min(okt.antallTester ?? TESTER.length, okt.tester?.length ?? 0);
+const ANTALL = ['', 'Én', 'To', 'Tre'];
+/** 'Crosscourt Dink og Volley Block', eller 'To av disse: …' når spillerne velger selv. */
+export const testplan = okt => (testkrav(okt) < (okt.tester?.length ?? 0) ? `${ANTALL[testkrav(okt)]} av disse: ` : '') + testnavn(okt.tester);
 
 // ---------- Poeng ----------
 const rund = v => Math.round(v * 10) / 10;

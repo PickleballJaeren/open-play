@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lagPar, settOppTest, endretTest, oppdaterTest, byttTest, tatt, erFerdigMed, halvdel, banenr } from './testbane.js';
+import { lagPar, settOppTest, endretTest, oppdaterTest, byttTest, tatt, erFerdigMed, foreslaRekke, halvdel, banenr } from './testbane.js';
 import { tell, foreslaBaner, sonestatus, endringer, opptatt, ryddPameldte, sumBaner, banenumre } from './pamelding.js';
 import { fordelt, del2, laaste, planfeil, plantekst, planinfo, planmerke, ikkeStartet, standard } from './deler.js';
-import { testnavn } from './tester.js';
+import { testnavn, testkrav, testplan } from './tester.js';
 
 const R = { a: 1300, b: 1290, c: 1100, d: 1090, e: 1080, f: 900, g: 890 }, rating = id => R[id] ?? 1000;
 const P = (id, med = []) => ({ id, sone: 'test', maate: med.length ? 'venn' : 'miks', med }), par = l => lagPar(l, rating).map(g => [...g].sort().join('')).sort();
@@ -47,6 +47,24 @@ test('hvem som er ferdig', () => {
   assert.equal(erFerdigMed(r, 'a', ['crosscourt']), true);
   assert.equal(testnavn(['block', 'crosscourt']), 'Crosscourt Dink og Volley Block');
   assert.equal(testnavn(['grunnslag', 'drop', 'block'], 'kort'), 'Drop, Block og Grunnslag');
+});
+test('spillerne tar to av fire', () => {
+  const alle = ['drop', 'crosscourt', 'block', 'grunnslag'], o = { tester: alle, antallTester: 2 };
+  assert.deepEqual([testkrav(o), testkrav({ tester: alle }), testkrav({ tester: ['drop'], antallTester: 2 }), testkrav({})], [2, 4, 1, 0]);
+  assert.equal(testplan(o), 'To av disse: 3rd Shot Drop, Crosscourt Dink, Volley Block og Grunnslag');
+  assert.deepEqual([testplan({ tester: ['drop', 'block'], antallTester: 2 }), testplan({})], ['3rd Shot Drop og Volley Block', '']);
+  const r = [{ spiller: 'a', test: 'drop', tid: 1 }, { spiller: 'a', test: 'block', tid: 2 }, { spiller: 'b', test: 'drop', tid: 1 }];
+  assert.deepEqual(['a', 'b'].map(id => erFerdigMed(r, id, alle, 2)), [true, false]);
+  assert.equal(erFerdigMed(r, 'a', alle), false);
+  assert.notEqual(planmerke({ ...o, valg: 'admin', soner: ['test'] }), planmerke({ ...o, valg: 'admin', soner: ['test'], antallTester: 3 }));
+});
+test('forslaget til paret: nye tester først, så den eldste, og begge ser det samme', () => {
+  const alle = ['drop', 'crosscourt', 'block', 'grunnslag'], D = { 'a/drop': '2026-12-10', 'b/drop': '2026-12-17', 'a/crosscourt': '2026-12-12', 'b/crosscourt': '2026-12-12', 'b/grunnslag': '2026-12-10' };
+  const sist = (id, t) => D[`${id}/${t}`] ?? null, nei = () => false;
+  for (const meg of ['a', 'b']) assert.deepEqual(foreslaRekke(alle, ['a', 'b'], meg, nei, sist), ['block', 'grunnslag', 'crosscourt', 'drop']);
+  // Har makkeren tatt en i dag, kommer den først for den andre.
+  assert.deepEqual(foreslaRekke(alle, ['a', 'b'], 'a', (id, t) => id === 'b' && t === 'drop', sist)[0], 'drop');
+  assert.deepEqual(foreslaRekke(alle, ['a', 'b'], 'a', nei, () => null), alle);
 });
 test('baner til Ferdighetstest', () => {
   const n = k => tell(Array.from({ length: k }, () => ({ sone: 'test' })));

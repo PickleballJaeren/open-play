@@ -74,9 +74,23 @@ export function oppdaterTest(grupper, pameldte, baner, rating) {
 
 export const byttTest = (grupper, x, y) => grupper.map(g => ({ ...g, spillere: g.spillere.map(id => (id === x ? y : id === y ? x : id)) }));
 
-/** Siste resultat per test for én spiller: { dink: resultat }, bare for testene som er med i dag. */
+/** Siste resultat per test for én spiller: { drop: resultat }, bare for testene som er med i dag. */
 export function tatt(resultater, id, tester) {
   const mine = resultater.filter(r => r.spiller === id && tester.includes(r.test)).sort((a, b) => a.tid - b.tid);
   return Object.fromEntries(mine.map(r => [r.test, r]));
 }
-export const erFerdigMed = (resultater, id, tester) => Object.keys(tatt(resultater, id, tester)).length === tester.length;
+/** krav er hvor mange av testene spilleren skal ta. */
+export const erFerdigMed = (resultater, id, tester, krav = tester.length) => Object.keys(tatt(resultater, id, tester)).length >= krav;
+
+/**
+ * Testene i den rekkefølgen appen foreslår dem for gruppen: først det makkeren alt har tatt i dag, så de er like langt,
+ * så tester færrest har tatt før, og til slutt den det er lengst siden de tok.
+ * iDag(id, test) sier om den er tatt i kveld, og sist(id, test) gir datoen den ble tatt før det, eller null.
+ */
+export function foreslaRekke(tester, ider, meg, iDag, sist) {
+  const vekt = t => {
+    const datoer = ider.map(id => sist(id, t)).filter(Boolean).sort();
+    return [ider.some(id => id !== meg && iDag(id, t)) ? 0 : 1, datoer.length, datoer.at(-1) ?? ''];
+  };
+  return tester.map((t, i) => [t, ...vekt(t), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2] || (a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : a[4] - b[4])).map(x => x[0]);
+}

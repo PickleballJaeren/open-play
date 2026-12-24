@@ -4,11 +4,11 @@ import { esc, topp, toast, dialog, ikon, lagre, brukerfeil, feiltekst } from './
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
-import { banenumre, banetekst } from './pamelding.js';
+import { banenumre, banetekst, datotekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { rating } from './neste-runde.js';
-import { TESTER, vis, pluss, testnavn } from './tester.js';
-import { settOppTest, endretTest, oppdaterTest, byttTest, halvdel, banenr, tatt, erFerdigMed } from './testbane.js';
+import { TESTER, vis, pluss, testkrav, testplan, sorterTester } from './tester.js';
+import { settOppTest, endretTest, oppdaterTest, byttTest, halvdel, banenr, tatt, erFerdigMed, foreslaRekke } from './testbane.js';
 import { minOversikt } from './skjerm-tester.js';
 
 const pameldte = () => tilstand.pameldte.filter(p => p.sone === 'test');
@@ -39,6 +39,27 @@ export function folgTester(skjerm, id) {
   straks = false;
 }
 
+// ---------- Når de tok testene sist ----------
+// Hentes én gang for dem på banen, og bare når de velger tester selv. Svikter det, foreslår appen i vanlig rekkefølge.
+let sist = { nokkel: null, datoer: null };
+async function hentSist(nokkel, ider) {
+  const denne = sist = { nokkel, datoer: null };
+  let liste = [];
+  try { liste = await data.hentTesterFor(ider); } catch { /* uten datoer */ }
+  denne.datoer = new Map(sorterTester(liste.filter(x => x.okt !== tilstand.okt?.id)).map(x => [`${x.spiller}/${x.test}`, x.dato]));
+  if (sist === denne) tilstand.tegn();
+}
+const kortdato = d => datotekst(d).split(' ').slice(1).join(' ');
+/** 'Ny for deg, Ola 10. desember' */
+function sistTatt(t, ider, meg, iDag) {
+  const dato = id => sist.datoer.get(`${id}/${t}`), andre = ider.filter(id => id !== meg), idag = andre.filter(id => iDag(id, t));
+  if (idag.length) return `${og(idag.map(fornavn))} har tatt den i dag`;
+  const d = ider.map(dato);
+  if (d.every(x => !x)) return 'Ingen av dere har tatt den';
+  if (d.every(x => x === d[0])) return `Dere tok den ${kortdato(d[0])}`;
+  return [dato(meg) ? `Du ${kortdato(dato(meg))}` : 'Ny for deg', ...andre.map(id => (dato(id) ? `${fornavn(id)} ${kortdato(dato(id))}` : `ny for ${fornavn(id)}`))].join(', ');
+}
+
 function venter(tittel) {
   const { okt, pameldte: p, spillere } = tilstand;
   if (okt === undefined || (okt && !(p && spillere))) return `${topp(tittel, '')}<p class="laster">Henter …</p>`;
@@ -58,44 +79,57 @@ export function testbane() {
     <div class="bunn">${admin ? '<a class="knapp" href="#styr">Styr treningen</a>' : ''}<a class="knapp hoved" href="#profiltester">Til min utvikling</a></div>`;
   }
   if (!g) {
-    return `${topp('Ferdighetstest', testnavn(okt.tester))}${pameldte().some(p => p.id === meg) ? '<p class="kort">Du er påmeldt, men har ikke fått bane ennå. Snakk med admin.</p>' : ''}
+    return `${topp('Ferdighetstest', testplan(okt))}${pameldte().some(p => p.id === meg) ? '<p class="kort">Du er påmeldt, men har ikke fått bane ennå. Snakk med admin.</p>' : ''}
     ${baneliste(okt.test.grupper)}<div class="bunn">${styr}</div>`;
   }
   const andre = g.spillere.filter(id => id !== meg), hode = topp(`Bane ${banenr(g.bane)}`, `${stor(halvdel(g.bane))}, sammen med ${og(andre.map(navn))}`);
   if (feil) return `${hode}<p class="varsel">${esc(feil)}</p>`;
   if (!resultater) return `${hode}<p class="laster">Henter …</p>`;
   const mine = tatt(resultater, meg, okt.tester), igjen = tester.filter(t => !mine[t.id]);
-  if (!igjen.length) return ferdig(tester, mine, andre, styr);
+  const krav = testkrav(okt), velger = krav < tester.length, antall = tester.length - igjen.length;
+  if (antall >= krav) return ferdig(tester, mine, andre, styr);
+  const nokkel = `${okt.id}/${[...g.spillere].sort()}`;
+  if (velger && sist.nokkel !== nokkel) hentSist(nokkel, g.spillere);
+  if (velger && !sist.datoer) return `${hode}<p class="laster">Henter …</p>`;
   const side = h => {
     const x = okt.test.grupper.find(y => y.bane === `${banenr(g.bane)}${h}`);
     return `<div class="${x === g ? 'min' : ''}"><strong>${x === g ? `Du og ${esc(og(andre.map(fornavn)))}` : x ? esc(og(x.spillere.map(fornavn))) : 'Ledig'}</strong><span class="liten">${halvdel(h)}</span></div>`;
   };
+  const lagret = t => `<div class="kort rad"><div class="vokser"><strong>${t.navn}</strong><br><span class="framgang liten">Lagret</span></div><span class="tall">${vis(mine[t.id].verdi)}</span></div>`;
+  const rad = (t, under, foran) => `<a class="kort rad ${foran ? 'neste' : ''}" href="#testregler/${t.id}"><div class="vokser"><strong>${t.navn}</strong><br><span class="dempet liten">${esc(under)}</span></div>${ikon('videre')}</a>`;
+  const iDag = (id, t) => !!tatt(resultater, id, okt.tester)[t];
+  const rekke = velger ? foreslaRekke(igjen.map(t => t.id), g.spillere, meg, iDag, (id, t) => sist.datoer.get(`${id}/${t}`) ?? null).map(id => tester.find(t => t.id === id)) : igjen, neste = rekke[0];
+  const valgene = () => {
+    const n = krav - antall, del = (liste, foran) => liste.map(t => rad(t, sistTatt(t.id, g.spillere, meg, iDag), foran)).join('');
+    return `<section class="plakat test rad velgtest"><div class="vokser"><strong>${antall ? `Velg ${['', 'én', 'to', 'tre'][n]} til` : `Velg ${['', 'én test', 'to tester', 'tre tester'][n]}`}</strong><br>Bli enige med ${g.spillere.length > 2 ? 'de andre' : 'makkeren din'}</div><b>${antall} av ${krav}</b></section>
+    ${antall ? `<div class="testrader">${tester.filter(t => mine[t.id]).map(lagret).join('')}</div>` : ''}
+    <div class="testrader"><h3>Foreslått for dere</h3>${del(rekke.slice(0, n), true)}</div>
+    ${rekke.length > n ? `<div class="testrader"><h3>Eller velg ${rekke.length - n === 1 ? 'denne' : 'en av disse'}</h3>${del(rekke.slice(n), false)}</div>` : ''}`;
+  };
   return `${hode}
   <div class="halvdeler">${side('A')}${side('B')}</div>
   ${g.spillere.length > 2 ? `<p class="kort">Dere er ${g.spillere.length} på denne halvdelen, og bytter på.</p>` : ''}
-  <div class="testrader"><h3>Testene i dag</h3>${tester.map(t => {
-    const r = mine[t.id];
-    return r ? `<div class="kort rad"><div class="vokser"><strong>${t.navn}</strong><br><span class="framgang liten">Lagret</span></div><span class="tall">${vis(r.verdi)}</span></div>`
-      : `<a class="kort rad ${t === igjen[0] ? 'neste' : ''}" href="#testregler/${t.id}"><div class="vokser"><strong>${t.navn}</strong><br><span class="dempet liten">Ikke tatt ennå</span></div>${ikon('videre')}</a>`;
-  }).join('')}</div>
-  <p class="dempet liten">Dere fører hver deres resultat på hver sin telefon. I Crosscourt Dink teller begge samtidig, i de andre bytter dere på å mate. Ta testene i den rekkefølgen dere vil.</p>
-  <div class="bunn">${styr}<a class="knapp hoved" href="#testregler/${igjen[0].id}">Start ${igjen[0].navn}</a></div>`;
+  ${velger ? valgene() : `<div class="testrader"><h3>Testene i dag</h3>${tester.map(t => (mine[t.id] ? lagret(t) : rad(t, 'Ikke tatt ennå', t === neste))).join('')}</div>`}
+  <p class="dempet liten">Dere fører hver deres resultat på hver sin telefon. I Crosscourt Dink teller begge samtidig, i de andre bytter dere på å mate.${velger ? '' : ' Ta testene i den rekkefølgen dere vil.'}</p>
+  <div class="bunn">${styr}<a class="knapp hoved" href="#testregler/${neste.id}">Start ${neste.navn}</a></div>`;
 }
 
 function ferdig(tester, mine, andre, styr) {
-  const { okt } = tilstand, venter_ = andre.map(id => [id, okt.tester.length - Object.keys(tatt(resultater, id, okt.tester)).length]).filter(([, n]) => n);
+  const { okt } = tilstand, krav = testkrav(okt), tatte = tester.filter(t => mine[t.id]), flere = tester.filter(t => !mine[t.id]);
+  const venter_ = andre.map(id => [id, krav - Object.keys(tatt(resultater, id, okt.tester)).length]).filter(([, n]) => n > 0);
   return `${topp('Ferdighetstest', linje(gruppen(hentMeg())))}
-  <section class="plakat test"><div class="plakattittel">Du er ferdig</div><strong>${tester.length === 1 ? 'Testen' : tester.length === 2 ? 'Begge testene' : 'Alle testene'} er lagret</strong></section>
-  ${tester.map(t => {
+  <section class="plakat test"><div class="plakattittel">Du er ferdig</div><strong>${flere.length ? `${tatte.length} ${tatte.length === 1 ? 'test' : 'tester'}` : tester.length === 1 ? 'Testen' : tester.length === 2 ? 'Begge testene' : 'Alle testene'} er lagret</strong></section>
+  ${tatte.map(t => {
     const r = mine[t.id], forrige = minOversikt(t.id)?.forrige;
     return `<section class="kort"><div class="rad"><h3 class="testnavn vokser">${t.navn}</h3><strong class="testtall">${vis(r.verdi)}</strong></div>${forrige ? `<p class="liten ${r.verdi > forrige.verdi ? 'framgang' : 'dempet'}">${pluss(r.verdi - forrige.verdi)} siden sist</p>` : ''}</section>`;
   }).join('')}
   ${venter_.length ? `<section class="kort"><strong>${esc(og(venter_.map(([id, n]) => `${fornavn(id)} har ${n === 1 ? 'én test' : `${n} tester`} igjen`)))}</strong><p>Bli med til alle er ferdige, så dere har noen å slå med.</p></section>` : ''}
+  ${flere.length ? `<div class="testrader"><h3>Har dere tid til en til?</h3>${flere.map(t => `<a class="kort rad" href="#testregler/${t.id}"><strong class="vokser">${t.navn}</strong>${ikon('videre')}</a>`).join('')}</div>` : ''}
   <div class="bunn">${styr}<a class="knapp" href="#tatest">Ta en test om igjen</a><a class="knapp hoved" href="#profiltester">Til min utvikling</a></div>`;
 }
 
 // ---------- Styring ----------
-const antallFerdige = () => tilstand.okt.test.grupper.flatMap(g => g.spillere).filter(id => erFerdigMed(resultater, id, tilstand.okt.tester)).length;
+const antallFerdige = () => tilstand.okt.test.grupper.flatMap(g => g.spillere).filter(id => erFerdigMed(resultater, id, tilstand.okt.tester, testkrav(tilstand.okt))).length;
 const spillerne = () => tilstand.okt.test.grupper.flatMap(g => g.spillere);
 
 export function testaktivitet() {
@@ -103,7 +137,7 @@ export function testaktivitet() {
   if (!okt.test) {
     const p = pameldte(), plan = settOppTest(p, baner(), rating);
     const flest = Math.max(0, ...(plan.grupper ?? []).map(g => g.spillere.length));
-    return ramme(`<p>${p.length} ${p.length === 1 ? 'spiller' : 'spillere'}${baner().length ? `, ${banetekst(baner()).toLowerCase()}` : ''}. ${testnavn(okt.tester)}.</p>
+    return ramme(`<p>${p.length} ${p.length === 1 ? 'spiller' : 'spillere'}${baner().length ? `, ${banetekst(baner()).toLowerCase()}` : ''}. ${testplan(okt)}.</p>
       ${plan.feil ? `<p class="varsel">${plan.feil}</p>` : flest > 3 ? `<p class="varsel">Det er få baner, så opptil ${flest} må dele en halv bane.</p>` : ''}
       <button class="knapp hoved" data-gjor="startTest" ${plan.feil ? 'disabled' : ''}>Start Ferdighetstest</button>`);
   }
@@ -117,9 +151,9 @@ export function styrTest() {
   const status = id => {
     if (!resultater) return '';
     const n = Object.keys(tatt(resultater, id, okt.tester)).length;
-    return n === okt.tester.length ? '<span class="framgang">Ferdig</span>' : `<span class="dempet">${n} av ${okt.tester.length}</span>`;
+    return n >= testkrav(okt) ? `<span class="framgang">Ferdig${n > testkrav(okt) ? ` (${n})` : ''}</span>` : `<span class="dempet">${n} av ${testkrav(okt)}</span>`;
   };
-  return `${topp('Ferdighetstest', testnavn(okt.tester), '#styr')}
+  return `${topp('Ferdighetstest', testplan(okt), '#styr')}
   ${feil ? `<p class="varsel">${esc(feil)}</p>` : ''}
   <section class="kort testplan stabel"><div class="rad"><h2 class="vokser testtekst">Parene</h2><span>${resultater ? `${antallFerdige()} av ${spillerne().length} er ferdige` : ''}</span></div>
     ${okt.test.grupper.map(g => `<div class="testpar"><h3>${linje(g)}</h3>${g.spillere.map(id => `<div class="rad"><span class="vokser">${esc(navn(id))}</span>${status(id)}</div>`).join('')}</div>`).join('')}</section>
@@ -177,7 +211,7 @@ export const testbaneValg = {
     location.hash = '#styr/test';
   },
   avsluttTest: () => {
-    const { okt } = tilstand, igjen = resultater ? spillerne().filter(id => !erFerdigMed(resultater, id, okt.tester)) : [];
+    const { okt } = tilstand, igjen = resultater ? spillerne().filter(id => !erFerdigMed(resultater, id, okt.tester, testkrav(okt))) : [];
     dialog(`<h2>Avslutte Ferdighetstest?</h2>
       ${igjen.length ? `<p class="varsel">Ikke ferdige: ${navneliste(igjen)}.</p>` : ''}
       <p>Testene som er registrert, er alt lagret i Min utvikling.</p>

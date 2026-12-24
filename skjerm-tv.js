@@ -11,7 +11,7 @@ import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 import { pluss } from './skjerm-niva.js';
 import { navn } from './skjerm-pamelding.js';
 import { KOMMER, bestemt, plantekst } from './deler.js';
-import { testnavn } from './tester.js';
+import { testnavn, testkrav } from './tester.js';
 import { banenr } from './testbane.js';
 
 /** Fullt navn når det er plass, ellers fornavn og etternavn, og til slutt fornavn og forbokstav. */
@@ -68,7 +68,7 @@ function teknikkfliser() {
 function testfliser() {
   const { okt } = tilstand, per = new Map();
   for (const g of okt.test.grupper) per.set(banenr(g.bane), [...(per.get(banenr(g.bane)) ?? []), g]);
-  return [...per].map(([nr, grupper]) => rute('test', nr, testnavn(okt.tester, 'kort'), `<div class="tvhalve">${['A', 'B'].map(h => {
+  return [...per].map(([nr, grupper]) => rute('test', nr, testkrav(okt) < okt.tester.length ? testkrav(okt) === 1 ? '1 valgfri test' : `${testkrav(okt)} valgfrie tester` : testnavn(okt.tester, 'kort'), `<div class="tvhalve">${['A', 'B'].map(h => {
     const g = grupper.find(x => x.bane === `${nr}${h}`);
     return `<div><em>${h === 'A' ? 'Venstre' : 'Høyre'}</em>${g ? g.spillere.map(id => `<span>${n(id, 12)}</span>`).join('') : '<em>Ledig</em>'}</div>`;
   }).join('')}</div>`));
@@ -113,7 +113,7 @@ function banevisning() {
   if (ekstra && f.at(-1).sone === 'ledig') f.at(-1).html = f.at(-1).html.replace('<section', `<section style="grid-column:span ${ekstra + 1}"`);
   const band = ['niva', 'sosial'].filter(s => sekunder(s) !== null).map(s => `<div class="tvband tv-${s}"><span>${s === 'niva' ? 'Nivåspill: finn den nye banen din' : `${NAVN.sosial}: nye lag trekkes snart`}</span><span>Runde ${runderI(s).at(-1).nr + 1} om ${nedtelling(s)} sek</span></div>`).join('');
   const start = finnBane() ? `<div class="tvband tv-${okt.soner.length === 1 ? okt.soner[0] : 'ledig tvhvitt'}"><span>Del 2${bestemt(okt) && okt.soner.length === 1 ? `: ${plantekst(okt)}` : ' er i gang'}</span><span>Finn banen din</span></div>`
-    : okt.test?.status === 'spiller' && !['niva', 'sosial', 'teknikk'].some(s => okt[s]?.status === 'spiller') ? `<div class="tvband tv-test"><span>Ferdighetstest</span><span>${testnavn(okt.tester)}</span></div>` : '';
+    : okt.test?.status === 'spiller' && !['niva', 'sosial', 'teknikk'].some(s => okt[s]?.status === 'spiller') ? `<div class="tvband tv-test"><span>Ferdighetstest</span><span>${testkrav(okt) < okt.tester.length ? ['', 'Velg én test', 'Velg to tester', 'Velg tre tester'][testkrav(okt)] : testnavn(okt.tester, okt.tester.length > 2 ? 'kort' : 'navn')}</span></div>` : '';
   const hviler = ['niva', 'sosial'].filter(s => okt[s]?.status === 'spiller').map(s => {
     const r = (s === 'niva' && sekunder(s) !== null && trekk(s)) || runderI(s).at(-1);
     return r?.hviler.length ? `<span class="tv-${s}"><strong>${s === 'niva' ? 'Venter i Nivåspill' : 'Hviler i Americano'}:</strong> ${r.hviler.map(id => n(id)).join(', ')}</span>` : '';

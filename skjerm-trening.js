@@ -9,7 +9,7 @@ import { SONER, OVELSER, dagens, treningsfeil, ibruk, lokalDato, nesteDato, tell
 import { foreslaGruppebaner, storrelser, gruppebaner, gruppenavn, MAKS_GRUPPER } from './nivagrupper.js';
 
 const FORMAT = { niva: 'poeng', poengNiva: 15, poengSosial: 15 };
-const VANLIGE = ['niva', 'sosial', 'teknikk'], TESTVALG = ['drop', 'crosscourt'];   // forslag første gang
+const VANLIGE = ['niva', 'sosial', 'teknikk'], TESTVALG = TESTER.map(t => t.id), ANTALL = 2;   // forslag første gang
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
 
 // ---------- Åpne og endre ----------
@@ -20,9 +20,9 @@ export function trening() {
   // Planen fra sist kan være fra før versjon 14. Hadde den alle øvelsene, foreslår vi alle på nytt.
   const alle = d => (d?.ovelser?.includes('reset') && d.ovelser.length === 5 ? { ...dagens(d), ovelser: OVELSER.map(o => o.id) } : dagens(d));
   const f = alle(hentForrige()), fDel2 = alle(f.del2);
-  const t = okt ?? { fra: '18:00', til: '20:00', baner: 7, soner: VANLIGE, ovelser: OVELSER.map(o => o.id), ...f, dato: nesteDato(f.dato, lokalDato(new Date())) };
+  const t = okt ?? { fra: '18:00', til: '20:00', baner: 7, soner: VANLIGE, ovelser: OVELSER.map(o => o.id), antallTester: ANTALL, ...f, dato: nesteDato(f.dato, lokalDato(new Date())) };
   const okt2 = tilstand.okt2 ?? null, laast = !!okt && erStartet(okt), sistDel = okt?.del === 2;
-  const p2 = okt2 ?? { valg: 'admin', soner: [], ovelser: OVELSER.map(o => o.id), ...fDel2 };
+  const p2 = okt2 ?? { valg: 'admin', soner: [], ovelser: OVELSER.map(o => o.id), antallTester: ANTALL, ...fDel2 };
   const deler = okt ? (okt2 ? 2 : 1) : f.deler ?? 1;
   return `${topp(okt ? 'Endre treningen' : 'Åpne påmelding', 'Admin')}
   <form class="stabel" id="treningsskjema">
@@ -53,12 +53,14 @@ function delskjema(d, o, laast, tittel) {
       <p class="dempet liten">Delt i nivåer: Spillerne ser Nivå Americano og melder seg på alene. Du får forslag til grupper etter testene.</p></div>
     <div class="ovelser"><h3>Øvelser i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
       <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
-    <div class="testene"><h3>Hvilke tester tar vi?</h3><p class="dempet liten">To tester passer på en kveld.</p>${kryss(`tester${d}`, TESTER, o.tester?.length ? o.tester : TESTVALG)}</div></fieldset>`;
+    <div class="testene"><h3>Hvilke tester kan de velge mellom?</h3>${kryss(`tester${d}`, TESTER.map(t => (t.teip ? { ...t, navn: `<span class="vokser">${t.navn}</span><span class="dempet liten">Krever teip</span>` } : t)), o.tester?.length ? o.tester : TESTVALG)}
+      <h3>Hvor mange skal hver ta?</h3>${radio(`antall${d}`, [[1, '1'], [2, '2'], [3, '3'], [TESTER.length, 'Alle']], o.soner.includes('test') || o.antallTester ? o.antallTester ?? TESTER.length : ANTALL)}
+      <p class="dempet liten">Paret velger selv hvilke. Regn med omtrent 15–20 minutter per test. Skal alle ta de samme, krysser du bare av for dem og velger Alle.</p></div></fieldset>`;
 }
 function lesDel(d, gammel) {
   const valgt = navn => [...document.querySelectorAll(`#treningsskjema [name=${navn}]:checked`)].map(x => x.value);
   const valg = valgt(`valg${d}`)[0] ?? gammel?.valg ?? 'fri', soner = valgt(`soner${d}`);
-  return { valg, soner, delt: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'ja', ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [] };
+  return { valg, soner, delt: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'ja', ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [], antallTester: Number(valgt(`antall${d}`)[0] ?? gammel?.antallTester ?? TESTER.length) };
 }
 
 // ---------- Fordele baner ----------

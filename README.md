@@ -115,6 +115,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. De styrer bare hvilke øvelser i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
 - Testresultater fra før versjon 14 ligger fortsatt i databasen, men vises ikke, for de kan ikke sammenlignes med de nye. Gamle treninger med Volley Reset og Volley Drive vises med de gamle navnene.
 - Nivå Americano er Sosial Americano med `delt: true` på treningen. Gruppene ligger i `grupper` på treningen, den sterkeste først, og bare admin kan endre dem. Alle gruppene er med i samme runde, og neste runde starter når alle banene er ferdige.
+- I Ferdighetstest velger admin hvilke tester som er med, og hvor mange hver spiller skal ta (`antallTester`). Paret velger selv hvilke, og appen foreslår dem færrest på banen har tatt.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.
 - Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, eller nullstiller den. Åpnes det igjen, settes ratingen tilbake først.

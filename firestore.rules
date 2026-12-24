@@ -70,7 +70,8 @@ service cloud.firestore {
       }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper'])) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester'])) && o.keys().hasAll(felter)
+          && o.get('antallTester', 1) is int && o.get('antallTester', 1) >= 1 && o.get('antallTester', 1) <= 4
           // Nivå Americano: delt sier at Americano er delt i nivåer, og grupper hvem som er i hver gruppe.
           && o.get('delt', false) is bool && o.get('grupper', []) is list && o.get('grupper', []).size() <= 4
           && gyldigStatus(o.get('sosial', null)) && gyldigStatus(o.get('niva', null)) && gyldigStatus(o.get('teknikk', null)) && gyldigStatus(o.get('test', null))

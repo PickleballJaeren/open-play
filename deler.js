@@ -10,7 +10,7 @@
 // En påmelding kan da ha sone 'kommer': spilleren er med, men har ikke fått eller valgt aktivitet ennå.
 // I del 2 lagres bare det noen velger selv. De andre fortsetter med det samme som i del 1.
 import { SONER, OVELSER, finn, tell, medMakker, sonenavn } from './pamelding.js';
-import { testnavn } from './tester.js';
+import { testplan } from './tester.js';
 
 export const KOMMER = 'kommer';
 export const bestemt = o => o?.valg === 'admin';
@@ -82,11 +82,11 @@ export function planinfo(o) {
   if (!bestemt(o)) return '';
   if (!o.soner.length) return 'Planen kommer senere, og du ser den her.';
   if (o.soner.length > 1) return 'Admin fordeler spillerne';
-  if (o.soner[0] === 'test') return `${testnavn(o.tester)}, bestemt av admin`;
+  if (o.soner[0] === 'test') return `${testplan(o)}, bestemt av admin`;
   return o.soner[0] === 'teknikk' ? `${finn(OVELSER, o.ovelser[0])?.navn}, bestemt av admin` : 'Bestemt av admin';
 }
 /** Endres denne, har planen endret seg på en måte spillerne bør få vite om. */
-export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}` : ''}${o.soner.includes('sosial') && o.delt ? '/delt' : ''}` : 'fri');
+export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}/${o.antallTester ?? ''}` : ''}${o.soner.includes('sosial') && o.delt ? '/delt' : ''}` : 'fri');
 
 /** null når delen er i orden, ellers en forklaring til admin. */
 export function planfeil(o) {

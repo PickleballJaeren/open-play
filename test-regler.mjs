@@ -443,6 +443,8 @@ test('Ferdighetstest i treningen: bare gyldige tester, baner og oppsett', async 
   await assertFails(updateDoc(doc(spiller('a'), O), med));
   await assertSucceeds(updateDoc(doc(admin(), O), med));
   await assertFails(updateDoc(doc(admin(), O), { tester: ['noe'] }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { antallTester: 2 }));
+  for (const antallTester of [0, 5, 'to']) await assertFails(updateDoc(doc(admin(), O), { antallTester }));
   await assertSucceeds(updateDoc(doc(admin(), O), { fordeling: { niva: 3, sosial: 2, teknikk: 0, test: 2 } }));
   await assertFails(updateDoc(doc(admin(), O), { fordeling: { niva: 3, sosial: 2, teknikk: 0, test: 3 } }));
   const start = { apen: false, test: { status: 'spiller', siste: false, grupper: [{ bane: '6A', spillere: ['aa', 'bb'] }] } };

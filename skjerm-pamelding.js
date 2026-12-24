@@ -9,7 +9,7 @@ import { avPaBane, spillerNaa } from './skjerm-endre.js';
 import { KOMMER, bestemt, erStartet } from './deler.js';
 import { harPlan, meldside, pameldtDelt } from './skjerm-deler.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
-import { testnavn, vis } from './tester.js';
+import { testkrav, testplan, testnavn, vis } from './tester.js';
 import { minTest } from './skjerm-tester.js';
 import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt, medMakker, sonenavn, sonetekst } from './pamelding.js';
 import { gruppeAv, gruppenavn } from './nivagrupper.js';
@@ -179,7 +179,7 @@ export function meldtest(id = hentMeg(), ny) {
   }
   const m = utkast.med[0], valgene = [['miks', 'Finn en til meg', 'Appen finner en med omtrent samme rating.'], ['venn', 'Jeg velger en venn', 'Vennen blir meldt på sammen med deg, og kan velge en annen.']];
   return `${topp('Ferdighetstest', forHvem(id, datotekst(tilstand.okt.dato)), lenke('aktivitet', id))}
-  <section class="kort testplan"><span class="liten">I dag tar vi</span><br><strong>${testnavn(tilstand.okt.tester)}</strong></section>
+  <section class="kort testplan"><span class="liten">${testkrav(tilstand.okt) < tilstand.okt.tester.length ? `I dag tar du ${['', 'én', 'to', 'tre'][testkrav(tilstand.okt)]} av disse. Dere velger på banen.` : 'I dag tar vi'}</span><br><strong>${testnavn(tilstand.okt.tester)}</strong></section>
   <h3>Hvem vil du ta testene med?</h3>
   <div class="stabel" role="group" aria-label="Hvem vil du ta testene med?">${valgene.map(([v, navnet, tekst]) => `<button class="valg to testvalgt" data-gjor="maate" data-id="${v}" aria-pressed="${v === utkast.maate}"><strong>${navnet}</strong><span class="dempet">${tekst}</span></button>`).join('')}</div>
   ${utkast.maate === 'venn' ? `<button class="valg ${m ? '' : 'tom'}" data-gjor="velgMed" data-id="0" data-spiller="${esc(id)}"><span class="vokser">${m ? esc(navn(m)) : 'Velg spiller'}</span>${m ? '<span class="dempet">Bytt</span>' : ''}</button>` : ''}
@@ -192,7 +192,7 @@ const SLIK = {
   sosial: 'Når admin starter treningen, viser appen bane og motstandere. Dere trenger ikke avtale noe på forhånd.',
   delt: 'Admin deler spillerne i grupper på omtrent samme nivå. Du spiller Americano i gruppen din hele tiden, med ny makker i hver kamp. Når admin starter, viser appen gruppe, bane og motstandere.',
   teknikk: 'To par deler en pickleballbane, med hver sin halvdel. Når admin starter treningen, ser du hvilken halvdel du begynner på.',
-  test: 'To og to deler en halv bane. Når admin starter, ser du banen og makkeren din. Dere teller hver deres slag, og fører resultatet på hver sin telefon.',
+  test: 'To og to deler en halv bane. Når admin starter, ser du banen og makkeren din. Dere fører hver deres resultat på hver sin telefon.',
 };
 export function pameldt() {
   const { okt, pameldte, admin } = tilstand, id = hentMeg(), min = pamelding(id);
@@ -201,7 +201,7 @@ export function pameldt() {
   }
   if (harPlan()) return pameldtDelt(min);
   const s = finn(SONER, min.sone), baner = banetekst(banenumre(okt.fordeling)[min.sone]);
-  const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.delt ? 'Du møter spillere på ditt nivå' : finn(MAATER, min.maate)?.navn, test: testnavn(okt.tester) }[min.sone];
+  const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.delt ? 'Du møter spillere på ditt nivå' : finn(MAATER, min.maate)?.navn, test: testplan(okt) }[min.sone];
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
   <section class="plakat ${min.sone}"><div class="plakattittel">${sonenavn(s.id, okt)}</div><strong>${esc(linje)}</strong>
     ${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>

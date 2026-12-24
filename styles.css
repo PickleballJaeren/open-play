@@ -232,3 +232,7 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var
 .gruppe summary{min-height:64px}.gruppe summary strong{font-size:18px}
 .grupperad{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 0;border:0;border-top:1px solid var(--kant);background:none;text-align:left}.grupperad .vokser{flex:1;min-width:0;overflow-wrap:anywhere}.gruppe>p{padding:8px 0}
 .varselkort .steg{border-color:#8a7a3a}
+/* Når spillerne velger tester selv */
+.velgere:has(label:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.testene .velgere{margin:8px 0}
+.velgtest{flex-direction:row;align-items:center}.velgtest strong{font-size:18px}.velgtest b{font:400 40px/1 'Bebas Neue',sans-serif;white-space:nowrap}.kryss .vokser{flex:1}
