@@ -10,7 +10,7 @@ const LISTER = [
   { id: 'allround', navn: 'Allround', verdi: allround, info: 'Snittet av kategoriene i Teknikk, for dem som har spilt minst tre av dem.' },
   ...KATEGORIER.map(k => ({
     ...k, verdi: s => s.teknikk?.rating?.[k.id],
-    info: `${{ soft: 'Fra Dink and Volley.', power: 'Fra Volley Reset og Volley Drive.', defense: 'Fra 3rd Shot Drop.', singles: 'Fra Singles.' }[k.id]} Alle starter på 1000.`,
+    info: `Fra ${k.navn} i Teknikk. Alle starter på 1000.`,
   })),
 ];
 

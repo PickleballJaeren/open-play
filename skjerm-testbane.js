@@ -7,9 +7,9 @@ import { data } from './data.js';
 import { banenumre, banetekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { rating } from './neste-runde.js';
-import { TESTER, vis, testnavn } from './tester.js';
+import { TESTER, vis, pluss, testnavn } from './tester.js';
 import { settOppTest, endretTest, oppdaterTest, byttTest, halvdel, banenr, tatt, erFerdigMed } from './testbane.js';
-import { merke, pluss, minOversikt } from './skjerm-tester.js';
+import { minOversikt } from './skjerm-tester.js';
 
 const pameldte = () => tilstand.pameldte.filter(p => p.sone === 'test');
 const baner = () => banenumre(tilstand.okt.fordeling).test;
@@ -75,11 +75,11 @@ export function testbane() {
   ${g.spillere.length > 2 ? `<p class="kort">Dere er ${g.spillere.length} på denne halvdelen, og bytter på.</p>` : ''}
   <div class="testrader"><h3>Testene i dag</h3>${tester.map(t => {
     const r = mine[t.id];
-    return r ? `<div class="kort rad"><div class="vokser"><strong>${t.navn}</strong><br><span class="dempet liten">${vis(t, r.verdi)}${t.type === 'snitt' ? ' i snitt' : ''}</span></div>${merke(r.niva)}</div>`
+    return r ? `<div class="kort rad"><div class="vokser"><strong>${t.navn}</strong><br><span class="framgang liten">Lagret</span></div><span class="tall">${vis(r.verdi)}</span></div>`
       : `<a class="kort rad ${t === igjen[0] ? 'neste' : ''}" href="#testregler/${t.id}"><div class="vokser"><strong>${t.navn}</strong><br><span class="dempet liten">Ikke tatt ennå</span></div>${ikon('videre')}</a>`;
   }).join('')}</div>
-  <p class="dempet liten">Dere teller hver deres slag, og fører resultatet på hver sin telefon. Ta testene i den rekkefølgen dere vil.</p>
-  <div class="bunn">${styr}<a class="knapp hoved" href="#testregler/${igjen[0].id}">Start ${igjen[0].kort === '3rd shot' ? '3rd shot' : igjen[0].navn}</a></div>`;
+  <p class="dempet liten">Dere fører hver deres resultat på hver sin telefon. I Crosscourt Dink teller begge samtidig, i de andre bytter dere på å mate. Ta testene i den rekkefølgen dere vil.</p>
+  <div class="bunn">${styr}<a class="knapp hoved" href="#testregler/${igjen[0].id}">Start ${igjen[0].navn}</a></div>`;
 }
 
 function ferdig(tester, mine, andre, styr) {
@@ -88,7 +88,7 @@ function ferdig(tester, mine, andre, styr) {
   <section class="plakat test"><div class="plakattittel">Du er ferdig</div><strong>${tester.length === 1 ? 'Testen' : tester.length === 2 ? 'Begge testene' : 'Alle testene'} er lagret</strong></section>
   ${tester.map(t => {
     const r = mine[t.id], forrige = minOversikt(t.id)?.forrige;
-    return `<section class="kort"><div class="rad"><h3 class="testnavn vokser">${t.navn}</h3>${merke(r.niva)}</div><div class="rad"><strong class="testtall vokser">${vis(t, r.verdi)}</strong>${forrige ? `<span class="liten ${r.verdi > forrige.verdi ? 'framgang' : 'dempet'}">${pluss(t, r.verdi - forrige.verdi)} siden sist</span>` : ''}</div></section>`;
+    return `<section class="kort"><div class="rad"><h3 class="testnavn vokser">${t.navn}</h3><strong class="testtall">${vis(r.verdi)}</strong></div>${forrige ? `<p class="liten ${r.verdi > forrige.verdi ? 'framgang' : 'dempet'}">${pluss(r.verdi - forrige.verdi)} siden sist</p>` : ''}</section>`;
   }).join('')}
   ${venter_.length ? `<section class="kort"><strong>${esc(og(venter_.map(([id, n]) => `${fornavn(id)} har ${n === 1 ? 'én test' : `${n} tester`} igjen`)))}</strong><p>Bli med til alle er ferdige, så dere har noen å slå med.</p></section>` : ''}
   <div class="bunn">${styr}<a class="knapp" href="#tatest">Ta en test om igjen</a><a class="knapp hoved" href="#profiltester">Til min utvikling</a></div>`;

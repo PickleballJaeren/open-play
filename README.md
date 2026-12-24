@@ -46,7 +46,7 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle tjueto testene skal bestå. Testene krever Java.
+Alle 35 testene skal bestå (`pass 35`, `fail 0`). Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.
@@ -84,8 +84,10 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Endre banene: bytte ut, bytte plass, flytte, og justere runde 1 før start | `skjerm-endre.js` |
 | Regler for todelte treninger (testet) | `deler.js` |
 | Todelt trening: påmelding, pausen, fordeling og start av del 2 | `skjerm-deler.js` |
-| Ferdighetstester: regler, nivåer og grenser (testet) | `tester.js` |
-| Ferdighetstester: ta test, utvikling og admins registrering | `skjerm-tester.js` |
+| Ferdighetstester: regler, poeng, scorekort og fokus (testet) | `tester.js` |
+| Ferdighetstester: ta test, scorekort, «Fokus nå» og admins registrering | `skjerm-tester.js` |
+| Tegningene på regelsidene til testene | `testtegning.js` |
+| Øvelsene og kategoriene i Teknikk | `OVELSER` i `pamelding.js` |
 | Ferdighetstest som aktivitet: par og halve baner (testet) | `testbane.js` |
 | Ferdighetstest som aktivitet: banen din og admins styring | `skjerm-testbane.js` |
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
@@ -108,7 +110,8 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Mens påmeldingen er åpen, kan alle også melde på og av andre. Det trengs for at en venn eller gruppe skal bli med samtidig. Når den er stengt, kan bare admin.
 - Den som velger en venn eller en fast gruppe, melder på alle samtidig. Alle i paret kan gå over til Miks meg med én knapp, og da gjør de andre det også. Har noen alt valgt Miks meg, kan bare admin sette dem i et par.
 - I en todelt trening er hver del en egen trening i databasen, koblet med feltet `kveld`. For del 2 lagres bare det spillerne velger selv. Resten regnes ut fra del 1, og skrives når admin starter del 2.
-- Ferdighetstestene påvirker ikke ratingen. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
+- Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. De styrer bare hvilke øvelser i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
+- Testresultater fra før versjon 14 ligger fortsatt i databasen, men vises ikke, for de kan ikke sammenlignes med de nye. Gamle treninger med Volley Reset og Volley Drive vises med de gamle navnene.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.
 - Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, eller nullstiller den. Åpnes det igjen, settes ratingen tilbake først.

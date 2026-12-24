@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nivaprofil, punkter, skala, teknikkprofil, utvikling, sorterHistorikk } from './profil.js';
+import { nivaprofil, punkter, skala, teknikkprofil, styrker, sorterHistorikk } from './profil.js';
 
 const k = (med, f, i) => ({ med, mot: ['x', 'y'], for: f, imot: i });
 const o = (dato, fra, til, plass, antall, kamper) => ({ sone: 'niva', dato, fra, til, plass, antall, kamper });
@@ -30,12 +30,11 @@ test('grafen', () => {
     assert.ok(s.min <= Math.min(...v) && s.maks >= Math.max(...v) && s.merker.length <= 6 && s.merker.at(-1) === s.maks, JSON.stringify([v, s]));
   }
 });
-test('styrker og potensial', () => {
-  const u = utvikling({ soft: 1071, power: 1048, defense: 1038, singles: 1027 }, 1046);
-  assert.deepEqual([u.styrker.map(x => x.id), u.potensial.id, u.ovelser.map(x => x.id)], [['soft', 'power'], 'defense', ['drop']]);
-  assert.deepEqual(utvikling({ singles: 990 }, null).potensial, null);
-  assert.deepEqual(utvikling({ soft: 1000, power: 1000 }, null).styrker.length, 1);
+test('styrker og kategorier', () => {
+  assert.deepEqual(styrker({ soft: 1071, power: 1048, defense: 1038, singles: 1027 }, 1046).map(x => x.navn), ['Dink', 'Volley']);
+  assert.deepEqual(styrker({ singles: 990 }, null).map(x => x.navn), ['Skinny Singles']);
+  assert.deepEqual(styrker({}, null), []);
   assert.equal(teknikkprofil({}, []), null);
   const t = teknikkprofil({ teknikk: { rating: { power: 1020 } } }, [{ sone: 'teknikk', ovelse: 'reset', start: '6A', fra: 1000, til: 1020 }, o('x', 1, 2, 1, 4, [])]);
-  assert.deepEqual([t.okter.length, t.allround, t.kategorier.map(x => x.okter.length)], [1, null, [0, 1, 0, 0]]);
+  assert.deepEqual([t.okter.length, t.allround, t.kategorier.map(x => x.okter.length)], [1, null, [0, 0, 1, 0, 0]]);
 });

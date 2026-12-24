@@ -6,6 +6,7 @@ import { data } from './data.js';
 import { OVELSER, finn, datotekst } from './pamelding.js';
 import { navn } from './skjerm-pamelding.js';
 import { pluss } from './skjerm-niva.js';
+import { fokuskort } from './skjerm-tester.js';
 import { ratingTil } from './nivaspill.js';
 import { sorterHistorikk, nivaprofil, teknikkprofil, punkter, skala } from './profil.js';
 
@@ -63,21 +64,19 @@ export const profil = (id = hentMeg(), ny) => side(id, ny, 'niva', (s, historikk
 });
 
 export const profilteknikk = (id = hentMeg(), ny) => side(id, ny, 'teknikk', (s, historikk) => {
-  const p = teknikkprofil(s, historikk);
-  if (!p) return '<p class="kort">Ingen rating i Teknikk ennå. En øvelse gir rating når minst fire er med på den.</p>';
+  const p = teknikkprofil(s, historikk), fokus = fokuskort(id, ny);
+  if (!p) return `${fokus}<p class="kort">Ingen rating i Teknikk ennå. En øvelse gir rating når minst fire er med på den.</p>`;
   const spilt = p.kategorier.filter(k => k.rating !== null), linjer = spilt.map(k => punkter(k.okter));
   // Samme akse i alle grafene, så de kan sammenlignes.
   const felles = skala([...linjer.flat().map(q => q.v), ...spilt.map(k => k.rating)]);
-  return `<section class="plakat teknikk ratingplakat"><div><strong>Allround</strong><b>${p.allround ?? '–'}</b></div><p>${p.allround ? 'Snittet av<br>kategoriene' : `${spilt.length} av minst 3<br>kategorier`}</p></section>
+  return `${fokus}<section class="plakat teknikk ratingplakat"><div><strong>Allround</strong><b>${p.allround ?? '–'}</b></div><p>${p.allround ? 'Snittet av<br>kategoriene' : `${spilt.length} av minst 3<br>kategorier`}</p></section>
   <div class="smaa" style="--farge:var(--teknikk)">${p.kategorier.map(k => {
     const l = punkter(k.okter);
     return `<section class="kort"><div class="rad"><h3>${k.navn}</h3><span class="tall">${k.rating ?? '–'}</span></div>${l.length ? graf(l, k.navn, { felles, liten: true }) : '<p class="dempet liten">Ikke spilt ennå</p>'}</section>`;
-  }).join('')}</div>
-  <div class="smaa"><section class="kort"><h3>Styrker</h3><p>${p.styrker.map(k => k.navn).join('<br>')}</p></section>
-    <section class="kort"><h3>Potensial</h3><p>${p.potensial?.navn ?? 'Spill mer enn Singles for å se det'}</p></section></div>
-  ${p.ovelser.length ? `<p class="kort">Øv på <strong>${p.ovelser.map(o => o.navn).join('</strong> eller <strong>')}</strong> for å løfte ${p.potensial.navn}.</p>` : ''}
+  }).join('')}
+    <section class="kort"><h3>Styrker</h3><p>${p.styrker.map(k => k.navn).join('<br>')}</p></section></div>
   <section class="stabel"><h2>Siste økter</h2><ol class="stilling">${[...p.okter].reverse().slice(0, 10).map(o => `<li><span class="vokser">${finn(OVELSER, o.ovelse).navn}<br><span class="dempet liten">${kortdato(o.dato)} · ${o.start} til ${o.slutt}</span></span>${endring(o.til - o.fra)}</li>`).join('')}</ol></section>
-  <p class="dempet liten">Har du spilt få økter, betyr små forskjeller mellom kategoriene lite.</p>`;
+  <p class="dempet liten">Ratingen kommer fra spill mot andre, og fokus kommer fra testene. Har du spilt få økter, betyr små forskjeller mellom kategoriene lite.</p>`;
 });
 
 export const profilValg = {

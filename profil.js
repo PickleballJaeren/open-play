@@ -1,5 +1,5 @@
 // Ren logikk for spillerprofilen. historikk er dokumentene i resultater for én spiller, eldste først.
-import { KATEGORIER, OVELSER } from './pamelding.js';
+import { KATEGORIER } from './pamelding.js';
 import { allround, kategori } from './teknikk.js';
 
 const MIN_MAKKER = 3;   // så én heldig kamp ikke gir en beste makker
@@ -50,20 +50,16 @@ export function teknikkprofil(spiller, historikk) {
   if (!Object.keys(rating).length) return null;
   const okter = historikk.filter(r => r.sone === 'teknikk');
   return {
-    allround: allround(spiller), okter, ...utvikling(rating, allround(spiller)),
+    allround: allround(spiller), okter, styrker: styrker(rating, allround(spiller)),
     kategorier: KATEGORIER.map(k => ({ ...k, rating: rating[k.id] ?? null, okter: okter.filter(o => kategori(o.ovelse) === k.id) })),
   };
 }
 
-/**
- * Styrker og potensial, som i 1 vs 1. Styrker er de høyeste over snittet (høyst to). Potensial er den
- * svakeste, men aldri Singles, for det er en hel kamp og ikke én ferdighet å øve på.
- */
-export function utvikling(rating, samlet) {
+/** Styrker er kategoriene med høyest rating over snittet, høyst to. Hva spilleren bør øve på, kommer fra testene (fokus i tester.js). */
+export function styrker(rating, samlet) {
   const spilt = KATEGORIER.filter(k => rating[k.id] !== undefined).map(k => ({ ...k, rating: rating[k.id] }));
-  if (!spilt.length) return { styrker: [], potensial: null, ovelser: [] };
+  if (!spilt.length) return [];
   const grunnlag = samlet ?? Math.round(spilt.reduce((s, k) => s + k.rating, 0) / spilt.length);
   const ned = [...spilt].sort((a, b) => b.rating - a.rating), over = ned.filter(k => k.rating > grunnlag).slice(0, 2);
-  const potensial = spilt.filter(k => k.id !== 'singles').sort((a, b) => a.rating - b.rating)[0] ?? null;
-  return { styrker: over.length ? over : ned.slice(0, 1), potensial, ovelser: potensial ? OVELSER.filter(o => o.kat === potensial.id) : [] };
+  return over.length ? over : ned.slice(0, 1);
 }

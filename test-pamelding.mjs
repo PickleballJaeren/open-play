@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { treningsfeil, ibruk, datotekst, nesteDato, ryddPameldte, endringer, tell, foreslaBaner, sonestatus, banenumre, banetekst } from './pamelding.js';
+import { OVELSER, finn, dagens, dagensKart, treningsfeil, ibruk, datotekst, nesteDato, ryddPameldte, endringer, tell, foreslaBaner, sonestatus, banenumre, banetekst } from './pamelding.js';
 
 const P = (sone, maate = null, med = [], ovelse = null) => ({ sone, maate, med, ovelse });
 const S = 'sosial', ids = 'abcdefgh'.split(''), spillere = ids.map(id => ({ id, navn: id.toUpperCase() }));
@@ -114,4 +114,11 @@ test('banenumre', () => {
   const b = banenumre({ niva: 3, sosial: 2, teknikk: 1 });
   assert.deepEqual(b, { niva: [1, 2, 3], sosial: [4, 5], teknikk: [6], test: [] });
   assert.deepEqual([banetekst(b.niva), banetekst(b.teknikk), banetekst([])], ['Bane 1, 2 og 3', 'Bane 6', '']);
+});
+test('øvelser og tester fra før versjon 14', () => {
+  assert.deepEqual([finn(OVELSER, 'reset').navn, finn(OVELSER, 'reset').kat, finn(OVELSER, 'volley').navn, finn(OVELSER, 'noe')], ['Volley Reset', 'power', 'Volley', undefined]);
+  assert.deepEqual(dagens({ id: 'o', ovelser: ['dink', 'reset', 'drive', 'singles'], tester: ['dink', 'shot'] }), { id: 'o', ovelser: ['dink', 'volley', 'singles'], tester: ['crosscourt', 'drop'] });
+  assert.deepEqual(dagensKart({ a: { sone: 'teknikk', ovelse: 'drive' }, b: { sone: 'niva', ovelse: null } }), { a: { sone: 'teknikk', ovelse: 'volley' }, b: { sone: 'niva', ovelse: null } });
+  assert.deepEqual([dagens(null), dagens(undefined), dagensKart(null)], [null, undefined, null]);
+  assert.deepEqual(dagens({ baner: 7 }), { baner: 7 });
 });

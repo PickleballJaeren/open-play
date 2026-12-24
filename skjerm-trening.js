@@ -5,10 +5,10 @@ import { hentForrige, settForrige } from './lager.js';
 import { data } from './data.js';
 import { bestemt, egetValg, erStartet, planfeil } from './deler.js';
 import { TESTER } from './tester.js';
-import { SONER, OVELSER, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre, sumBaner } from './pamelding.js';
+import { SONER, OVELSER, dagens, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre, sumBaner } from './pamelding.js';
 
 const FORMAT = { niva: 'poeng', poengNiva: 15, poengSosial: 15 };
-const VANLIGE = ['niva', 'sosial', 'teknikk'], TESTVALG = ['dink', 'volley'];   // forslag første gang
+const VANLIGE = ['niva', 'sosial', 'teknikk'], TESTVALG = ['drop', 'crosscourt'];   // forslag første gang
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
 
 // ---------- Åpne og endre ----------
@@ -16,10 +16,12 @@ export function trening() {
   const { admin, okt } = tilstand;
   if (!admin) return bareAdmin('Trening');
   if (okt === undefined) return `${topp('Trening', 'Admin')}<p class="laster">Henter …</p>`;
-  const f = hentForrige();
+  // Planen fra sist kan være fra før versjon 14. Hadde den alle øvelsene, foreslår vi alle på nytt.
+  const alle = d => (d?.ovelser?.includes('reset') && d.ovelser.length === 5 ? { ...dagens(d), ovelser: OVELSER.map(o => o.id) } : dagens(d));
+  const f = alle(hentForrige()), fDel2 = alle(f.del2);
   const t = okt ?? { fra: '18:00', til: '20:00', baner: 7, soner: VANLIGE, ovelser: OVELSER.map(o => o.id), ...f, dato: nesteDato(f.dato, lokalDato(new Date())) };
   const okt2 = tilstand.okt2 ?? null, laast = !!okt && erStartet(okt), sistDel = okt?.del === 2;
-  const p2 = okt2 ?? { valg: 'admin', soner: [], ovelser: OVELSER.map(o => o.id), ...f.del2 };
+  const p2 = okt2 ?? { valg: 'admin', soner: [], ovelser: OVELSER.map(o => o.id), ...fDel2 };
   const deler = okt ? (okt2 ? 2 : 1) : f.deler ?? 1;
   return `${topp(okt ? 'Endre treningen' : 'Åpne påmelding', 'Admin')}
   <form class="stabel" id="treningsskjema">
@@ -48,7 +50,7 @@ function delskjema(d, o, laast, tittel) {
     ${kryss(`soner${d}`, SONER, o.soner)}
     <div class="ovelser"><h3>Øvelser i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
       <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
-    <div class="testene"><h3>Hvilke tester tar vi?</h3>${kryss(`tester${d}`, TESTER, o.tester?.length ? o.tester : TESTVALG)}</div></fieldset>`;
+    <div class="testene"><h3>Hvilke tester tar vi?</h3><p class="dempet liten">To tester passer på en kveld.</p>${kryss(`tester${d}`, TESTER, o.tester?.length ? o.tester : TESTVALG)}</div></fieldset>`;
 }
 function lesDel(d, gammel) {
   const valgt = navn => [...document.querySelectorAll(`#treningsskjema [name=${navn}]:checked`)].map(x => x.value);

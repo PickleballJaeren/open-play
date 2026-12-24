@@ -379,8 +379,8 @@ export async function lagreTester(liste) {
   }
 }
 export async function slettTest(id) { await runTransaction(db, async tx => { tx.delete(doc(testene, id)); }); }
-export async function hentTestgrenser() { return (await getDocs(innstillinger)).docs.find(d => d.id === 'testgrenser')?.data() ?? {}; }
-export async function lagreTestgrenser(g) { await runTransaction(db, async tx => { tx.set(doc(innstillinger, 'testgrenser'), g); }); }
+export async function hentTestgrenser() { return (await getDocs(innstillinger)).docs.find(d => d.id === 'testkategorier')?.data().grenser ?? null; }
+export async function lagreTestgrenser(g) { await runTransaction(db, async tx => { tx.set(doc(innstillinger, 'testkategorier'), { grenser: g }); }); }
 
 export async function laasOpp(pin) {
   try {

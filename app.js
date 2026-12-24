@@ -21,7 +21,7 @@ import { poeng, poengValg } from './skjerm-poeng.js';
 import { styr, styrValg } from './skjerm-styr.js';
 import { bytt, oppsett, endreValg } from './skjerm-endre.js';
 import { folgMed } from './neste-runde.js';
-import { ryddPameldte } from './pamelding.js';
+import { ryddPameldte, dagens, dagensKart } from './pamelding.js';
 import { fordelt, del2, fase } from './deler.js';
 import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
@@ -114,13 +114,14 @@ const rydd = () => {
   tegn();
 };
 let avlytt = [], avlytt2 = null;
-function nyOkt(okt, okt2) {
+function nyOkt(...begge) {
+  const [okt, okt2] = begge.map(dagens);
   const bytte = okt?.id !== tilstand.okt?.id;
   if (okt2?.id !== tilstand.okt2?.id) {
     avlytt2?.();
     tilstand.kart2 = null;
     tilstand.okt2 = okt2;
-    avlytt2 = okt2 ? data.lyttPameldinger(okt2.id, kart => { tilstand.kart2 = kart; rydd(); }, feilet) : null;
+    avlytt2 = okt2 ? data.lyttPameldinger(okt2.id, kart => { tilstand.kart2 = dagensKart(kart); rydd(); }, feilet) : null;
   }
   tilstand.okt2 = okt2;
   tilstand.okt = okt;
@@ -128,7 +129,7 @@ function nyOkt(okt, okt2) {
     avlytt.forEach(av => av());
     tilstand.kart = tilstand.pameldte = tilstand.runder = null;
     avlytt = okt ? [
-      data.lyttPameldinger(okt.id, kart => { tilstand.kart = kart; rydd(); }, feilet),
+      data.lyttPameldinger(okt.id, kart => { tilstand.kart = dagensKart(kart); rydd(); }, feilet),
       data.lyttRunder(okt.id, runder => {
         tilstand.runder = { sosial: runder.filter(r => r.sone === 'sosial'), niva: runder.filter(r => r.sone === 'niva') };
         tegn();

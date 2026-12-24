@@ -41,12 +41,12 @@ test('endringer underveis lar dem som har makker stå', () => {
   assert.deepEqual(byttTest(g, 'a', 'd').map(x => x.spillere), [['d', 'b'], ['c', 'a']]);
 });
 test('hvem som er ferdig', () => {
-  const r = [{ spiller: 'a', test: 'dink', tid: 2, verdi: 9 }, { spiller: 'a', test: 'dink', tid: 1, verdi: 5 }, { spiller: 'a', test: 'shot', tid: 3 }, { spiller: 'b', test: 'volley', tid: 1 }];
-  assert.equal(tatt(r, 'a', ['dink', 'volley']).dink.verdi, 9);
-  assert.equal(erFerdigMed(r, 'a', ['dink', 'volley']), false);
-  assert.equal(erFerdigMed(r, 'a', ['dink']), true);
-  assert.equal(testnavn(['volley', 'dink']), 'Dink-rally og Volley-rally');
-  assert.equal(testnavn(['shot', 'dink', 'volley'], 'kort'), 'Dink, Volley og 3rd shot');
+  const r = [{ spiller: 'a', test: 'crosscourt', tid: 2, verdi: 9 }, { spiller: 'a', test: 'crosscourt', tid: 1, verdi: 5 }, { spiller: 'a', test: 'drop', tid: 3 }, { spiller: 'b', test: 'block', tid: 1 }];
+  assert.equal(tatt(r, 'a', ['crosscourt', 'block']).crosscourt.verdi, 9);
+  assert.equal(erFerdigMed(r, 'a', ['crosscourt', 'block']), false);
+  assert.equal(erFerdigMed(r, 'a', ['crosscourt']), true);
+  assert.equal(testnavn(['block', 'crosscourt']), 'Crosscourt Dink og Volley Block');
+  assert.equal(testnavn(['grunnslag', 'drop', 'block'], 'kort'), 'Drop, Block og Grunnslag');
 });
 test('baner til Ferdighetstest', () => {
   const n = k => tell(Array.from({ length: k }, () => ({ sone: 'test' })));
@@ -73,15 +73,15 @@ test('venn i Ferdighetstest', () => {
   assert.deepEqual(ryddPameldte({ a: ut.a, b: { ...ut.a, med: ['a'], sone: 'sosial' } }, s).map(x => x.med), [[], []]);
 });
 test('Ferdighetstest i planen og i del 2', () => {
-  const o = { valg: 'admin', soner: ['test'], ovelser: [], tester: ['dink', 'shot'] };
+  const o = { valg: 'admin', soner: ['test'], ovelser: [], tester: ['drop', 'crosscourt'] };
   assert.equal(plantekst(o), 'Ferdighetstest for alle');
-  assert.match(planinfo(o), /^Dink-rally og 3rd shot/);
+  assert.match(planinfo(o), /^3rd Shot Drop og Crosscourt Dink/);
   assert.match(planfeil({ ...o, tester: [] }), /minst én test/);
   assert.match(planfeil({ valg: 'fri', soner: ['test'], ovelser: [] }), /minst én test/);
   assert.equal(planfeil(o), null);
-  assert.notEqual(planmerke(o), planmerke({ ...o, tester: ['dink'] }));
+  assert.notEqual(planmerke(o), planmerke({ ...o, tester: ['drop'] }));
   assert.equal(fordelt(o, { a: standard('kommer') }).a.maate, 'miks');
-  const fri = { valg: 'fri', soner: ['test', 'niva'], ovelser: [], tester: ['dink'] }, a = { id: 'a', ...endringer({}, 'a', { sone: 'test', maate: 'venn', med: ['b'] }).a };
+  const fri = { valg: 'fri', soner: ['test', 'niva'], ovelser: [], tester: ['drop'] }, a = { id: 'a', ...endringer({}, 'a', { sone: 'test', maate: 'venn', med: ['b'] }).a };
   assert.deepEqual(del2(fri, fri, [a], {}).a.med, ['b']);
   assert.ok(laaste([a], {}, fri, 'test').a);
   assert.ok(!laaste([{ id: 'x', ...standard('test') }], {}, fri, 'test').x);

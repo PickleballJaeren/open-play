@@ -31,10 +31,13 @@ export function settPlan(p) {
   planIMinnet = p;
   try { p ? localStorage.setItem(PLAN, JSON.stringify(p)) : localStorage.removeItem(PLAN); } catch { /* bare i minnet */ }
 }
-const TEST = `openplay_test_${KLUBB.id}`;        // ferdighetstesten som tas nå
-let testIMinnet = null;
-export function hentTestutkast() { try { return JSON.parse(localStorage.getItem(TEST)) ?? testIMinnet; } catch { return testIMinnet; } }
-export function settTestutkast(t) {
-  testIMinnet = t;
-  try { t ? localStorage.setItem(TEST, JSON.stringify(t)) : localStorage.removeItem(TEST); } catch { /* bare i minnet */ }
+const TEST = `openplay_testutkast_${KLUBB.id}`;  // ferdighetstestene som tas nå, ett utkast per test
+let testIMinnet = {};
+const alleUtkast = () => { try { return JSON.parse(localStorage.getItem(TEST)) ?? testIMinnet; } catch { return testIMinnet; } };
+export const hentTestutkast = id => alleUtkast()[id] ?? null;
+/** t er null når testen er lagret. */
+export function settTestutkast(id, t) {
+  const { [id]: _, ...resten } = alleUtkast();
+  testIMinnet = t ? { ...resten, [id]: t } : resten;
+  try { localStorage.setItem(TEST, JSON.stringify(testIMinnet)); } catch { /* bare i minnet */ }
 }

@@ -30,7 +30,7 @@
 //   hentTester(spillerId)           -> [resultat] med id, og min: true når denne telefonen la det inn. Se tester.js
 //   lyttTester(oktId, ider | null, cb, feil)  testene tatt i Ferdighetstest denne kvelden. ider: bare disse
 //   lagreTester([resultat]) / slettTest(id)
-//   hentTestgrenser() / lagreTestgrenser(grenser)  bare admin lagrer
+//   hentTestgrenser() / lagreTestgrenser([4 tall])  grensene for kategoriene, null når admin ikke har endret dem. Bare admin lagrer
 //   laasOpp(pin) / laas()
 import { FIREBASE } from './konfig.js';
 export const PROVEMODUS = !FIREBASE.apiKey;

@@ -133,7 +133,9 @@ export function resultat(grupper, rekker, spiller) {
     const rekke = rekker[g.ovelse] ?? [], kat = kategori(g.ovelse), nr = g.baner.map(b => b.bane);
     if (!rekke.length) return [];
     const slutt = sluttbaner(g, rekke), gir = nr.length > 1;
-    const fra = id => ratingI(spiller(id), kat), ganger = id => spiller(id)?.teknikk?.antall?.[g.ovelse] ?? 0;
+    const antall = id => spiller(id)?.teknikk?.antall ?? {}, alle = [g.ovelse, ...Object.keys(finn(OVELSER, g.ovelse).gamle ?? {})];
+    // Gangene i øvelser som er slått sammen i denne, teller med når vi ser om ratingen er etablert.
+    const fra = id => ratingI(spiller(id), kat), ganger = id => alle.reduce((s, o) => s + (antall(id)[o] ?? 0), 0);
     const plass = new Map([...slutt].map(([id, b]) => [id, nr.indexOf(b)]));
     const d = ratingendring(plass, fra, id => (ganger(id) < ETABLERT ? K_NY : K_ETABLERT));
     return rekke.map(id => {
@@ -141,7 +143,7 @@ export function resultat(grupper, rekker, spiller) {
       const til = fra(id) + d.get(id);
       return {
         id, ovelse: g.ovelse, start, slutt: slutt.get(id), vei: nr.indexOf(start) - plass.get(id), fra: fra(id), til, foer,
-        teknikk: gir ? { rating: { ...foer?.rating, [kat]: til }, antall: { ...foer?.antall, [g.ovelse]: ganger(id) + 1 } } : foer,
+        teknikk: gir ? { rating: { ...foer?.rating, [kat]: til }, antall: { ...foer?.antall, [g.ovelse]: (antall(id)[g.ovelse] ?? 0) + 1 } } : foer,
       };
     });
   });

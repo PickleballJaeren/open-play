@@ -197,8 +197,8 @@ export async function lagreTester(liste) {
   testLyttere.forEach(f => f());
 }
 export async function slettTest(id) { const { [id]: _, ...resten } = les('tester'); skriv('tester', resten); testLyttere.forEach(f => f()); }
-export async function hentTestgrenser() { return les('testgrenser'); }
-export async function lagreTestgrenser(g) { krevAdmin(); skriv('testgrenser', g); }
+export async function hentTestgrenser() { return les('testkategorier').grenser ?? null; }
+export async function lagreTestgrenser(g) { krevAdmin(); skriv('testkategorier', { grenser: g }); }
 export async function laasOpp(pin) {
   if (pin !== PROVEPIN) throw brukerfeil('Feil PIN. I prøvemodus er den 123456.');
   admin = true; adminLyttere.forEach(cb => cb(true));

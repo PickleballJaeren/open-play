@@ -17,7 +17,7 @@ test('flere øvelser deler banene, og en alene står uten motspiller', () => {
   assert.deepEqual(r.uten, ['i']);
   assert.match(start(P('dink', 'a'), P('drop', 'b')).feil, /minst to/);
   assert.match(settOpp(P('dink', 'a', 'b'), [], rating).feil, /ingen baner/);
-  const mange = ['dink', 'reset', 'drive'].flatMap((o, i) => P(o, `${i}x`, `${i}y`));
+  const mange = ['dink', 'volley', 'drop'].flatMap((o, i) => P(o, `${i}x`, `${i}y`));
   assert.match(settOpp(mange, [6], rating).feil, /3 øvelser/);
 });
 test('ingen forsvinner, og for få baner gir flere per bane', () => {
@@ -54,6 +54,13 @@ test('sluttbaner og resultat', () => {
   assert.equal(gammel[0].til, 1010);
   assert.deepEqual(gammel[0].teknikk, { rating: { soft: 1010, power: 1100 }, antall: { dink: 6 } });
   assert.deepEqual(resultat(g, {}, () => ({})), []);
+});
+test('Volley teller med gangene fra øvelsene den er slått sammen av', () => {
+  const g = start(P('volley', 'a', 'b', 'c', 'd')).grupper, felt = { rating: { power: 1000 }, antall: { reset: 3, drive: 2 } };
+  const ny = resultat(g, { volley: ['c', 'a', 'd', 'b'] }, () => ({ teknikk: felt }));
+  assert.equal(ny[0].til, 1010);
+  assert.deepEqual(ny[0].teknikk, { rating: { power: 1010 }, antall: { reset: 3, drive: 2, volley: 1 } });
+  assert.deepEqual(resultat(start(P('grunnslag', 'a', 'b', 'c', 'd')).grupper, { grunnslag: ['a', 'b', 'c', 'd'] }, () => ({}))[0].teknikk, { rating: { grunnslag: 1020 }, antall: { grunnslag: 1 } });
 });
 test('én halv bane gir ingen rating', () => {
   const r = resultat(start(P('dink', 'a', 'b')).grupper, { dink: ['b', 'a'] }, () => ({}));

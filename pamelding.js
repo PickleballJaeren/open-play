@@ -6,6 +6,7 @@
 //   ovelse  bare teknikk
 //   med     de andre i paret eller gruppen (0, 1 eller 3 spiller-id-er)
 import { brukerfeil } from './feil.js';
+import { nyTest } from './tester.js';
 
 // Rekkefølgen er også rekkefølgen på banene: Nivåspill får de laveste numrene.
 export const SONER = [
@@ -21,19 +22,32 @@ export const MAATER = [
   { id: 'miks', navn: 'Miks meg', tekst: 'Ny partner og nye motstandere i hver kamp.', andre: 0 },
   { id: 'fire', navn: 'Spill fast med fire', tekst: 'Dere fire har samme bane hele økten.', andre: 3 },
 ];
+// Øvelsen er ferdigheten det øves på. Testen som måler den, er én fast måte å gjøre den på, og har sitt eget navn (tester.js).
+// kat er navnet på ratingen i databasen. De fire første er fra før versjon 14, så ratingen spillerne har, følger med.
+// gamle er øvelser som er slått sammen i denne. De finnes i gamle treninger og resultater.
+const DUELL = 'Forslag til duell: 10 slag hver, så bytter dere roller. Flest treff i de bakerste 2,2&nbsp;m vinner. Står det likt, tar dere ett slag hver til det er avgjort.';
 export const OVELSER = [
-  { id: 'dink', kat: 'soft', navn: 'Dink and Volley', kategori: 'Soft Play' },
-  { id: 'reset', kat: 'power', navn: 'Volley Reset', kategori: 'Power Play' },
-  { id: 'drive', kat: 'power', navn: 'Volley Drive', kategori: 'Power Play' },
-  { id: 'drop', kat: 'defense', navn: '3rd Shot Drop', kategori: 'Defense' },
-  { id: 'singles', kat: 'singles', navn: 'Singles', kategori: 'Singles' },
+  { id: 'drop', kat: 'defense', navn: '3rd Shot Drop' },
+  { id: 'dink', kat: 'soft', navn: 'Dink', tips: 'Avtal om dere dinker diagonalt eller rett frem, og gjør det samme på alle banene.' },
+  { id: 'volley', kat: 'power', navn: 'Volley', gamle: { reset: 'Volley Reset', drive: 'Volley Drive' }, tips: `Avtal om dere øver på block, reset eller drive, og gjør det samme på alle banene. ${DUELL}` },
+  { id: 'grunnslag', kat: 'grunnslag', navn: 'Grunnslag', tips: DUELL },
+  { id: 'singles', kat: 'singles', navn: 'Skinny Singles' },
 ];
-/** Ratingene i Teknikk. Volley Reset og Volley Drive deler Power Play. */
-export const KATEGORIER = [
-  { id: 'soft', navn: 'Soft Play' }, { id: 'power', navn: 'Power Play' },
-  { id: 'defense', navn: 'Defense' }, { id: 'singles', navn: 'Singles' },
-];
-export const finn = (liste, id) => liste.find(x => x.id === id);
+/** Ratingene i Teknikk, én per øvelse. */
+export const KATEGORIER = OVELSER.map(o => ({ id: o.kat, navn: o.navn }));
+/** Finner på id. En gammel øvelse gir den nye, men med det gamle navnet. */
+export function finn(liste, id) {
+  const x = liste.find(y => y.id === id);
+  if (x) return x;
+  const ny = liste.find(y => y.gamle?.[id]);
+  return ny && { ...ny, id, navn: ny.gamle[id] };
+}
+
+const nyOvelse = id => OVELSER.find(o => o.gamle?.[id])?.id ?? id;
+const unike = (liste, ny) => [...new Set(liste.map(ny))];
+/** En trening eller påmelding laget før versjon 14, med dagens øvelser og tester. */
+export const dagens = o => o && { ...o, ...(o.ovelser ? { ovelser: unike(o.ovelser, nyOvelse) } : {}), ...(o.tester ? { tester: unike(o.tester, nyTest) } : {}), ...(o.ovelse ? { ovelse: nyOvelse(o.ovelse) } : {}) };
+export const dagensKart = kart => kart && Object.fromEntries(Object.entries(kart).map(([id, p]) => [id, dagens(p)]));
 
 // ---------- Treningen ----------
 

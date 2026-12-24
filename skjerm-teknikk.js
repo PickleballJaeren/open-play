@@ -55,6 +55,7 @@ export function teknikkbane() {
   ${tegning(b.bane)}
   ${b.spillere.length > 2 ? `<p class="kort">Dere er ${b.spillere.length} på denne halvdelen, og bytter på å spille.</p>` : ''}
   <p class="kort">${nr > 1 ? `${forst} er øverst og ${sist} nederst. Vinner du, går du én bane opp. Taper du, går du én bane ned. Bli stående på banen din når admin avslutter.` : 'Det er bare én bane i denne øvelsen, så den gir ikke rating i dag.'}</p>
+  ${finn(OVELSER, g.ovelse).tips ? `<p class="kort">${finn(OVELSER, g.ovelse).tips}</p>` : ''}
   ${nr > 1 ? `<section class="stabel"><h3>Slik starter dere</h3>${baneliste(g)}</section>` : ''}
   ${alle}${bunn}`;
 }

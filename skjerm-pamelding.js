@@ -9,7 +9,8 @@ import { avPaBane, spillerNaa } from './skjerm-endre.js';
 import { KOMMER, bestemt, erStartet } from './deler.js';
 import { harPlan, meldside, pameldtDelt } from './skjerm-deler.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
-import { testnavn } from './tester.js';
+import { testnavn, vis } from './tester.js';
+import { minTest } from './skjerm-tester.js';
 import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt, medMakker } from './pamelding.js';
 
 export const navn = id => tilstand.alle?.find(s => s.id === id)?.navn ?? (id?.startsWith(SLETTET) ? 'Slettet spiller' : 'Spilleren');
@@ -149,10 +150,14 @@ export function velgSpiller(tittel, utelat, grunn, ferdig, forst = new Map()) {
 export function teknikk(id = hentMeg()) {
   const nei = stopp(id, 'Teknikk');
   if (nei) return nei;
-  const { okt, pameldte } = tilstand, min = pamelding(id);
+  const { okt, pameldte } = tilstand, min = pamelding(id), ovelser = OVELSER.filter(o => okt.ovelser.includes(o.id));
+  // Testene hentes bare for spilleren selv, ikke når vi melder på en annen.
+  const tester = Object.fromEntries(ovelser.map(o => [o.id, id === hentMeg() ? minTest(o.id) : null]));
+  const under = o => { const t = tester[o.id]; return t ? `Testen ${t.test.navn}: ${vis(t.verdi)} av 10` : o.id === 'singles' ? 'Kamp på halv bane' : ''; };
   return `${topp('Teknikk', forHvem(id, 'Velg hva du vil øve på'), lenke('aktivitet', id))}
-  <div class="stabel">${OVELSER.filter(o => okt.ovelser.includes(o.id)).map(o => `<button class="valg teknikkvalg" data-gjor="meldTeknikk" data-id="${o.id}" data-spiller="${esc(id)}" aria-pressed="${min?.ovelse === o.id}">
-    <span class="vokser"><strong>${o.navn}</strong><br><span class="dempet liten">Rating i ${o.kategori}</span></span><span class="tall">${pameldte.filter(p => p.ovelse === o.id).length}</span></button>`).join('')}</div>
+  <div class="stabel">${ovelser.map(o => `<button class="valg teknikkvalg" data-gjor="meldTeknikk" data-id="${o.id}" data-spiller="${esc(id)}" aria-pressed="${min?.ovelse === o.id}">
+    <span class="vokser"><strong>${o.navn}</strong>${under(o) ? `<br><span class="dempet liten">${under(o)}</span>` : ''}${tester[o.id]?.anbefalt ? '<br><span class="brikke anbefalt">Anbefalt for deg</span>' : ''}</span><span class="tall">${pameldte.filter(p => p.ovelse === o.id).length}</span></button>`).join('')}</div>
+  ${ovelser.some(o => tester[o.id]?.anbefalt) ? '<p class="dempet liten">Anbefalingene kommer fra de siste testene dine. Du velger selv.</p>' : ''}
   <p class="dempet liten">Trykk på en øvelse for å melde på. Tallet viser hvor mange som er påmeldt. Det må være minst fire på samme øvelse for at den skal gi rating.</p>`;
 }
 

@@ -253,6 +253,18 @@ test('Teknikk: bare admin setter opp baner, avslutter og setter rating', async (
   await assertSucceeds(deleteDoc(doc(admin(), id)));
 });
 
+test('øvelsene i Teknikk, og treninger fra før versjon 14', async () => {
+  await klargjor({ ovelser: ['reset', 'dink'], tester: ['dink', 'shot'] });
+  const db = spiller('a'), t = ovelse => p('a', { sone: 'teknikk', ovelse });
+  await assertSucceeds(setDoc(doc(db, pam('aa')), t('volley')));
+  await assertFails(setDoc(doc(db, pam('bb')), t('grunnslag')));
+  await assertSucceeds(updateDoc(doc(admin(), O), { apen: true, baner: 6 }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { ovelser: ['drop', 'dink', 'volley', 'grunnslag', 'singles'], tester: [] }));
+  await assertSucceeds(setDoc(doc(db, pam('bb')), t('grunnslag')));
+  await assertFails(updateDoc(doc(admin(), O), { ovelser: ['noe'] }));
+  await assertSucceeds(updateDoc(doc(admin(), sti('aa')), { teknikk: { rating: { power: 1010, grunnslag: 1020 }, antall: { reset: 3, volley: 1, grunnslag: 1 } } }));
+});
+
 // ---------- Slette og nullstille ----------
 test('spillere slettes for godt bare av admin, og bare når de er fjernet først', async () => {
   await env.withSecurityRulesDisabled(async c => {
@@ -364,7 +376,7 @@ test('del 2 kan fjernes så lenge ingen har spilt i den', async () => {
 
 // ---------- Ferdighetstester ----------
 const T = id => `klubber/${K}/tester/${id}`;
-const prove = (uid, mer = {}) => ({ spiller: 'dina-hagen', test: 'dink', verdi: 12.4, niva: 3, forsok: [11, 14, 9, 15, 13], truffet: null, selv: true, dato: '2027-01-07', tid: serverTimestamp(), uid, ...mer });
+const prove = (uid, mer = {}) => ({ spiller: 'dina-hagen', test: 'drop', verdi: 5.4, forsok: [5, 6, 4, 7, 5], fh: null, selv: true, dato: '2027-01-07', tid: serverTimestamp(), uid, ...mer });
 
 test('alle kan registrere en test for seg selv, men bare admin som admin', async () => {
   await finnes();
@@ -374,13 +386,14 @@ test('alle kan registrere en test for seg selv, men bare admin som admin', async
   await assertFails(setDoc(doc(spiller('a'), T('2')), prove('a', { selv: false })));
   await assertSucceeds(setDoc(doc(admin(), T('2')), prove('sjef', { selv: false, forsok: null })));
   await assertFails(setDoc(doc(spiller('a'), T('3')), prove('b')));
-  await assertFails(updateDoc(doc(spiller('a'), T('1')), { verdi: 40 }));
+  await assertFails(updateDoc(doc(spiller('a'), T('1')), { verdi: 9 }));
 });
 test('ugyldige testresultater avvises', async () => {
   await finnes();
-  const shot = mer => prove('a', { test: 'shot', forsok: null, truffet: 13, verdi: 52, ...mer });
-  await assertSucceeds(setDoc(doc(spiller('a'), T('1')), shot()));
-  for (const feil of [shot({ verdi: 60 }), shot({ truffet: 26, verdi: 104 }), prove('a', { test: 'noe' }), prove('a', { niva: 5 }), prove('a', { verdi: 200 }), prove('a', { forsok: [] }), prove('a', { spiller: 'finnes-ikke' }), prove('a', { ekstra: 1 })]) {
+  const grunnslag = mer => prove('a', { test: 'grunnslag', forsok: [7, 8, 8], fh: [4, 5, 4], verdi: 7.7, ...mer });
+  await assertSucceeds(setDoc(doc(spiller('a'), T('1')), grunnslag()));
+  for (const id of ['crosscourt', 'block']) await assertSucceeds(setDoc(doc(spiller('a'), T(id)), prove('a', { test: id })));
+  for (const feil of [grunnslag({ fh: null }), grunnslag({ fh: [4, 5] }), prove('a', { fh: [1, 2, 3, 4, 5] }), prove('a', { test: 'dink' }), prove('a', { verdi: 10.1 }), prove('a', { verdi: -1 }), prove('a', { forsok: [5, 6] }), prove('a', { forsok: null }), prove('a', { spiller: 'finnes-ikke' }), prove('a', { ekstra: 1 })]) {
     await assertFails(setDoc(doc(spiller('a'), T('x')), feil));
   }
 });
@@ -394,18 +407,18 @@ test('en test kan slettes av den som la den inn samme dag, og av admin', async (
   await assertFails(deleteDoc(doc(spiller('a'), T('gammel'))));
   await assertSucceeds(deleteDoc(doc(admin(), T('gammel'))));
 });
-test('bare admin endrer testgrensene', async () => {
-  const G = `klubber/${K}/innstillinger/testgrenser`, g = { dink: [5, 10, 17], volley: [4, 8, 13], shot: [25, 45, 65] };
+test('bare admin endrer grensene for kategoriene', async () => {
+  const G = `klubber/${K}/innstillinger/testkategorier`, g = { grenser: [20, 28, 34, 37] };
   await assertFails(setDoc(doc(spiller('a'), G), g));
   await assertSucceeds(setDoc(doc(admin(), G), g));
   await assertSucceeds(getDoc(doc(spiller('a'), G)));
-  await assertFails(setDoc(doc(admin(), G), { ...g, dink: [10, 5, 17] }));
+  for (const grenser of [[28, 20, 34, 37], [20, 28, 34], [20, 28, 34, 41]]) await assertFails(setDoc(doc(admin(), G), { grenser }));
 });
 
 // ---------- Ferdighetstest som aktivitet ----------
 test('Ferdighetstest i treningen: bare gyldige tester, baner og oppsett', async () => {
   await klargjor();
-  const med = { soner: ['niva', 'sosial', 'teknikk', 'test'], tester: ['dink', 'shot'] };
+  const med = { soner: ['niva', 'sosial', 'teknikk', 'test'], tester: ['drop', 'crosscourt', 'block', 'grunnslag'] };
   await assertFails(updateDoc(doc(spiller('a'), O), med));
   await assertSucceeds(updateDoc(doc(admin(), O), med));
   await assertFails(updateDoc(doc(admin(), O), { tester: ['noe'] }));
@@ -417,7 +430,7 @@ test('Ferdighetstest i treningen: bare gyldige tester, baner og oppsett', async 
   await assertFails(updateDoc(doc(admin(), O), { test: { ...start.test, noe: 1 } }));
 });
 test('påmelding til Ferdighetstest, alene eller med en venn', async () => {
-  await klargjor({ soner: ['niva', 'test'], tester: ['dink'] });
+  await klargjor({ soner: ['niva', 'test'], tester: ['drop'] });
   const db = spiller('a'), t = (mer = {}) => p('a', { sone: 'test', maate: 'miks', ...mer });
   await assertSucceeds(setDoc(doc(db, pam('aa')), t()));
   await assertSucceeds(updateDoc(doc(db, pam('aa')), { maate: 'venn', med: ['bb'] }));
