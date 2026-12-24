@@ -3,7 +3,7 @@ import { topp, toast, lagre } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
-import { runderI } from './neste-runde.js';
+import { NAVN, runderI } from './neste-runde.js';
 import { nokkel, forKamp, kampsum, vinnerpoeng, best3 } from './runde.js';
 import { lag } from './skjerm-bane.js';
 
@@ -25,7 +25,7 @@ export function poeng(id, ny) {
   const r = runderI(sone).find(x => x.nr === Number(nr)), k = r?.kamper.find(x => nokkel(x) === rest.join('-'));
   if (!k || !okt?.[sone]) return side('Fant ikke kampen.');
   if (okt[sone].status !== 'spiller' && (sone === 'niva' || !admin)) {
-    return side(sone === 'niva' ? 'Nivåspill er avsluttet og ratingen er lagret. Admin må åpne det igjen under Styr treningen for å rette noe.' : 'Sosial Americano er avsluttet. Snakk med admin hvis noe må rettes.');
+    return side(sone === 'niva' ? 'Nivåspill er avsluttet og ratingen er lagret. Admin må åpne det igjen under Styr treningen for å rette noe.' : `${NAVN.sosial} er avsluttet. Snakk med admin hvis noe må rettes.`);
   }
   if (ny || utkast?.id !== id) {
     const forrige = r.resultat[nokkel(k)], sum = kampsum(r, k);

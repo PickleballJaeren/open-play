@@ -189,6 +189,7 @@ export async function meldPaFlere(oktId, ider, valg) {
   return nye.length;
 }
 export async function hentTester(id) { return Object.entries(les('tester')).filter(([, r]) => r.spiller === id).map(([k, r]) => ({ ...r, id: k, min: r.selv })); }
+export async function hentTesterFor(ider) { return Object.values(les('tester')).filter(r => ider.includes(r.spiller)); }
 const okttester = (okt, ider) => Object.entries(les('tester')).filter(([, r]) => r.okt === okt && (!ider || ider.includes(r.spiller))).map(([k, r]) => ({ ...r, id: k, min: r.selv }));
 export function lyttTester(oktId, ider, cb) { const f = () => cb(okttester(oktId, ider)); testLyttere.add(f); f(); return () => testLyttere.delete(f); }
 export async function lagreTester(liste) {

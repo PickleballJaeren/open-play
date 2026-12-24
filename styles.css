@@ -184,9 +184,9 @@ dialog form{display:flex;flex-direction:column;gap:14px}
 .velgere{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .velgere label{display:grid;place-items:center;min-height:48px;margin:0;padding:4px 6px;border:2px solid var(--kant);border-radius:12px;background:var(--felt);color:var(--tekst);font-weight:400;text-align:center;cursor:pointer}
 .velgere input{position:absolute;width:1px;min-height:0;height:1px;padding:0;opacity:0}.velgere label:has(:checked){border-color:var(--gul);background:#2a2612}.velgere label:has(:focus-visible){outline:2px solid var(--lenke);outline-offset:2px}.velgere label:has(:disabled){opacity:.6}
-.over{margin-bottom:6px}.del{display:flex;flex-direction:column;gap:6px}.del legend{font:400 26px/1 var(--tittel);letter-spacing:1px;color:var(--tekst);margin-bottom:8px}.del .ovelser h3,.del .testene h3{margin-top:10px}
+.over{margin-bottom:6px}.del{display:flex;flex-direction:column;gap:6px}.del legend{font:400 26px/1 var(--tittel);letter-spacing:1px;color:var(--tekst);margin-bottom:8px}.del .ovelser h3,.del .testene h3,.del .americano h3{margin-top:10px}.americano{display:flex;flex-direction:column;gap:6px}
 form:has([name=deler][value="1"]:checked) .del2,form:has([name=deler][value="1"]:checked) .baretodelt{display:none}
-.del:has([value=fri]:checked) .bareadmin,.del:has([value=admin]:checked) .barefri,.del:not(:has([value=teknikk]:checked)) .ovelser,.del:not(:has([value=test]:checked)) .testene{display:none}
+.del:has([value=fri]:checked) .bareadmin,.del:has([value=admin]:checked) .barefri,.del:not(:has([value=teknikk]:checked)) .ovelser,.del:not(:has([value=test]:checked)) .testene,.del:not(:has([value=sosial]:checked)) .americano{display:none}
 /* Storskjerm. --u er en hundredel av bredden på en 16:9-skjerm, så alt vokser med skjermen. */
 body.tv{--u:min(1vw,1.7778vh);height:100dvh;overflow:hidden}
 body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var(--u)*1.7) calc(var(--u)*2.4);font-size:calc(var(--u)*1.45);line-height:1.25}
@@ -226,3 +226,9 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var
 @media(max-width:360px){.sone{padding:12px 3px;font-size:14px}.soner{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .tvplan{display:flex;gap:2em;font-size:calc(var(--u)*1.9)}.tvstor{font-size:calc(var(--u)*5)}.tvhvitt{border:0;background:#f1f5f9}
+/* Nivå Americano */
+.gruppefarge{flex:none;width:16px;height:40px;border-radius:5px;background:var(--g)}.g0{--g:#86efac}.g1{--g:#22c55e}.g2{--g:#15803d}.g3{--g:#14532d}
+.banekart .g0,.banekart .g1,.banekart .g2,.banekart .g3{background:var(--g)}.banekart .g2,.banekart .g3{color:#fff}
+.gruppe summary{min-height:64px}.gruppe summary strong{font-size:18px}
+.grupperad{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 0;border:0;border-top:1px solid var(--kant);background:none;text-align:left}.grupperad .vokser{flex:1;min-width:0;overflow-wrap:anywhere}.gruppe>p{padding:8px 0}
+.varselkort .steg{border-color:#8a7a3a}

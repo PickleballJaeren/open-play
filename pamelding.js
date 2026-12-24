@@ -15,6 +15,9 @@ export const SONER = [
   { id: 'teknikk', navn: 'Teknikk', tekst: 'Øv på én ferdighet mot en motspiller. Gir rating i kategorien.' },
   { id: 'test', navn: 'Ferdighetstest', tekst: 'To og to tar testene sammen. Resultatet kommer i Min utvikling, og påvirker ikke ratingen.' },
 ];
+/** Navnet på aktiviteten i denne treningen. Er Americano delt i nivåer, heter den Nivå Americano (nivagrupper.js). */
+export const sonenavn = (sone, okt) => (sone === 'sosial' && okt?.delt ? 'Nivå Americano' : finn(SONER, sone).navn);
+export const sonetekst = (sone, okt) => (sone === 'sosial' && okt?.delt ? 'Americano mot spillere på omtrent ditt eget nivå. Du melder deg på alene, og får ny makker i hver kamp.' : finn(SONER, sone).tekst);
 /** Aktivitetene der du kan velge hvem du er sammen med. */
 export const medMakker = sone => sone === 'sosial' || sone === 'test';
 export const MAATER = [
@@ -99,15 +102,15 @@ const miks = p => ({ ...p, maate: 'miks', med: [] });
 /**
  * Gjør rådataene klare til bruk: bare registrerte spillere, og par og grupper
  * teller bare når alle peker på hverandre. Ellers spiller de som Miks meg.
- * kart: { spillerId: påmelding }, spillere: [{ id, navn }]
+ * kart: { spillerId: påmelding }, spillere: [{ id, navn }]. Er Americano delt i nivåer, er alle der påmeldt alene.
  */
-export function ryddPameldte(kart, spillere) {
+export function ryddPameldte(kart, spillere, delt = false) {
   const navn = new Map(spillere.map(s => [s.id, s.navn]));
   return Object.entries(kart).filter(([id]) => navn.has(id)).map(([id, p]) => {
     const med = p.med ?? [];
     const hel = [id, ...med].every(a => navn.has(a) && kart[a]?.sone === p.sone && kart[a].maate === p.maate
       && [id, ...med].every(b => b === a || kart[a].med?.includes(b)));
-    return { ...(medMakker(p.sone) && !hel ? miks(p) : p), id, navn: navn.get(id) };
+    return { ...(medMakker(p.sone) && (!hel || (delt && p.sone === 'sosial')) ? miks(p) : p), id, navn: navn.get(id) };
   }).sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
 }
 

@@ -3,12 +3,11 @@ import { esc, topp, toast, dialogSlett, ikon, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { hentMeg } from './lager.js';
-import { OVELSER, finn, datotekst, klokke } from './pamelding.js';
-import { NAVN } from './neste-runde.js';
+import { OVELSER, finn, sonenavn, datotekst, klokke } from './pamelding.js';
 import { navn } from './skjerm-pamelding.js';
 import { testnavn } from './tester.js';
 import { pluss } from './skjerm-niva.js';
-import { stilling } from './americano.js';
+import { stillinger } from './nivagrupper.js';
 
 const VARER = 10 * 60 * 1000;   // spillerne får listen fra minnet så lenge, så databasen leses sjeldnere
 let liste = null, runder = {}, feil = null, hentet = {};
@@ -50,7 +49,7 @@ export function arkiv(id, ny) {
   if (id) return detaljer(id);
   const alle = kvelder();
   return `${topp('Tidligere treninger', `${alle.length} ${alle.length === 1 ? 'trening' : 'treninger'}`)}
-  <ul class="liste">${alle.map(o => `<li><a class="valg" href="#arkiv/${encodeURIComponent(o.id)}"><span class="vokser"><strong>${dag(o)}</strong><br><span class="dempet liten">${[...new Set(o.deler.flatMap(spilt))].map(s => NAVN[s]).join(', ') || 'Ingen aktivitet ble startet'}</span></span>${ikon('videre')}</a></li>`).join('') || '<li class="dempet">Ingen treninger er avsluttet ennå.</li>'}</ul>`;
+  <ul class="liste">${alle.map(o => `<li><a class="valg" href="#arkiv/${encodeURIComponent(o.id)}"><span class="vokser"><strong>${dag(o)}</strong><br><span class="dempet liten">${[...new Set(o.deler.flatMap(d => spilt(d).map(s => sonenavn(s, d))))].join(', ') || 'Ingen aktivitet ble startet'}</span></span>${ikon('videre')}</a></li>`).join('') || '<li class="dempet">Ingen treninger er avsluttet ennå.</li>'}</ul>`;
 }
 
 function detaljer(id) {
@@ -67,7 +66,7 @@ function resultater(o) {
   if (o.sosial && !runder[id]) hent(id, async () => { runder[id] = await data.hentRunder(id); });
   const sosiale = runder[id]?.filter(r => r.sone === 'sosial');
   return `${o.niva ? del('niva', 'Nivåspill', (o.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, r.til - r.fra))) : ''}
-  ${o.sosial ? (sosiale ? del('sosial', 'Sosial Americano', stilling(sosiale).map(x => rad(x.plass, x.id, x.poeng))) : '<p class="laster">Henter …</p>') : ''}
+  ${o.sosial ? (sosiale ? stillinger(sosiale, o).map(({ navn: gruppe, liste: l }) => del('sosial', gruppe ? `${sonenavn('sosial', o)}, ${gruppe.toLowerCase()}` : sonenavn('sosial', o), l.map(x => rad(x.plass, x.id, x.poeng)))).join('') : '<p class="laster">Henter …</p>') : ''}
   ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, r.slutt, r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}
   ${o.test ? `<section class="stabel"><h2 class="testtekst">Ferdighetstest</h2><p class="dempet">${testnavn(o.tester)}. Resultatene ligger i profilen til hver spiller.</p>
     <ul class="stilling">${(o.test.grupper ?? []).flatMap(g => g.spillere).sort((a, b) => navn(a).localeCompare(navn(b), 'nb')).map(x => `<li>${tilstand.spillere.some(s => s.id === x) ? `<a class="lenketekst" href="#profiltester/${encodeURIComponent(x)}">${esc(navn(x))}</a>` : esc(navn(x))}</li>`).join('')}</ul></section>` : ''}`;

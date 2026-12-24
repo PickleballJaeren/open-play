@@ -5,7 +5,8 @@ import { hentForrige, settForrige } from './lager.js';
 import { data } from './data.js';
 import { bestemt, egetValg, erStartet, planfeil } from './deler.js';
 import { TESTER } from './tester.js';
-import { SONER, OVELSER, dagens, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre, sumBaner } from './pamelding.js';
+import { SONER, OVELSER, dagens, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre, banetekst, sumBaner, sonenavn } from './pamelding.js';
+import { foreslaGruppebaner, storrelser, gruppebaner, gruppenavn, MAKS_GRUPPER } from './nivagrupper.js';
 
 const FORMAT = { niva: 'poeng', poengNiva: 15, poengSosial: 15 };
 const VANLIGE = ['niva', 'sosial', 'teknikk'], TESTVALG = ['drop', 'crosscourt'];   // forslag første gang
@@ -48,6 +49,8 @@ function delskjema(d, o, laast, tittel) {
     ${radio(`valg${d}`, [['fri', 'Valgfri'], ['admin', 'Admin bestemmer']], admin ? 'admin' : 'fri', laast)}
     <p class="dempet liten barefri">Spillerne kan velge mellom:</p><p class="dempet liten bareadmin">Velg én for alle, eller flere hvis du vil fordele spillerne. Velger du ingen, ser spillerne at planen kommer senere.</p>
     ${kryss(`soner${d}`, SONER, o.soner)}
+    <div class="americano"><h3>Hvordan deles Americano?</h3>${radio(`delt${d}`, [['nei', 'Miks alle'], ['ja', 'Delt i nivåer']], o.delt ? 'ja' : 'nei', !!o.sosial)}
+      <p class="dempet liten">Delt i nivåer: Spillerne ser Nivå Americano og melder seg på alene. Du får forslag til grupper etter testene.</p></div>
     <div class="ovelser"><h3>Øvelser i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
       <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
     <div class="testene"><h3>Hvilke tester tar vi?</h3><p class="dempet liten">To tester passer på en kveld.</p>${kryss(`tester${d}`, TESTER, o.tester?.length ? o.tester : TESTVALG)}</div></fieldset>`;
@@ -55,7 +58,7 @@ function delskjema(d, o, laast, tittel) {
 function lesDel(d, gammel) {
   const valgt = navn => [...document.querySelectorAll(`#treningsskjema [name=${navn}]:checked`)].map(x => x.value);
   const valg = valgt(`valg${d}`)[0] ?? gammel?.valg ?? 'fri', soner = valgt(`soner${d}`);
-  return { valg, soner, ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [] };
+  return { valg, soner, delt: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'ja', ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [] };
 }
 
 // ---------- Fordele baner ----------
@@ -67,6 +70,8 @@ export function baner(_, ny) {
   if (!okt || !pameldte) return `${topp('Fordel baner', 'Admin')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   const n = tell(pameldte);
   if (ny || utkast?.okt !== okt.id) utkast = { okt: okt.id, f: { test: 0, ...(okt.fordeling ?? foreslaBaner(n, okt.baner)) }, format: { ...FORMAT, ...okt.format } };
+  const delt = !!okt.delt && okt.soner.includes('sosial');
+  if (delt) utkast.g ??= okt.fordeling && okt.grupper?.length && okt.grupper.reduce((s, g) => s + g.baner, 0) === utkast.f.sosial ? okt.grupper.map(g => g.baner) : foreslaGruppebaner(utkast.f.sosial);
   const { f, format } = utkast, soner = SONER.filter(s => okt.soner.includes(s.id));
   const brukt = sumBaner(f), ledig = okt.baner - brukt, numre = banenumre(f);
   const kart = [...SONER.flatMap(s => numre[s.id].map(() => s.id)), ...Array(Math.max(0, ledig)).fill('ledig')];
@@ -74,19 +79,25 @@ export function baner(_, ny) {
   const steg = (gjor, id, verdi, navn, min, maks) => `<button class="steg" data-gjor="${gjor}" data-id="${id}" data-steg="-1" aria-label="Færre ${navn}" ${verdi <= min ? 'disabled' : ''}>−</button>
     <span class="tall stegtall">${verdi}</span><button class="steg" data-gjor="${gjor}" data-id="${id}" data-steg="1" aria-label="Flere ${navn}" ${verdi >= maks ? 'disabled' : ''}>+</button>`;
   const poengrad = (id, navn) => `<div class="rad"><span class="vokser">${navn}</span>${steg('poeng', id, format[id], `poeng i ${navn}`, 5, 50)}</div>`;
-  const uenig = okt.fordeling && SONER.some(s => (okt.fordeling[s.id] ?? 0) !== f[s.id]);
+  const uenig = okt.fordeling && (SONER.some(s => (okt.fordeling[s.id] ?? 0) !== f[s.id]) || (delt && (okt.grupper ?? []).map(g => g.baner).join() !== utkast.g.join()));
+  const gruppene = () => {
+    const { g } = utkast, nr = gruppebaner(numre.sosial, g.map(b => ({ baner: b }))), antall = storrelser(n.sosial, g);
+    return `<div class="undervalg stabel"><div class="rad"><span class="vokser">Antall grupper</span>${steg('gruppeantall', 'antall', g.length, 'grupper', 1, Math.min(MAKS_GRUPPER, f.sosial))}</div>
+      ${g.map((b, i) => `<div class="kort rad"><i class="gruppefarge g${i}"></i><div class="vokser"><strong>${gruppenavn(i)}</strong><div class="dempet liten">${antall[i]} spillere, ${banetekst(nr[i]).toLowerCase()}</div></div>${steg('gruppebaner', i, b, `baner til ${gruppenavn(i)}`, 1, b + ledig)}</div>`).join('')}
+      ${g.length > 1 && g.includes(1) ? '<p class="varsel liten">Med bare én bane møter de fire de samme hele tiden. To baner gir mer variasjon.</p>' : ''}</div>`;
+  };
   return `${topp('Fordel baner', `${pameldte.length} påmeldt · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}`)}
-  <div class="banekart" role="img" aria-label="${soner.map(s => `${s.navn}: ${f[s.id]}`).join(', ')}. Ledig: ${ledig}">${kart.map((k, i) => `<span class="${k}">${i + 1}</span>`).join('')}</div>
-  ${soner.map(s => `<div class="kort rad"><div class="vokser"><strong class="${s.id}tekst">${s.navn}</strong><div class="liten ${status[s.id].ok ? 'dempet' : 'varsel'}">${status[s.id].tekst}</div></div>${steg('antall', s.id, f[s.id], `baner til ${s.navn}`, 0, f[s.id] + ledig)}</div>`).join('')}
+  <div class="banekart" role="img" aria-label="${soner.map(s => `${s.navn}: ${f[s.id]}`).join(', ')}. Ledig: ${ledig}">${kart.map((k, i) => `<span class="${k}${k === 'sosial' && delt ? ` g${gruppebaner(numre.sosial, utkast.g.map(b => ({ baner: b }))).findIndex(x => x.includes(i + 1))}` : ''}">${i + 1}</span>`).join('')}</div>
+  ${soner.map(s => `<div class="kort rad"><div class="vokser"><strong class="${s.id}tekst">${sonenavn(s.id, okt)}</strong><div class="liten ${status[s.id].ok ? 'dempet' : 'varsel'}">${status[s.id].tekst}</div></div>${s.id === 'sosial' && delt && utkast.g.length ? `<span class="tall stegtall">${f.sosial}</span>` : steg('antall', s.id, f[s.id], `baner til ${s.navn}`, 0, f[s.id] + ledig)}</div>${s.id === 'sosial' && delt && utkast.g.length ? gruppene() : ''}`).join('')}
   <div class="rad"><p class="vokser">${ledig ? `${ledig} ${ledig === 1 ? 'bane er ledig' : 'baner er ledige'}.` : 'Alle banene er i bruk.'}</p><button class="knapp smal" data-gjor="foresla">Foreslå på nytt</button></div>
   ${okt.soner.includes('niva') || okt.soner.includes('sosial') ? `<section class="kort stabel"><h3>Kampformat</h3>
     ${okt.soner.includes('niva') ? `<div class="velger to" role="group" aria-label="Kampformat i Nivåspill">
       <button data-gjor="format" data-id="poeng" aria-pressed="${format.niva === 'poeng'}">Nivåspill til poeng</button>
       <button data-gjor="format" data-id="best3" aria-pressed="${format.niva === 'best3'}">Nivåspill best av 3</button></div>
       ${format.niva === 'poeng' ? poengrad('poengNiva', 'Nivåspill') : '<p class="dempet liten">Game til 11, vinn med 2.</p>'}` : ''}
-    ${okt.soner.includes('sosial') ? poengrad('poengSosial', 'Sosial Americano') : ''}</section>` : ''}
+    ${okt.soner.includes('sosial') ? poengrad('poengSosial', sonenavn('sosial', okt)) : ''}</section>` : ''}
   <div class="bunn"><p class="dempet liten midt">${okt.fordeling ? (uenig ? 'Spillerne ser fortsatt den forrige fordelingen.' : [okt.sosial, okt.niva].some(x => x?.status === 'spiller') ? 'Endringer gjelder fra neste runde.' : 'Spillerne ser denne fordelingen nå.') : 'Spillerne ser ikke banene før du viser dem.'}</p>
-    <button class="knapp hoved" data-gjor="visBaner">${okt.fordeling ? 'Lagre' : 'Vis banene til spillerne'}</button></div>`;
+    <button class="knapp hoved" data-gjor="visBaner">${delt && f.sosial ? 'Lagre og se gruppene' : okt.fordeling ? 'Lagre' : 'Vis banene til spillerne'}</button></div>`;
 }
 
 // ---------- Knapper ----------
@@ -132,15 +143,29 @@ export const treningValg = {
     toast('Treningen er avsluttet');
     location.hash = '#hjem';
   }),
-  antall: el => { utkast.f[el.dataset.id] += Number(el.dataset.steg); tilstand.tegn(); },
+  antall: el => {
+    utkast.f[el.dataset.id] += Number(el.dataset.steg);
+    if (el.dataset.id === 'sosial') utkast.g = null;
+    tilstand.tegn();
+  },
+  gruppebaner: el => {
+    const steg = Number(el.dataset.steg);
+    utkast.g[Number(el.dataset.id)] += steg;
+    utkast.f.sosial += steg;
+    tilstand.tegn();
+  },
+  gruppeantall: el => { utkast.g = foreslaGruppebaner(utkast.f.sosial, utkast.g.length + Number(el.dataset.steg)); tilstand.tegn(); },
   poeng: el => { utkast.format[el.dataset.id] += Number(el.dataset.steg); tilstand.tegn(); },
   format: el => { utkast.format.niva = el.dataset.id; tilstand.tegn(); },
-  foresla: () => { utkast.f = foreslaBaner(tell(tilstand.pameldte), tilstand.okt.baner); tilstand.tegn(); },
+  foresla: () => { utkast.f = foreslaBaner(tell(tilstand.pameldte), tilstand.okt.baner); utkast.g = null; tilstand.tegn(); },
   visBaner: async el => {
-    const { f, format } = utkast;
-    if (!await lagre(el, () => data.lagreOkt(tilstand.okt.id, { fordeling: f, format }))) return;
+    const { f, format, g } = utkast, { okt } = tilstand, delt = okt.delt && okt.soner.includes('sosial');
+    // Er banene per gruppe endret før start, foreslår appen gruppene på nytt. Underveis beholder alle gruppen sin.
+    const like = g?.join() === (okt.grupper ?? []).map(x => x.baner).join();
+    const grupper = delt && f.sosial ? g.map((baner, i) => ({ baner, spillere: like || okt.sosial ? okt.grupper?.[i]?.spillere ?? [] : [] })) : null;
+    if (!await lagre(el, () => data.lagreOkt(okt.id, { fordeling: f, format, ...(grupper ? { grupper } : {}) }))) return;
     settForrige({ ...hentForrige(), format });
     toast('Spillerne ser banene nå');
-    location.hash = '#hjem';
+    location.hash = grupper ? '#grupper' : '#hjem';
   },
 };

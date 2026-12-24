@@ -14,6 +14,7 @@ import { krevRunde } from './skjerm-endre.js';
 import { delkort, harPlan } from './skjerm-deler.js';
 import { teknikkkort, styrTeknikk } from './skjerm-teknikk.js';
 import { testaktivitet, styrTest } from './skjerm-testbane.js';
+import { gruppevarsel } from './skjerm-grupper.js';
 
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
 const lenke = (href, tekst, under) => `<a class="valg" href="${href}"><span class="vokser"><strong>${tekst}</strong><br><span class="dempet liten">${under}</span></span>${ikon('videre')}</a>`;
@@ -42,16 +43,19 @@ function kort(sone) {
       const n = pameldte.filter(p => p.sone === sone).length, f = okt.format;
       const format = sone === 'niva' ? (f.niva === 'best3' ? 'best av 3' : `${f.poengNiva} poeng per kamp`) : `${f.poengSosial} poeng per kamp`;
       return `<p>${n} ${n === 1 ? 'spiller' : 'spillere'}${okt.fordeling?.[sone] ? `, ${banetekst(banenumre(okt.fordeling)[sone]).toLowerCase()}` : ''}, ${format}.</p>
-        ${nei ? `<p class="varsel">${nei}</p>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}`;
+        ${nei ? `<p class="varsel">${nei}</p>` : ''}${delt(sone) ? `<a class="knapp ${nei ? 'hoved' : ''}" href="#${okt.grupper?.length && okt.fordeling?.sosial ? 'grupper' : 'baner'}">${okt.grupper?.length && okt.fordeling?.sosial ? 'Gruppene' : 'Fordel baner'}</a>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}`;
     }
     if (okt[sone].status === 'ferdig') {
       return `<p>Avsluttet etter ${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}.</p>
         <a class="knapp hoved" href="${RESULTAT[sone]}">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="${sone}">Åpne igjen for å rette</button>`;
     }
-    return `<p>${status(sone, r)}</p>${videre(sone, r)}<a class="knapp" href="#styr/${sone}">Rediger</a>`;
+    return `<p>${status(sone, r)}</p>${delt(sone) ? gruppevarsel() : ''}${videre(sone, r)}<a class="knapp" href="#styr/${sone}">Rediger</a>`;
   };
   return `<section class="kort stabel"><div class="rad"><h2 class="vokser ${sone}tekst">${NAVN[sone]}</h2>${okt[sone]?.status === 'spiller' && r ? `<span>Runde ${r.nr}</span>` : ''}</div>${inne()}</section>`;
 }
+
+/** Nivå Americano: gruppene må settes opp før start, og kan endres underveis. */
+const delt = sone => sone === 'sosial' && tilstand.okt.delt;
 
 export function styr(sone) {
   const { admin, okt, runder, pameldte, spillere } = tilstand;
@@ -74,10 +78,10 @@ export function styr(sone) {
     ${to}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', 'Baner og poeng per kamp')}`;
   }
   return `${topp(NAVN[sone], `Runde ${r.nr}`, '#styr')}
-  <p>${status(sone, r)}</p>${sone === 'niva' ? nivabaner(r) : kampliste(r)}
+  <p>${status(sone, r)}</p>${delt(sone) ? gruppevarsel() : ''}${sone === 'niva' ? nivabaner(r) : kampliste(r)}
   ${videre(sone, r)}
   <label class="kryss kort"><input type="checkbox" data-gjor="sisteRunde" data-id="${sone}" ${okt[sone].siste ? 'checked' : ''}><span>Dette er siste runde</span></label>
-  <div class="stabel">${lenke('#pameldte', 'Spillere', 'Legg til eller ta ut. Gjelder fra neste runde')}
+  <div class="stabel">${delt(sone) ? lenke('#grupper', 'Gruppene', 'Flytt spillere, eller plasser dem som kom sent') : ''}${lenke('#pameldte', 'Spillere', 'Legg til eller ta ut. Gjelder fra neste runde')}
     ${erFerdig(r) ? '' : lenke(`#bytt/${sone}`, 'Endre banene', 'Bytt ut, bytt plass eller flytt spillere i denne runden')}
     ${lenke('#baner', 'Baner og poeng per kamp', 'Gjelder fra neste runde')}
     ${lenke(RESULTAT[sone], sone === 'niva' ? 'Tidligere runder' : 'Stillingen og tidligere runder', 'Trykk på en kamp for å rette den')}</div>

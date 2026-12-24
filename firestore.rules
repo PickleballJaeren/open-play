@@ -70,7 +70,9 @@ service cloud.firestore {
       }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld'])) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper'])) && o.keys().hasAll(felter)
+          // Nivå Americano: delt sier at Americano er delt i nivåer, og grupper hvem som er i hver gruppe.
+          && o.get('delt', false) is bool && o.get('grupper', []) is list && o.get('grupper', []).size() <= 4
           && gyldigStatus(o.get('sosial', null)) && gyldigStatus(o.get('niva', null)) && gyldigStatus(o.get('teknikk', null)) && gyldigStatus(o.get('test', null))
           // reset og drive, og testene dink, volley og shot, finnes i treninger fra før versjon 14.
           && o.get('tester', []) is list && o.get('tester', []).hasOnly(['drop', 'crosscourt', 'block', 'grunnslag', 'dink', 'volley', 'shot'])
@@ -145,7 +147,7 @@ service cloud.firestore {
         }
         function gyldigRunde(r) {
           let felter = ['sone', 'nr', 'poeng', 'kamper', 'hviler', 'resultat', 'sist', 'opprettet'];
-          return r.keys().hasOnly(felter.concat(['format'])) && r.keys().hasAll(felter)
+          return r.keys().hasOnly(felter.concat(['format', 'delt'])) && r.keys().hasAll(felter)
             && r.sone in ['sosial', 'niva'] && r.nr is int && r.nr >= 1 && rundeId == r.sone + '-' + string(r.nr)
             && r.get('format', 'poeng') in ['poeng', 'best3']
             && r.poeng is int && r.poeng >= 5 && r.poeng <= 50
@@ -168,6 +170,8 @@ service cloud.firestore {
 
         allow read: if innlogget() && kjentKlubb(klubbId);
         allow create: if spilles(request.resource.data.sone) && gyldigRunde(request.resource.data)
+          // I Nivå Americano må runden være trukket per gruppe. Eldre versjoner av appen kan ikke det.
+          && request.resource.data.get('delt', false) == (request.resource.data.sone == 'sosial' && okt().get('delt', false))
           && request.resource.data.opprettet == request.time && request.resource.data.resultat.size() == 0
           && (request.resource.data.nr == 1 ? erAdmin(klubbId) : forrigeFerdig(request.resource.data.sone, request.resource.data.nr));
         allow update: if gyldigRunde(request.resource.data)

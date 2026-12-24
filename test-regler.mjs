@@ -265,6 +265,27 @@ test('øvelsene i Teknikk, og treninger fra før versjon 14', async () => {
   await assertSucceeds(updateDoc(doc(admin(), sti('aa')), { teknikk: { rating: { power: 1010, grunnslag: 1020 }, antall: { reset: 3, volley: 1, grunnslag: 1 } } }));
 });
 
+test('Nivå Americano: bare admin deler inn i grupper', async () => {
+  await klargjor();
+  const g = [{ baner: 1, spillere: ['aa', 'bb', 'cc', 'dd'] }, { baner: 2, spillere: [] }];
+  await assertFails(updateDoc(doc(spiller('a'), O), { grupper: g }));
+  await assertFails(updateDoc(doc(spiller('a'), O), { delt: true }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { delt: true }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { grupper: g, fordeling: { niva: 0, sosial: 3, teknikk: 0, test: 0 } }));
+  await assertFails(updateDoc(doc(admin(), O), { delt: 'ja' }));
+  await assertFails(updateDoc(doc(admin(), O), { grupper: [...g, ...g, ...g] }));
+  await assertSucceeds(setDoc(doc(admin(), `klubber/${K}/okter/ny`), okt({ delt: false })));
+});
+test('i Nivå Americano må runden være trukket per gruppe', async () => {
+  await medRunde({ ...SPILLES, delt: true }, { ...FERDIG, delt: true });
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2)));
+  await assertSucceeds(updateDoc(doc(spiller('a'), rst(1)), { resultat: { 4: { a: 6, b: 9 }, 5: { a: 8, b: 7 } }, sist: '4' }));
+  await assertSucceeds(setDoc(doc(spiller('a'), rst(2)), runde(2, { delt: true })));
+  await medRunde(SPILLES, FERDIG);
+  await env.withSecurityRulesDisabled(c => deleteDoc(doc(c.firestore(), rst(2))));
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2, { delt: true })));
+});
+
 // ---------- Slette og nullstille ----------
 test('spillere slettes for godt bare av admin, og bare når de er fjernet først', async () => {
   await env.withSecurityRulesDisabled(async c => {

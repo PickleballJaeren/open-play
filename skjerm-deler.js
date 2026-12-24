@@ -3,7 +3,7 @@ import { esc, topp, toast, dialog, lagre, brukerfeil, feiltekst } from './ui.js'
 import { tilstand } from './tilstand.js';
 import { hentMeg, hentPlan, settPlan } from './lager.js';
 import { data } from './data.js';
-import { SONER, MAATER, OVELSER, finn, datotekst, klokke, tell, foreslaBaner, banetekst, banenumre, sumBaner, opptatt, medMakker } from './pamelding.js';
+import { SONER, MAATER, OVELSER, sonenavn, finn, datotekst, klokke, tell, foreslaBaner, banetekst, banenumre, sumBaner, opptatt, medMakker } from './pamelding.js';
 import { KOMMER, bestemt, standard, egetValg, laaste, erStartet, ikkeStartet, plantekst, planinfo, planmerke, foreslaFordeling } from './deler.js';
 import { navn, og, valgtekst, makkerkort, velgSpiller, stopp } from './skjerm-pamelding.js';
 import { NAVN, runderI, rating, hindring } from './neste-runde.js';
@@ -36,8 +36,8 @@ function delvalg(d) {
   const { okt, pameldte } = gjelder(d), v = valgt[d] === 'samme' ? null : valgt[d];
   return REKKE.filter(s => okt.soner.includes(s.id)).map(s => {
     const pa = v?.sone === s.id, ovelser = OVELSER.filter(o => okt.ovelser.includes(o.id)), { andre } = pa && medMakker(s.id) ? finn(MAATER, v.maate) : {};
-    return `<button class="valg delsone ${s.id}" data-gjor="delSone" data-del="${d}" data-id="${s.id}" aria-pressed="${pa}"><strong class="vokser ${s.id}tekst">${s.navn}</strong><span class="dempet liten">${pameldte.filter(p => p.sone === s.id).length} ${d === 2 ? 'valgt' : 'påmeldt'}</span></button>
-    ${pa && medMakker(s.id) ? `<div class="stabel undervalg">${s.id === 'test' ? `<p class="liten">${testnavn(okt.tester)}</p>` : ''}<div class="velger ${s.id === 'test' ? 'to' : ''}" role="group" aria-label="Hvem vil du være sammen med?">${(s.id === 'test' ? ['miks', 'venn'] : ['miks', 'venn', 'fire']).map(m => `<button data-gjor="delMaate" data-del="${d}" data-id="${m}" aria-pressed="${v.maate === m}">${{ miks: s.id === 'test' ? 'Finn en til meg' : 'Miks meg', venn: 'Med en venn', fire: 'Fast med fire' }[m]}</button>`).join('')}</div>
+    return `<button class="valg delsone ${s.id}" data-gjor="delSone" data-del="${d}" data-id="${s.id}" aria-pressed="${pa}"><strong class="vokser ${s.id}tekst">${sonenavn(s.id, okt)}</strong><span class="dempet liten">${pameldte.filter(p => p.sone === s.id).length} ${d === 2 ? 'valgt' : 'påmeldt'}</span></button>
+    ${pa && s.id === 'sosial' && okt.delt ? '<p class="liten undervalg">Du møter spillere på omtrent ditt eget nivå, og melder deg på alene.</p>' : pa && medMakker(s.id) ? `<div class="stabel undervalg">${s.id === 'test' ? `<p class="liten">${testnavn(okt.tester)}</p>` : ''}<div class="velger ${s.id === 'test' ? 'to' : ''}" role="group" aria-label="Hvem vil du være sammen med?">${(s.id === 'test' ? ['miks', 'venn'] : ['miks', 'venn', 'fire']).map(m => `<button data-gjor="delMaate" data-del="${d}" data-id="${m}" aria-pressed="${v.maate === m}">${{ miks: s.id === 'test' ? 'Finn en til meg' : 'Miks meg', venn: 'Med en venn', fire: 'Fast med fire' }[m]}</button>`).join('')}</div>
       ${Array.from({ length: andre }, (_, i) => `<button class="valg ${v.med[i] ? '' : 'tom'}" data-gjor="delMed" data-del="${d}" data-id="${i}"><span class="vokser">${v.med[i] ? esc(navn(v.med[i])) : 'Velg spiller'}</span>${v.med[i] ? '<span class="dempet">Bytt</span>' : ''}</button>`).join('')}</div>` : ''}
     ${pa && s.id === 'teknikk' && ovelser.length > 1 ? `<div class="fliser undervalg" role="group" aria-label="Øvelse">${ovelser.map(o => `<button class="flis teknikkflis" data-gjor="delOvelse" data-del="${d}" data-id="${o.id}" aria-pressed="${v.ovelse === o.id}">${o.navn}${valgt.spiller === hentMeg() && minTest(o.id)?.anbefalt ? '<small>Anbefalt for deg</small>' : ''}</button>`).join('')}</div>` : ''}`;
   }).join('');
@@ -84,7 +84,7 @@ function mittTrinn(d, o, p, liste) {
   if (!p) return trinn(d, bestemt(o) && o.soner.length === 1 ? o.soner[0] : bestemt(o) ? 'senere' : 'velg', plantekst(o), planinfo(o), brikker(o, liste));
   if (p.sone === KOMMER) return trinn(d, bestemt(o) ? 'senere' : 'velg', bestemt(o) ? plantekst(o) : 'Du har ikke valgt ennå', planinfo(o));
   const eget = bestemt(o) ? 'Bestemt av admin' : d === 2 && tilstand.okt2 && !egetValg(o, tilstand.kart2?.[p.id]) ? 'Det samme som i del 1' : '';
-  return trinn(d, p.sone, esc(NAVN[p.sone] + (p.sone === 'teknikk' ? `, ${finn(OVELSER, p.ovelse)?.navn}` : '')), [p.med.length ? `Med ${esc(og(p.med.map(navn)))}` : '', eget].filter(Boolean).join('. '));
+  return trinn(d, p.sone, esc(sonenavn(p.sone, o) + (p.sone === 'teknikk' ? `, ${finn(OVELSER, p.ovelse)?.navn}` : '')), [p.med.length ? `Med ${esc(og(p.med.map(navn)))}` : '', eget].filter(Boolean).join('. '));
 }
 
 /** Kveldens deler på forsiden. min er påmeldingen til spilleren, om han har en. */
@@ -116,7 +116,7 @@ export function pameldtDelt(min) {
   const { okt, okt2, admin, fase } = tilstand, plakat = (d, o, p) => {
     if (!p || p.sone === KOMMER) return `<section class="kort plan"><strong>${d ? `Del ${d}: ` : ''}${bestemt(o) ? plantekst(o) : 'Du har ikke valgt ennå'}</strong><br><span class="dempet liten">${planinfo(o)}</span></section>`;
     const b = banetekst(banenumre(o.fordeling)[p.sone]);
-    return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${NAVN[p.sone]}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'test' ? testnavn(o.tester) : p.sone === 'sosial' ? 'Miks meg' : 'Du får bane etter rating', bestemt(o) ? 'Bestemt av admin' : ''].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
+    return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${sonenavn(p.sone, o)}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'test' ? testnavn(o.tester) : p.sone === 'sosial' ? (o.delt ? 'Du møter spillere på ditt nivå' : 'Miks meg') : 'Du får bane etter rating', bestemt(o) ? 'Bestemt av admin' : ''].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
   };
   const kan = okt2 ? ((okt.apen || admin) && !bestemt(okt)) || ((okt2.apen || admin) && !bestemt(okt2)) : false;
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
@@ -147,12 +147,12 @@ export function del2side(_, ny) {
     const som = p.sone !== KOMMER && !egetValg(okt2, tilstand.kart2[id]);
     return `${topp(fase === 'pause' ? 'Hva vil du gjøre nå?' : 'Del 2', fase === 'pause' ? 'Del 1 er ferdig' : 'Velg når du vil, helt til admin starter')}
     <div class="stabel">${delvalg(2)}</div>
-    <p class="kort">${klar(valgt[2]) ? (som ? `Gjør du ingenting, fortsetter du med <strong>${NAVN[p.sone]}</strong>.` : `Du har valgt <strong>${NAVN[p.sone] ?? ''}</strong>.`) + ' Du kan ombestemme deg til admin starter del 2.' : valgt[2] ? 'Velg ferdig, så lagres det.' : 'Trykk på det du vil gjøre i del 2.'}</p>
+    <p class="kort">${klar(valgt[2]) ? (som ? `Gjør du ingenting, fortsetter du med <strong>${sonenavn(p.sone, okt2)}</strong>.` : `Du har valgt <strong>${p.sone === KOMMER ? '' : sonenavn(p.sone, okt2)}</strong>.`) + ' Du kan ombestemme deg til admin starter del 2.' : valgt[2] ? 'Velg ferdig, så lagres det.' : 'Trykk på det du vil gjøre i del 2.'}</p>
     <div class="bunn">${bunn}</div>`;
   }
   const uten = p.sone === KOMMER;
   return `${topp('Del 2', fase === 'pause' ? 'Del 1 er ferdig' : 'Starter snart')}
-  <section class="plakat ${uten ? 'ventplakat' : p.sone}"><strong>${uten ? 'Neste' : 'Nå blir det'}</strong><div class="plakattittel">${uten ? (bestemt(o) ? plantekst(o) : 'Ikke valgt') : NAVN[p.sone]}</div>
+  <section class="plakat ${uten ? 'ventplakat' : p.sone}"><strong>${uten ? 'Neste' : 'Nå blir det'}</strong><div class="plakattittel">${uten ? (bestemt(o) ? plantekst(o) : 'Ikke valgt') : sonenavn(p.sone, o)}</div>
     ${!uten && p.sone === 'teknikk' ? `<strong>${finn(OVELSER, p.ovelse)?.navn}</strong>` : !uten && p.sone === 'test' ? `<strong>${testnavn(o.tester)}</strong>` : ''}${p.med.length ? `<strong>Med ${esc(og(p.med.map(navn)))}</strong>` : ''}</section>
   <p class="kort">${uten ? (okt.del === 2 ? 'Snakk med admin, så får du en plass.' : o.soner.length ? 'Admin fordeler spillerne. Du får beskjed her.' : 'Planen kommer her så snart admin har bestemt seg.') : 'Banen din kommer her når admin starter.'}</p>
   <div class="bunn">${bunn}</div>`;
@@ -200,9 +200,9 @@ export function folgFase(skjerm) {
 }
 
 // ---------- Admin: del 2 under Styr treningen ----------
-function deltall(liste) {
+function deltall(liste, o) {
   const n = tell(liste);
-  return SONER.filter(s => n[s.id]).map(s => `<span class="${s.id}tekst"><strong>${s.navn}</strong> ${n[s.id]}</span>`).join(' · ');
+  return SONER.filter(s => n[s.id]).map(s => `<span class="${s.id}tekst"><strong>${sonenavn(s.id, o)}</strong> ${n[s.id]}</span>`).join(' · ');
 }
 /** Planen for delen som ikke er startet, og kortet for del 2. */
 export function delkort() {
@@ -215,11 +215,11 @@ export function delkort() {
   const en = bestemt(okt) && !erStartet(okt) ? `<section class="kort stabel"><h2>${okt2 ? 'Del 1' : okt.del === 2 ? 'Del 2' : 'Planen'}</h2><p><strong>${plantekst(okt)}</strong></p>
     ${okt.soner.length ? '' : `<p class="varsel">Bestem hva spillerne skal gjøre før du starter. ${pameldte.length} kommer.</p><a class="knapp" href="#trening">Bestem planen</a>`}${flere(1, okt, pameldte)}</section>` : '';
   if (!okt2) return { en, to: '' };
-  const spiller = SONER.filter(s => okt[s.id]?.status === 'spiller').map(s => s.navn), uvalgt = pameldte2.filter(p => p.sone === KOMMER), kan = !spiller.length && erStartet(okt) && (!bestemt(okt2) || okt2.soner.length);
+  const spiller = SONER.filter(s => okt[s.id]?.status === 'spiller').map(s => sonenavn(s.id, okt)), uvalgt = pameldte2.filter(p => p.sone === KOMMER), kan = !spiller.length && erStartet(okt) && (!bestemt(okt2) || okt2.soner.length);
   const f = foreslaBaner(tell(pameldte2), okt.baner), antall = sumBaner(f);
   const to = `<section class="kort stabel ${fase === 'pause' ? 'pausekort' : ''}"><div class="rad"><h2 class="vokser">Del 2</h2><span class="liten ${fase === 'pause' ? 'velgselv' : 'dempet'}">${fase === 'pause' ? 'Klar til start' : 'Etter del 1'}</span></div>
     <p><strong>${bestemt(okt2) ? plantekst(okt2) : 'Spillerne velger selv'}</strong>${bestemt(okt2) && okt2.soner.length === 1 ? `<br>${pameldte2.length} spillere${antall ? ` på ${antall} ${antall === 1 ? 'bane' : 'baner'}` : ''}` : ''}</p>
-    ${bestemt(okt2) && okt2.soner.length < 2 || uvalgt.length === pameldte2.length ? '' : `<p>${deltall(pameldte2)}</p>`}
+    ${bestemt(okt2) && okt2.soner.length < 2 || uvalgt.length === pameldte2.length ? '' : `<p>${deltall(pameldte2, okt2)}</p>`}
     ${!bestemt(okt2) && uvalgt.length ? `<p class="varsel">Har ikke valgt: ${esc(og(uvalgt.map(p => p.navn)))}</p>` : ''}${flere(2, okt2, pameldte2)}
     ${kan ? `<button class="knapp hoved" data-gjor="startDel2">Start del 2</button>` : `<p class="dempet liten">${spiller.length ? `Avslutt ${og(spiller)} før du starter del 2.` : !erStartet(okt) ? 'Du kan starte del 2 når del 1 er ferdig.' : 'Bestem planen før du starter.'}</p>`}
     <a class="knapp" href="#trening">Endre planen for del 2</a></section>`;
@@ -236,7 +236,7 @@ export function fordel(del) {
   if (utkast?.okt !== o.id || utkast.soner !== o.soner.join()) utkast = { okt: o.id, soner: o.soner.join(), valg: {} };
   const naa = p => utkast.valg[p.id] ?? (o.soner.includes(p.sone) ? p.sone : null), soner = SONER.filter(s => o.soner.includes(s.id));
   return `${topp(tilstand.okt2 || o.del === 2 ? `Fordel del ${o.del ?? d}` : 'Fordel spillerne', `${pameldte.length} spillere`, '#styr')}
-  <div class="soner fordeling">${soner.map(s => `<span class="sone ${s.id}"><b>${pameldte.filter(p => naa(p) === s.id).length}</b>${s.navn}</span>`).join('')}</div>
+  <div class="soner fordeling">${soner.map(s => `<span class="sone ${s.id}"><b>${pameldte.filter(p => naa(p) === s.id).length}</b>${sonenavn(s.id, o)}</span>`).join('')}</div>
   <button class="knapp" data-gjor="fordelForslag" data-id="${d}">Foreslå fordeling etter rating</button>
   <p class="dempet liten">Trykk på en spiller for å flytte.</p>
   <ul class="liste">${pameldte.map(p => { const s = naa(p); return `<li><button class="valg" data-gjor="fordelFlytt" data-id="${esc(p.id)}" data-del="${d}"><span class="vokser">${esc(p.navn)}</span><span class="brikke ${s ? `${s}tekst` : 'dempet'}">${s ? (s === 'sosial' ? 'Americano' : NAVN[s]) : 'Velg'}</span></button></li>`; }).join('') || '<li class="dempet">Ingen er påmeldt ennå.</li>'}</ul>
@@ -249,7 +249,7 @@ async function endretValg(d) {
   const id = valgt.spiller;
   tilstand.tegn();
   if (!location.hash.startsWith('#del2') || d !== 2 || !klar(valgt[2])) return;
-  try { await lagreDel2(id, valgt[2]); toast(`Del 2: ${NAVN[valgt[2].sone]}`); } catch (e) { toast(feiltekst(e)); friskOpp(id); }
+  try { await lagreDel2(id, valgt[2]); toast(`Del 2: ${sonenavn(valgt[2].sone, tilstand.okt2)}`); } catch (e) { toast(feiltekst(e)); friskOpp(id); }
   tilstand.tegn();
 }
 const sett = (el, felter) => { const d = Number(el.dataset.del); valgt[d] = { ...valgt[d], ...felter }; return endretValg(d); };
@@ -318,7 +318,7 @@ export const delerValg = {
   startDel2: () => {
     const { okt, okt2, pameldte, pameldte2 } = tilstand, uten = pameldte2.filter(p => p.sone === KOMMER), igjen = ikkeStartet(okt, pameldte);
     dialog(`<h2>Starte del 2?</h2>
-      <p>${bestemt(okt2) && okt2.soner.length === 1 ? `<strong>${plantekst(okt2)}</strong>, ${pameldte2.length} spillere.` : deltall(pameldte2)}</p>
+      <p>${bestemt(okt2) && okt2.soner.length === 1 ? `<strong>${plantekst(okt2)}</strong>, ${pameldte2.length} spillere.` : deltall(pameldte2, okt2)}</p>
       ${igjen.length ? `<p class="varsel">${og(igjen.map(s => NAVN[s]))} i del 1 er ikke startet, og blir hoppet over.</p>` : ''}
       ${uten.length ? `<p class="varsel">Uten aktivitet: ${esc(og(uten.map(p => p.navn)))}. Du kan sette dem inn under Påmeldte etterpå.</p>` : ''}
       <p class="dempet liten">Resultatene fra del 1 kan ikke rettes etterpå. Alle får beskjed på telefonen og storskjermen.</p>
@@ -333,7 +333,7 @@ export const delerValg = {
       await vent(() => tilstand.okt?.id === okt2.id && tilstand.pameldte && tilstand.runder);
       const feil = [];
       for (const s of SONER.map(x => x.id).filter(x => fordeling[x])) {
-        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
+        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (s === 'sosial' && okt2.delt) feil.push('Sett opp gruppene i Nivå Americano under Fordel baner.'); else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
       }
       toast(feil.length ? feil.join(' ') : 'Del 2 er i gang');
     });

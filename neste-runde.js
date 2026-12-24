@@ -2,32 +2,36 @@
 // Alle telefoner som har appen åpen teller ned. Den første lager runden, og databasen stopper resten.
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { banenumre } from './pamelding.js';
+import { banenumre, sonenavn } from './pamelding.js';
 import { erFerdig } from './runde.js';
 import { trekkRunde } from './americano.js';
+import { trekkGrupper, gruppehindring } from './nivagrupper.js';
 import { nesteNiva, ratingTil } from './nivaspill.js';
 
 const VENT = 15000;   // tid til å rette en feil
 const ur = { sosial: { pa: null }, niva: { pa: null } };
 let klokke = null;
 
-export const NAVN = { sosial: 'Sosial Americano', niva: 'Nivåspill', teknikk: 'Teknikk', test: 'Ferdighetstest' };
+/** Navnene i treningen som pågår. Americano heter Nivå Americano når den er delt i nivåer. */
+export const NAVN = { get sosial() { return sonenavn('sosial', tilstand.okt); }, niva: 'Nivåspill', teknikk: 'Teknikk', test: 'Ferdighetstest' };
 export const runderI = sone => tilstand.runder?.[sone] ?? [];
 export const rating = id => ratingTil(tilstand.spillere?.find(s => s.id === id));
 const med = sone => tilstand.pameldte?.filter(p => p.sone === sone) ?? [];
 const baner = sone => banenumre(tilstand.okt?.fordeling)[sone];
 
-/** Hvorfor det ikke kan settes opp en runde, eller null. */
-export function hindring(sone) {
+/** Hvorfor det ikke kan settes opp en runde, eller null. grupper gjelder Nivå Americano, og kan være et utkast. */
+export function hindring(sone, grupper = tilstand.okt?.grupper) {
   if (!baner(sone).length) return `${NAVN[sone]} har ingen baner. Gå til Fordel baner.`;
-  return med(sone).length < 4 ? 'Det må være minst fire spillere.' : null;
+  if (med(sone).length < 4) return 'Det må være minst fire spillere.';
+  return sone === 'sosial' && tilstand.okt.delt ? gruppehindring(grupper, med(sone), !!tilstand.okt.sosial) : null;
 }
 /** Neste runde slik den blir med spillerne og banene akkurat nå, eller null. */
-export function trekk(sone) {
-  if (hindring(sone)) return null;
+export function trekk(sone, grupper = tilstand.okt?.grupper) {
+  if (hindring(sone, grupper)) return null;
   const { format } = tilstand.okt;
   return sone === 'niva'
     ? nesteNiva(med(sone), runderI(sone), baner(sone), { poeng: format.poengNiva, format: format.niva, rating })
+    : tilstand.okt.delt ? trekkGrupper(med(sone), runderI(sone), baner(sone), format.poengSosial, grupper)
     : trekkRunde(med(sone), runderI(sone), baner(sone), format.poengSosial);
 }
 

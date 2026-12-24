@@ -3,7 +3,7 @@ import { esc, topp, toast, dialog, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
-import { SONER, OVELSER, finn } from './pamelding.js';
+import { SONER, OVELSER, finn, sonenavn } from './pamelding.js';
 import { KOMMER, bestemt, standard, erStartet } from './deler.js';
 
 let sone = null, ovelse = null, sok = '';
@@ -17,9 +17,9 @@ const klar = () => bareKommer() || sone && (sone !== 'teknikk' || ovelse);
 function aktiviteter() {
   if (bareKommer()) return '<p class="dempet">Du fordeler spillerne på aktiviteter etterpå.</p>';
   const { okt } = tilstand, knapp = (gjor, x, naa, klasse) => `<button class="${klasse}" data-gjor="${gjor}" data-id="${x.id}" aria-pressed="${x.id === naa}">${x.navn}</button>`;
-  return `<div class="fliser" role="group" aria-label="Aktivitet">${SONER.filter(s => okt.soner.includes(s.id)).map(s => knapp('flereSone', s, sone, `flis ${s.id}flis`)).join('')}</div>
+  return `<div class="fliser" role="group" aria-label="Aktivitet">${SONER.filter(s => okt.soner.includes(s.id)).map(s => knapp('flereSone', { ...s, navn: sonenavn(s.id, okt) }, sone, `flis ${s.id}flis`)).join('')}</div>
     ${sone === 'teknikk' ? `<h3>Hvilken øvelse?</h3><div class="fliser" role="group" aria-label="Øvelse">${OVELSER.filter(o => okt.ovelser.includes(o.id)).map(o => knapp('flereOvelse', o, ovelse, 'flis teknikkflis')).join('')}</div>` : ''}
-    ${sone === 'sosial' ? '<p class="dempet liten">Alle blir satt til Miks meg. Par og faste grupper melder du på én om gangen.</p>' : ''}${sone === 'test' ? '<p class="dempet liten">Appen setter dem sammen to og to, etter rating.</p>' : ''}`;
+    ${sone === 'sosial' && !okt.delt ? '<p class="dempet liten">Alle blir satt til Miks meg. Par og faste grupper melder du på én om gangen.</p>' : ''}${sone === 'test' ? '<p class="dempet liten">Appen setter dem sammen to og to, etter rating.</p>' : ''}`;
 }
 function liste() {
   const alle = ledige(), treff = sokSpillere(alle, sok);
@@ -27,7 +27,7 @@ function liste() {
   return treff.map(s => `<li><button class="valg avkrysning" data-gjor="flereVelg" data-id="${esc(s.id)}" aria-pressed="${valgt.has(s.id)}"><i aria-hidden="true">${valgt.has(s.id) ? '✓' : ''}</i><span class="vokser">${esc(s.navn)}</span></button></li>`).join('') || '<li class="dempet">Ingen treff.</li>';
 }
 function bunn() {
-  const n = valgt.size, hvor = bareKommer() ? 'treningen' : klar() ? (sone === 'teknikk' ? finn(OVELSER, ovelse).navn : finn(SONER, sone).navn) : null;
+  const n = valgt.size, hvor = bareKommer() ? 'treningen' : klar() ? (sone === 'teknikk' ? finn(OVELSER, ovelse).navn : sonenavn(sone, tilstand.okt)) : null;
   const tekst = !hvor ? (sone ? 'Velg øvelse' : 'Velg aktivitet') : n ? `Meld på ${n} til ${hvor}` : 'Kryss av spillere';
   return `<button class="knapp hoved" data-gjor="flereMeld" ${hvor && n ? '' : 'disabled'}>${tekst}</button>`;
 }

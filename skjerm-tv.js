@@ -3,11 +3,11 @@
 import { esc } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { KLUBB } from './konfig.js';
-import { SONER, OVELSER, finn, datotekst, klokke, banenumre } from './pamelding.js';
+import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banenumre } from './pamelding.js';
 import { NAVN, runderI, sekunder, nedtelling, trekk, rating } from './neste-runde.js';
 import { erFerdig, res, resultattekst } from './runde.js';
 import { banerI, rangering, flytting } from './nivaspill.js';
-import { stilling } from './americano.js';
+import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 import { pluss } from './skjerm-niva.js';
 import { navn } from './skjerm-pamelding.js';
 import { KOMMER, bestemt, plantekst } from './deler.js';
@@ -81,7 +81,7 @@ function fliser() {
   if (spilles('niva')) alle.push(...nivafliser());
   if (spilles('sosial')) {
     const r = runderI('sosial').at(-1);
-    alle.push(...r.kamper.map(k => kampflis('sosial', k.bane, res(r, k) ? 'Ferdig' : `Til ${r.poeng} poeng`, k, res(r, k))));
+    alle.push(...r.kamper.map(k => kampflis('sosial', k.bane, `${okt.delt && gruppeAv(okt.grupper, k.a[0]) >= 0 ? `${gruppenavn(gruppeAv(okt.grupper, k.a[0]))}, ` : ''}${res(r, k) ? 'ferdig' : `til ${r.poeng}${okt.delt ? '' : ' poeng'}`}`.replace(/^./, x => x.toUpperCase()), k, res(r, k))));
   }
   if (spilles('teknikk')) alle.push(...teknikkfliser());
   if (spilles('test')) alle.push(...testfliser());
@@ -89,18 +89,20 @@ function fliser() {
   // Er en aktivitet ferdig mens andre spiller, vises resultatet på banene den hadde.
   for (const s of ['niva', 'sosial']) {
     if (okt[s]?.status !== 'ferdig') continue;
-    const liste = s === 'niva' ? (okt.niva.resultat ?? []).map(r => [r.plass, r.id, r.til]) : stilling(runderI('sosial')).map(x => [x.plass, x.id, x.poeng]);
+    const lister = s === 'niva' ? [{ navn: 'Ny rating', liste: (okt.niva.resultat ?? []).map(r => [r.plass, r.id, r.til]) }] : stillinger(runderI('sosial'), okt).map(x => ({ navn: x.navn ?? 'Resultat', liste: x.liste.map(y => [y.plass, y.id, y.poeng]) }));
+    // Fem på hver bane, og ikke to grupper på samme.
+    const ruter = lister.flatMap(({ navn: tittel, liste }) => Array.from({ length: Math.ceil(liste.length / 5) }, (_, i) => [tittel, liste.slice(i * 5, i * 5 + 5)]));
     plan[s].filter(nr => nr <= okt.baner && !brukt.has(nr)).forEach((nr, i) => {
-      const del = liste.slice(i * 5, i * 5 + 5);
-      if (!del.length) return;
+      if (!ruter[i]) return;
+      const [tittel, del] = ruter[i];
       brukt.add(nr);
-      alle.push(rute(s, nr, s === 'niva' ? 'Ny rating' : 'Resultat', del.map(([plass, id, tall]) => `<div><i>${plass}</i><span class="vokser">${n(id, 14)}</span><strong>${tall}</strong></div>`).join(''), 'tvresultat'));
+      alle.push(rute(s, nr, tittel, del.map(([plass, id, tall]) => `<div><i>${plass}</i><span class="vokser">${n(id, 14)}</span><strong>${tall}</strong></div>`).join(''), 'tvresultat'));
     });
   }
   for (let nr = 1; nr <= okt.baner; nr++) {
     if (brukt.has(nr)) continue;
     const s = SONER.find(x => !okt[x.id] && plan[x.id].includes(nr));
-    alle.push(s ? rute(s.id, nr, 'Starter snart', `<strong class="tvsone">${s.navn}</strong>`) : rute('ledig', nr, '', '<p>Ledig. Åpen for alle som venter eller vil varme opp.</p>'));
+    alle.push(s ? rute(s.id, nr, 'Starter snart', `<strong class="tvsone">${sonenavn(s.id, okt)}</strong>`) : rute('ledig', nr, '', '<p>Ledig. Åpen for alle som venter eller vil varme opp.</p>'));
   }
   return alle.sort((a, b) => a.nr - b.nr);
 }
@@ -109,7 +111,7 @@ function banevisning() {
   const { okt } = tilstand, f = fliser(), kol = f.length <= 3 ? f.length : f.length === 4 ? 2 : f.length <= 6 ? 3 : f.length <= 8 ? 4 : f.length <= 10 ? 5 : Math.ceil(f.length / 3);
   const rader = Math.ceil(f.length / kol), ekstra = kol * rader - f.length;
   if (ekstra && f.at(-1).sone === 'ledig') f.at(-1).html = f.at(-1).html.replace('<section', `<section style="grid-column:span ${ekstra + 1}"`);
-  const band = ['niva', 'sosial'].filter(s => sekunder(s) !== null).map(s => `<div class="tvband tv-${s}"><span>${s === 'niva' ? 'Nivåspill: finn den nye banen din' : 'Sosial Americano: nye lag trekkes snart'}</span><span>Runde ${runderI(s).at(-1).nr + 1} om ${nedtelling(s)} sek</span></div>`).join('');
+  const band = ['niva', 'sosial'].filter(s => sekunder(s) !== null).map(s => `<div class="tvband tv-${s}"><span>${s === 'niva' ? 'Nivåspill: finn den nye banen din' : `${NAVN.sosial}: nye lag trekkes snart`}</span><span>Runde ${runderI(s).at(-1).nr + 1} om ${nedtelling(s)} sek</span></div>`).join('');
   const start = finnBane() ? `<div class="tvband tv-${okt.soner.length === 1 ? okt.soner[0] : 'ledig tvhvitt'}"><span>Del 2${bestemt(okt) && okt.soner.length === 1 ? `: ${plantekst(okt)}` : ' er i gang'}</span><span>Finn banen din</span></div>`
     : okt.test?.status === 'spiller' && !['niva', 'sosial', 'teknikk'].some(s => okt[s]?.status === 'spiller') ? `<div class="tvband tv-test"><span>Ferdighetstest</span><span>${testnavn(okt.tester)}</span></div>` : '';
   const hviler = ['niva', 'sosial'].filter(s => okt[s]?.status === 'spiller').map(s => {
@@ -131,7 +133,7 @@ function forStart() {
   return `<h2 class="tvtid">${okt.del === 2 ? 'Del 2 starter snart' : `${datotekst(okt.dato)}, ${klokke(okt.fra)}–${klokke(okt.til)}`}</h2>${okt2 ? `<p class="tvplan">${plan}</p>` : ''}
   <div class="tvkolonner">${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
     const her = pameldte.filter(p => p.sone === s.id), nr = nummer[s.id];
-    return kolonne(s.id, s.navn, `${her.length} påmeldt${nr.length ? `, bane ${nr.length > 1 ? `${nr[0]}–${nr.at(-1)}` : nr[0]}` : ''}`,
+    return kolonne(s.id, sonenavn(s.id, okt), `${her.length} påmeldt${nr.length ? `, bane ${nr.length > 1 ? `${nr[0]}–${nr.at(-1)}` : nr[0]}` : ''}`,
       `<ul class="${her.length > 12 ? 'tvmange' : ''}">${her.slice(0, MAKS).map(p => `<li>${n(p.id, her.length > 12 ? 12 : 18)}</li>`).join('')}${her.length > MAKS ? `<li>og ${her.length - MAKS} til</li>` : ''}</ul>`);
   }).join('')}${kommer.length || !okt.soner.length ? kolonne('ledig', bestemt(okt) ? plantekst(okt) : 'Ikke valgt', `${kommer.length} kommer`, `<ul class="${kommer.length > 12 ? 'tvmange' : ''}">${kommer.slice(0, MAKS).map(p => `<li>${n(p.id, kommer.length > 12 ? 12 : 18)}</li>`).join('')}${kommer.length > MAKS ? `<li>og ${kommer.length - MAKS} til</li>` : ''}</ul>`) : ''}${okt.apen ? qr : ''}</div>`;
 }
@@ -147,7 +149,7 @@ function pausen() {
   return `<div><h2 class="tvstor">Del 2: Hva vil du spille nå?</h2><p class="dempet">Velg i appen. Gjør du ingenting, fortsetter du med det samme.</p></div>
   <div class="tvkolonner">${SONER.filter(s => okt2.soner.includes(s.id)).map(s => {
     const her = pameldte2.filter(p => p.sone === s.id);
-    return kolonne(s.id, s.navn, `${her.length} valgt`, `<ul>${her.slice(0, MAKS).map(p => `<li>${n(p.id)}</li>`).join('')}${her.length > MAKS ? `<li>og ${her.length - MAKS} til</li>` : ''}</ul>`);
+    return kolonne(s.id, sonenavn(s.id, okt2), `${her.length} valgt`, `<ul>${her.slice(0, MAKS).map(p => `<li>${n(p.id)}</li>`).join('')}${her.length > MAKS ? `<li>og ${her.length - MAKS} til</li>` : ''}</ul>`);
   }).join('')}${qr.replace('Skann for å melde deg på', 'Skann og velg')}</div>`;
 }
 
@@ -155,7 +157,7 @@ function etterSlutt(tittel = 'Takk for i kveld!') {
   const { okt } = tilstand, MAKS = 10, rad = (plass, id, tall, mer = '') => `<li><i>${plass}</i><span>${n(id)}</span><b>${tall}</b>${mer}</li>`;
   const ut = [];
   if (okt.niva) ut.push(kolonne('niva', NAVN.niva, 'ny rating', `<ol>${(okt.niva.resultat ?? []).slice(0, MAKS).map(r => rad(r.plass, r.id, r.til, `<small>${pluss(r.til - r.fra)}</small>`)).join('')}</ol>`));
-  if (okt.sosial) ut.push(kolonne('sosial', NAVN.sosial, 'poeng', `<ol>${stilling(runderI('sosial')).slice(0, MAKS).map(x => rad(x.plass, x.id, x.poeng)).join('')}</ol>`));
+  if (okt.sosial) stillinger(runderI('sosial'), okt).forEach(({ navn: gruppe, liste }) => ut.push(kolonne('sosial', gruppe ?? NAVN.sosial, 'poeng', `<ol>${liste.slice(0, MAKS).map(x => rad(x.plass, x.id, x.poeng)).join('')}</ol>`)));
   if (okt.teknikk) ut.push(kolonne('teknikk', NAVN.teknikk, 'endte på bane', `<ol>${(okt.teknikk.resultat ?? []).slice(0, MAKS).map(r => rad('', r.id, r.slutt, `<small>${pluss(r.til - r.fra)}</small>`)).join('')}</ol>`));
   if (okt.test) ut.push(kolonne('test', NAVN.test, testnavn(okt.tester), '<p>Resultatet ditt ligger under Min utvikling i appen.</p>'));
   return `<h2 class="tvtid">${tittel}</h2><div class="tvkolonner">${ut.join('')}</div>`;

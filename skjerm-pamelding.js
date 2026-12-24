@@ -11,7 +11,8 @@ import { harPlan, meldside, pameldtDelt } from './skjerm-deler.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { testnavn, vis } from './tester.js';
 import { minTest } from './skjerm-tester.js';
-import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt, medMakker } from './pamelding.js';
+import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banenumre, banetekst, opptatt, medMakker, sonenavn, sonetekst } from './pamelding.js';
+import { gruppeAv, gruppenavn } from './nivagrupper.js';
 
 export const navn = id => tilstand.alle?.find(s => s.id === id)?.navn ?? (id?.startsWith(SLETTET) ? 'Slettet spiller' : 'Spilleren');
 const fornavn = id => navn(id).split(' ')[0];
@@ -20,11 +21,12 @@ const lenke = (skjerm, id) => `#${skjerm}${id === hentMeg() ? '' : `/${encodeURI
 const pamelding = id => tilstand.pameldte?.find(p => p.id === id);
 
 /** 'Sosial Americano, sammen med Cato Moe' */
-export function valgtekst(p) {
+export function valgtekst(p, okt = tilstand.okt) {
   if (p.sone === KOMMER) return 'Kommer';
   if (p.sone === 'niva') return 'Nivåspill';
   if (p.sone === 'teknikk') return `Teknikk, ${finn(OVELSER, p.ovelse)?.navn ?? ''}`;
   if (p.sone === 'test') return `Ferdighetstest${p.med.length ? `, sammen med ${og(p.med.map(navn))}` : ''}`;
+  if (okt?.delt) return sonenavn('sosial', okt);
   return `Sosial Americano, ${p.med.length ? `sammen med ${og(p.med.map(navn))}` : 'Miks meg'}`;
 }
 
@@ -74,9 +76,10 @@ export function aktivitet(id = hentMeg()) {
   const { okt, pameldte } = tilstand, min = pamelding(id);
   return `${topp('Hva vil du gjøre?', forHvem(id, datotekst(okt.dato)), id === hentMeg() ? '#hjem' : '#pameldte')}
   ${['sosial', 'niva', 'teknikk', 'test'].filter(s => okt.soner.includes(s)).map(x => finn(SONER, x)).map(s => {
-    const inne = `<span class="rad"><span class="vokser sonenavn">${s.navn}</span><span class="liten">${pameldte.filter(p => p.sone === s.id).length} påmeldt</span></span>
-      <span>${s.tekst}</span>${min?.sone === s.id ? '<strong class="liten">Valgt nå</strong>' : ''}`;
+    const inne = `<span class="rad"><span class="vokser sonenavn">${sonenavn(s.id, okt)}</span><span class="liten">${pameldte.filter(p => p.sone === s.id).length} påmeldt</span></span>
+      <span>${sonetekst(s.id, okt)}</span>${min?.sone === s.id ? '<strong class="liten">Valgt nå</strong>' : ''}`;
     return s.id === 'niva' ? `<button class="sonekort niva" data-gjor="meldNiva" data-id="${esc(id)}">${inne}</button>`
+      : s.id === 'sosial' && okt.delt ? `<button class="sonekort sosial" data-gjor="meldNivaAmericano" data-id="${esc(id)}">${inne}</button>`
       : `<a class="sonekort ${s.id}" href="${lenke(s.id === 'test' ? 'meldtest' : s.id, id)}">${inne}</a>`;
   }).join('')}
   <p class="dempet liten midt bunn">Du kan være med på én aktivitet om gangen, og bytte så lenge påmeldingen er åpen.</p>`;
@@ -88,6 +91,10 @@ let utkast = { maate: 'venn', med: [] };
 export function sosial(id = hentMeg(), ny) {
   const nei = stopp(id, 'Sosial Americano');
   if (nei) return nei;
+  if (tilstand.okt.delt) {
+    return `${topp('Nivå Americano', forHvem(id, datotekst(tilstand.okt.dato)), lenke('aktivitet', id))}<p class="kort">${sonetekst('sosial', tilstand.okt)}</p>
+    <div class="bunn"><button class="knapp hoved" data-gjor="meldNivaAmericano" data-id="${esc(id)}">${knapp(id, 'sosial')}</button></div>`;
+  }
   if (ny || utkast.id !== id || utkast.sone) {
     const min = pamelding(id);
     utkast = min?.sone === 'sosial' ? { id, maate: min.maate, med: [...min.med] } : { id, maate: 'venn', med: [] };
@@ -183,6 +190,7 @@ export function meldtest(id = hentMeg(), ny) {
 const SLIK = {
   niva: 'De med høyest rating starter på bane 1. På banen spiller du én kamp sammen med hver av de andre. Vinneren av banen rykker opp, og den siste rykker ned.',
   sosial: 'Når admin starter treningen, viser appen bane og motstandere. Dere trenger ikke avtale noe på forhånd.',
+  delt: 'Admin deler spillerne i grupper på omtrent samme nivå. Du spiller Americano i gruppen din hele tiden, med ny makker i hver kamp. Når admin starter, viser appen gruppe, bane og motstandere.',
   teknikk: 'To par deler en pickleballbane, med hver sin halvdel. Når admin starter treningen, ser du hvilken halvdel du begynner på.',
   test: 'To og to deler en halv bane. Når admin starter, ser du banen og makkeren din. Dere teller hver deres slag, og fører resultatet på hver sin telefon.',
 };
@@ -193,12 +201,12 @@ export function pameldt() {
   }
   if (harPlan()) return pameldtDelt(min);
   const s = finn(SONER, min.sone), baner = banetekst(banenumre(okt.fordeling)[min.sone]);
-  const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: finn(MAATER, min.maate)?.navn, test: testnavn(okt.tester) }[min.sone];
+  const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.delt ? 'Du møter spillere på ditt nivå' : finn(MAATER, min.maate)?.navn, test: testnavn(okt.tester) }[min.sone];
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
-  <section class="plakat ${min.sone}"><div class="plakattittel">${s.navn}</div><strong>${esc(linje)}</strong>
+  <section class="plakat ${min.sone}"><div class="plakattittel">${sonenavn(s.id, okt)}</div><strong>${esc(linje)}</strong>
     ${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
   ${makkerkort(min)}
-  <section class="kort stabel"><h3>Slik blir det</h3><p>${SLIK[min.sone]}</p></section>
+  <section class="kort stabel"><h3>Slik blir det</h3><p>${min.sone === 'sosial' && okt.delt ? SLIK.delt : SLIK[min.sone]}</p></section>
   ${okt[min.sone] ? `<a class="knapp hoved" href="#${{ niva: 'nivabane', sosial: 'bane', teknikk: 'teknikkbane', test: 'testbane' }[min.sone]}">${okt[min.sone].status === 'ferdig' ? 'Se resultatet' : 'Se banen min'}</a>` : ''}
   <a class="knapp" href="#pameldte">Se hvem som kommer</a>
   ${okt.apen || admin ? `<div class="bunn"><a class="knapp" href="#aktivitet">Bytt aktivitet</a>
@@ -212,7 +220,7 @@ export function pameldte(del) {
   const okt = to ? okt2 : tilstand.okt, alle = to ? tilstand.pameldte2 : tilstand.pameldte;
   if (!okt || !alle) return `${topp('Påmeldte', '')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   const rad = p => {
-    const info = p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? (p.med.length ? `Med ${og(p.med.map(fornavn))}` : 'Miks meg') : p.sone === 'test' && p.med.length ? `Med ${og(p.med.map(fornavn))}` : '';
+    const info = p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? (p.med.length ? `Med ${og(p.med.map(fornavn))}` : !okt.delt ? 'Miks meg' : (admin || okt.sosial) && gruppeAv(okt.grupper, p.id) >= 0 ? gruppenavn(gruppeAv(okt.grupper, p.id)) : '') : p.sone === 'test' && p.med.length ? `Med ${og(p.med.map(fornavn))}` : '';
     const inne = `<span class="vokser">${esc(p.navn)}</span><span class="dempet liten">${esc(info)}</span>`;
     return `<li>${admin ? `<button class="valg" data-gjor="endrePameldt" data-id="${esc(p.id)}">${inne}</button>` : `<div class="valg">${inne}</div>`}</li>`;
   };
@@ -222,7 +230,7 @@ export function pameldte(del) {
   ${admin ? `<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.${[okt.sosial, okt.niva, okt.teknikk, okt.test].some(x => x?.status === 'spiller') ? ' Er aktiviteten i gang, gjelder endringer fra neste runde. I Teknikk og Ferdighetstest må du også oppdatere banene under Styr treningen.' : ''}</p>` : ''}
   ${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
     const her = alle.filter(p => p.sone === s.id);
-    return `<section class="stabel"><h2 class="${s.id}tekst">${s.navn} <span class="tall">${her.length}</span></h2>
+    return `<section class="stabel"><h2 class="${s.id}tekst">${sonenavn(s.id, okt)} <span class="tall">${her.length}</span></h2>
       <ul class="liste">${her.map(rad).join('') || '<li class="dempet">Ingen ennå.</li>'}</ul></section>`;
   }).join('')}
   ${kommer.length ? `<section class="stabel"><h2>${!bestemt(okt) ? 'Har ikke valgt' : okt.soner.length ? 'Ikke fordelt ennå' : 'Kommer'} <span class="tall">${kommer.length}</span></h2><ul class="liste">${kommer.map(rad).join('')}</ul></section>` : ''}
@@ -252,6 +260,7 @@ function bekreftAv(id) {
 
 export const pameldingValg = {
   meldNiva: el => meld(el, el.dataset.id, { sone: 'niva' }),
+  meldNivaAmericano: el => meld(el, el.dataset.id, { sone: 'sosial', maate: 'miks', med: [] }),
   meldTeknikk: el => meld(el, el.dataset.spiller, { sone: 'teknikk', ovelse: el.dataset.id }),
   meldSosial: el => meld(el, el.dataset.id, { sone: 'sosial', maate: utkast.maate, med: utkast.med.filter(Boolean) }),
   meldTest: el => meld(el, el.dataset.id, { sone: 'test', maate: utkast.maate, med: utkast.maate === 'venn' ? utkast.med.filter(Boolean) : [] }),

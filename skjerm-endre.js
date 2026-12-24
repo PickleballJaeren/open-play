@@ -2,7 +2,8 @@
 import { esc, topp, toast, dialog, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { SONER, finn, banenumre } from './pamelding.js';
+import { sonenavn, banenumre } from './pamelding.js';
+import { taGruppen } from './skjerm-grupper.js';
 import { navn, og, velgSpiller } from './skjerm-pamelding.js';
 import { NAVN, runderI, trekk, hindring } from './neste-runde.js';
 import { byttSpillere, lagreBytte, sammeOppsett, apneKamper, byttUt, strykFor, erFerdig, res, alle } from './runde.js';
@@ -35,7 +36,7 @@ function skjerm(tittel, under, tilbake) {
   const gruppe = (navnet, ider) => (ider.length ? `<section class="stabel"><h2>${navnet}</h2><div class="tolag">${ider.map(knapp).join('')}</div></section>` : '');
   const urort = til === fra;
   return `${topp(tittel, under, tilbake)}
-  <p class="dempet">Trykk på to spillere for å la dem bytte plass${start ? '' : ', eller på én for å se hva du kan gjøre'}.</p>
+  <p class="dempet">Trykk på to spillere for å la dem bytte plass${start ? '' : ', eller på én for å se hva du kan gjøre'}.${sone === 'sosial' && tilstand.okt.delt ? ' Bytter du mellom to grupper, gjelder det bare denne runden.' : ''}</p>
   ${baner.map(b => `<section class="stabel"><div class="rad"><h2 class="vokser">Bane ${b.bane}</h2>${merke(b)}</div>${b.html}</section>`).join('')}
   ${gruppe(niva ? 'Venter' : 'Hviler', til.hviler)}${gruppe('Nye, ikke med ennå', nye)}
   <div class="bunn festet">${valgt ? handlinger(nye) : start ? `<button class="knapp hoved" data-gjor="oppsettStart">Start runde 1</button><button class="knapp" data-gjor="oppsettNytt">Sett opp på nytt</button>`
@@ -72,7 +73,7 @@ export function oppsett(sone, ny) {
   const nei = hindring(sone);
   if (nei) return `${topp('Banene i runde 1', '', '#styr')}<p class="varsel">${nei}</p>`;
   // Kommer eller går noen mens admin ser på, settes banene opp på nytt.
-  const grunnlag = JSON.stringify([okt.id, pameldte.filter(p => p.sone === sone).map(p => [p.id, p.med]), banenumre(okt.fordeling)[sone], okt.format]);
+  const grunnlag = JSON.stringify([okt.id, pameldte.filter(p => p.sone === sone).map(p => [p.id, p.med]), banenumre(okt.fordeling)[sone], okt.format, okt.grupper ?? []]);
   if (ny || !utkast?.start || utkast.sone !== sone || utkast.grunnlag !== grunnlag) {
     const til = trekk(sone);
     if (!til) return `${topp('Banene i runde 1', '', '#styr')}<p class="varsel">Parene og gruppene går ikke opp på banene. Flytt en spiller til Miks meg.</p>`;
@@ -90,7 +91,7 @@ function velgInn(sone, ut) {
   const forst = new Map([...pameldtI(sone).filter(id => !opptatt.includes(id)).map(id => [id, 'Påmeldt, ikke på bane']), ...r.hviler.map(id => [id, sone === 'niva' ? 'Venter nå' : 'Hviler nå'])]);
   const annen = id => {
     const p = tilstand.pameldte.find(x => x.id === id);
-    return p && p.sone !== sone ? `Påmeldt ${finn(SONER, p.sone).navn}` : null;
+    return p && p.sone !== sone ? `Påmeldt ${sonenavn(p.sone, tilstand.okt)}` : null;
   };
   velgSpiller(`Hvem går inn for ${esc(navn(ut))}?`, opptatt, annen, inn => bekreftBytte(sone, ut, inn), forst);
 }
@@ -106,6 +107,7 @@ function bekreftBytte(sone, ut, inn) {
     const { okt, kart } = tilstand, avmeld = f.ferdig.checked;
     if (!kart[inn]) await data.meldPa(okt.id, inn, { sone, maate: sone === 'sosial' ? 'miks' : null, ovelse: null, med: [] }, navn);
     await data.endreRunde(okt.id, r.id, naa => byttUt(naa, ut, inn));
+    if (sone === 'sosial') await taGruppen(ut, inn);
     if (avmeld && kart[ut]) await data.meldPa(okt.id, ut, null, navn);
     toast(`${navn(inn)} er inne på bane ${apne[0].bane}`);
   });

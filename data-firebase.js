@@ -364,6 +364,11 @@ export async function hentTester(spillerId) {
   if (snap.empty && snap.metadata.fromCache) throw Object.assign(new Error('uten nett'), { code: 'unavailable' });
   return snap.docs.map(testfra);
 }
+/** Et søk kan gjelde høyst 30 spillere om gangen. */
+export async function hentTesterFor(ider) {
+  const bunker = Array.from({ length: Math.ceil(ider.length / 30) }, (_, i) => ider.slice(i * 30, i * 30 + 30));
+  return (await Promise.all(bunker.map(b => getDocsFromServer(query(testene, where('spiller', 'in', b)))))).flatMap(s => s.docs.map(testfra));
+}
 const testfra = d => { const { uid, tid, ...r } = d.data(); return { ...r, id: d.id, tid: tid?.toMillis() ?? Date.now(), min: uid === auth.currentUser.uid }; };
 /** ider begrenser til gruppen på banen, så hver telefon leser så lite som mulig. */
 export function lyttTester(oktId, ider, cb, feil) {

@@ -2,7 +2,7 @@ import { KLUBB } from './konfig.js';
 import { esc, ikon } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
-import { SONER, datotekst, klokke, banenumre, banetekst } from './pamelding.js';
+import { SONER, sonenavn, datotekst, klokke, banenumre, banetekst } from './pamelding.js';
 import { NAVN } from './neste-runde.js';
 import { valgtekst, makkerkort } from './skjerm-pamelding.js';
 import { harPlan, tidslinje, planvarsel } from './skjerm-deler.js';
@@ -45,7 +45,7 @@ function trening(meg) {
   const baner = banenumre(okt.fordeling);
   return `<section class="kort stabel"><div><h2>${esc(datotekst(okt.dato))}</h2>
       <p class="dempet">${klokke(okt.fra)}–${klokke(okt.til)} · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}${okt.apen ? '' : ' · påmeldingen er stengt'}</p></div>
-    <a class="soner" href="#pameldte" aria-label="Se hvem som kommer">${SONER.filter(s => okt.soner.includes(s.id)).map(s => `<span class="sone ${s.id}"><b>${pameldte ? pameldte.filter(p => p.sone === s.id).length : '–'}</b>${s.navn}${baner[s.id].length ? `<small>${banetekst(baner[s.id])}</small>` : ''}</span>`).join('')}</a>
+    <a class="soner" href="#pameldte" aria-label="Se hvem som kommer">${SONER.filter(s => okt.soner.includes(s.id)).map(s => `<span class="sone ${s.id}"><b>${pameldte ? pameldte.filter(p => p.sone === s.id).length : '–'}</b>${sonenavn(s.id, okt)}${baner[s.id].length ? `<small>${banetekst(baner[s.id])}</small>` : ''}</span>`).join('')}</a>
     ${['sosial', 'niva', 'teknikk', 'test'].map(x => status(x, okt, min)).join('')}
     ${min ? `<p>Du er påmeldt <strong>${min.med.length ? NAVN[min.sone] : esc(valgtekst(min))}</strong>.</p>${makkerkort(min)}<a class="knapp ${min && okt[min.sone] ? '' : 'hoved'}" href="#pameldt">Se påmeldingen min</a>`
     : meg && pameldte ? (okt.apen || admin ? '<a class="knapp hoved" href="#aktivitet">Meld deg på</a>' : '<p>Du er ikke påmeldt. Snakk med admin hvis du vil være med.</p>') : ''}

@@ -4,9 +4,10 @@ import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { banetekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
-import { sekunder, nedtelling, runderI } from './neste-runde.js';
+import { NAVN, sekunder, nedtelling, runderI } from './neste-runde.js';
 import { erFerdig, minKamp, nokkel, resultattekst } from './runde.js';
-import { stilling as regnStilling, hvilepoeng } from './americano.js';
+import { hvilepoeng } from './americano.js';
+import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 
 export const lag = ider => esc(og(ider.map(navn)));
 export const poenglenke = (r, k) => `#poeng/${r.sone}-${r.nr}-${nokkel(k)}`;
@@ -15,17 +16,20 @@ export const poenglenke = (r, k) => `#poeng/${r.sone}-${r.nr}-${nokkel(k)}`;
 function tomt(tittel) {
   const { okt, runder } = tilstand;
   if (okt === undefined || (okt && !(runder && tilstand.spillere))) return `${topp(tittel, '')}<p class="laster">Henter …</p>`;
-  return okt?.sosial && runder.sosial.length ? null : `${topp(tittel, '')}<p>Sosial Americano har ikke startet.</p><a class="knapp" href="#hjem">Til forsiden</a>`;
+  return okt?.sosial && runder.sosial.length ? null : `${topp(tittel, '')}<p>${NAVN.sosial} har ikke startet.</p><a class="knapp" href="#hjem">Til forsiden</a>`;
 }
 
-/** Kampene i en runde. Trykk for å føre eller rette. */
+/** Kampene i en runde, delt etter gruppe i Nivå Americano. Trykk for å føre eller rette. */
 export function kampliste(r) {
-  const kan = tilstand.admin || tilstand.okt.sosial?.status === 'spiller';
-  return `<ul class="liste">${r.kamper.map(k => {
+  const { okt } = tilstand, kan = tilstand.admin || okt.sosial?.status === 'spiller';
+  const liste = kamper => `<ul class="liste">${kamper.map(k => {
     const res = r.resultat[k.bane];
     const inne = `<span class="banenr">${k.bane}</span><span class="vokser">${lag(k.a)}<br><span class="dempet">mot</span> ${lag(k.b)}</span><span class="${res && !res.strok ? 'tall' : 'dempet liten'}">${res ? resultattekst(res) : 'Spiller'}</span>`;
     return `<li>${kan ? `<a class="valg" href="${poenglenke(r, k)}" aria-label="Bane ${k.bane}, ${res ? 'rett' : 'før'} poeng">${inne}</a>` : `<div class="valg">${inne}</div>`}</li>`;
-  }).join('')}</ul>${r.hviler.length ? `<p class="dempet liten">Hviler: ${lag(r.hviler)}</p>` : ''}`;
+  }).join('')}</ul>`;
+  const nr = [...new Set(r.kamper.map(k => gruppeAv(okt.grupper, k.a[0])))].sort((a, b) => a - b);
+  const delt = okt.delt && nr.length > 1 ? nr.map(i => `<section class="stabel"><h3>${i < 0 ? 'Uten gruppe' : gruppenavn(i)}</h3>${liste(r.kamper.filter(k => gruppeAv(okt.grupper, k.a[0]) === i))}</section>`).join('') : liste(r.kamper);
+  return `${delt}${r.hviler.length ? `<p class="dempet liten">Hviler: ${lag(r.hviler)}</p>` : ''}`;
 }
 
 function tabell(liste) {
@@ -33,6 +37,11 @@ function tabell(liste) {
   return `<ol class="stilling">${liste.map(x => `<li class="${x.id === meg ? 'meg' : ''}"><span class="tall dempet">${x.plass}</span><span class="vokser">${esc(navn(x.id))}</span><span class="tall">${x.poeng}</span></li>`).join('')}</ol>`;
 }
 
+/** Stillingen spilleren er med i: gruppen sin i Nivå Americano, ellers alle. */
+function minStilling(runder, id) {
+  const alle = stillinger(runder, tilstand.okt);
+  return alle.find(x => x.liste.some(y => y.id === id)) ?? (alle.length === 1 ? alle[0] : null);
+}
 const teller = r => (sekunder('sosial') === null ? '' : `<section class="plakat sosial"><strong>Runde ${r.nr + 1} om</strong><span class="plakattittel">${nedtelling('sosial')} sek</span></section>`);
 
 export function bane() {
@@ -40,15 +49,16 @@ export function bane() {
   if (nei) return nei;
   const { okt } = tilstand, runder = runderI('sosial'), id = hentMeg(), r = runder.at(-1), k = minKamp(r, id);
   if (okt.sosial.status === 'ferdig') return stilling();
-  const ferdig = erFerdig(r), res = k && r.resultat[k.bane], under = `Runde ${r.nr} · Sosial Americano`;
+  const ferdig = erFerdig(r), res = k && r.resultat[k.bane], g = okt.delt ? gruppeAv(okt.grupper, id) : -1, under = `${g < 0 ? '' : `${gruppenavn(g)} · `}Runde ${r.nr} · ${NAVN.sosial}`;
+  const min = minStilling(runder, id), hvilken = min?.navn && min.navn !== 'Uten gruppe' ? ` i ${min.navn.toLowerCase()}` : '';
   const slutt = ferdig ? `${teller(r)}${sekunder('sosial') === null ? `<p class="kort">${okt.sosial.siste ? 'Det var siste runde. Takk for i kveld!' : 'Runden er ferdig. Vent på admin.'}</p>` : ''}
-    <h3>Stillingen etter runde ${r.nr}</h3>${tabell(regnStilling(runder))}` : '';
-  const stillinglenke = '<a class="knapp" href="#stilling">Alle banene og stillingen</a>';
+    ${min ? `<h3>Stillingen${hvilken} etter runde ${r.nr}</h3>${tabell(min.liste)}` : ''}` : '';
+  const stillinglenke = `<a class="knapp" href="#stilling">${okt.delt ? 'Alle banene og gruppene' : 'Alle banene og stillingen'}</a>`;
   if (!k) {
     const hviler = r.hviler.includes(id);
-    return `${topp(hviler ? 'Du hviler' : 'Sosial Americano', under)}
+    return `${topp(hviler ? 'Du hviler' : NAVN.sosial, under)}
     ${ferdig ? '' : `<section class="plakat sosial"><strong>${hviler ? `Du hviler i runde ${r.nr}` : 'Du er ikke med i denne runden'}</strong>
-      <span>${hviler ? `Du får ${hvilepoeng(r)} poeng når runden er ferdig, og er med igjen snart.` : tilstand.pameldte?.some(p => p.id === id && p.sone === 'sosial') ? `Du er med fra runde ${r.nr + 1}.` : 'Snakk med admin hvis du vil være med.'}</span></section>`}
+      <span>${hviler ? `Du får ${hvilepoeng(r)} poeng når runden er ferdig, og er med igjen snart.` : tilstand.pameldte?.some(p => p.id === id && p.sone === 'sosial') ? (okt.delt && g < 0 ? 'Du er påmeldt, men har ikke fått gruppe ennå. Snakk med admin.' : `Du er med fra runde ${r.nr + 1}.`) : 'Snakk med admin hvis du vil være med.'}</span></section>`}
     ${slutt || kampliste(r)}<div class="bunn">${stillinglenke}</div>`;
   }
   const [mitt, deres] = k.a.includes(id) ? [k.a, k.b] : [k.b, k.a];
@@ -65,19 +75,22 @@ export function bane() {
     <div class="bane"><div>${deres.map(felt).join('')}</div><i></i><div>${mitt.map(felt).join('')}</div></div>
     <p class="dempet liten midt">Ditt lag</p></div>
   <p class="midt">Spill til dere har ${r.poeng} poeng til sammen. Én på banen fører for alle fire.</p>
-  <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, k)}">Registrer poeng</a>${stillinglenke}</div>`;
+  <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, k)}">Registrer poeng</a>${stillinglenke}</div>
+  ${okt.delt && min && r.nr > 1 ? `<section class="stabel"><h2>Stilling${hvilken}</h2>${tabell(min.liste)}</section>` : ''}`;
 }
 
 export function stilling() {
   const nei = tomt('Stillingen');
   if (nei) return nei;
-  const { okt, admin } = tilstand, runder = runderI('sosial'), liste = regnStilling(runder), slutt = okt.sosial.status === 'ferdig', r = runder.at(-1);
-  const forst = liste.filter(x => x.plass === 1);
+  const { okt, admin } = tilstand, runder = runderI('sosial'), slutt = okt.sosial.status === 'ferdig', r = runder.at(-1), min = minStilling(runder, hentMeg());
+  // Egen gruppe står først. Poengene kan bare sammenlignes innenfor en gruppe.
+  const alle = stillinger(runder, okt).sort((a, b) => (b.navn === min?.navn) - (a.navn === min?.navn));
+  const vinnere = min ?? (alle.length === 1 ? alle[0] : null), forst = vinnere?.liste.filter(x => x.plass === 1);
   const vis = [...runder].reverse();
-  return `${topp(slutt ? 'Kveldens resultat' : 'Stillingen', `Sosial Americano, ${slutt ? `${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}` : `runde ${r.nr}`}`)}
-  ${slutt ? `<section class="plakat sosial"><strong>Flest poeng</strong><span class="plakattittel">${lag(forst.map(x => x.id))}</span><span>${forst[0].poeng} poeng${forst.length > 1 ? ' hver' : ''}</span></section>` : ''}
-  ${tabell(liste)}
-  <p class="dempet liten">Hvile gir halvparten av poengene i en kamp, rundet opp. Sosial Americano påvirker ingen rating.</p>
+  return `${topp(slutt ? 'Kveldens resultat' : 'Stillingen', `${NAVN.sosial}, ${slutt ? `${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}` : `runde ${r.nr}`}`)}
+  ${slutt && vinnere ? `<section class="plakat sosial"><strong>Flest poeng${vinnere.navn ? ` i ${vinnere.navn.toLowerCase()}` : ''}</strong><span class="plakattittel">${lag(forst.map(x => x.id))}</span><span>${forst[0].poeng} poeng${forst.length > 1 ? ' hver' : ''}</span></section>` : ''}
+  ${alle.map(x => (x.navn ? `<section class="stabel"><h2 class="sosialtekst">${x.navn}</h2>${tabell(x.liste)}</section>` : tabell(x.liste))).join('')}
+  <p class="dempet liten">Hvile gir halvparten av poengene i en kamp, rundet opp. ${NAVN.sosial} påvirker ingen rating.</p>
   ${vis.map((x, i) => `<details ${i === 0 && !slutt ? 'open' : ''}><summary>Runde ${x.nr}</summary>${kampliste(x)}</details>`).join('')}
   ${admin ? '<div class="bunn"><a class="knapp" href="#styr/sosial">Styr treningen</a></div>' : ''}`;
 }
