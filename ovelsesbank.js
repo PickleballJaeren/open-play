@@ -29,10 +29,10 @@ export const BANK = [
     steg: ['Stå diagonalt overfor hverandre ved kjøkkenlinjen. To par dinker i kryss på samme bane.', 'Bare dinker er lov. Går ballen i nettet eller lander utenfor kjøkkenet, får den andre poenget.', FIRE, 'Treffer ballene hverandre, spiller dere om igjen.'],
     vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: 'Slå over midten av nettet. Der er det lavest, og du har mest plass diagonalt.' },
   { id: 'dink-speedup', kategori: 'dink', navn: 'Dink med speed up', kort: 'Flest poeng når admin roper stopp',
-    steg: ['Stå rett overfor hverandre ved kjøkkenlinjen, og dink rett frem.', FIRE, 'Etterpå kan den ene av dere slå en speed up. Den andre kan bare dinke til den kommer.', 'Når speed upen er slått, spiller dere ut poenget. Bytt roller halvveis.'],
+    steg: ['Stå rett overfor hverandre ved kjøkkenlinjen, og dink rett frem.', FIRE, 'Etterpå kan hvem som helst slå en speed up. Den andre må resette ballen ned i kjøkkenet.', 'Sitter reseten, dinker dere videre til en av dere vinner poenget, på en dink eller en speed up.', 'Går en dink eller reset i nettet eller lander utenfor kjøkkenet, får den andre poenget.'],
     vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: SPEED },
   { id: 'dink-fri', kategori: 'dink', navn: 'Fri speed up', kort: 'Flest poeng når admin roper stopp',
-    steg: ['Stå rett overfor hverandre ved kjøkkenlinjen, og dink rett frem.', FIRE, 'Etterpå kan begge slå en speed up når som helst.', 'Når speed upen er slått, spiller dere ut poenget.'],
+    steg: ['Stå rett overfor hverandre ved kjøkkenlinjen, og dink rett frem.', FIRE, 'Etterpå kan hvem som helst slå en speed up. Den andre velger selv: resette eller slå hardt tilbake.', 'Spill til en av dere vinner poenget.', 'Går en dink i nettet eller lander utenfor kjøkkenet, får den andre poenget.'],
     vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: SPEED },
 
   { id: 'volley-rally', kategori: 'volley', navn: 'Volleyrally rett frem', kort: 'Flest poeng når admin roper stopp',
