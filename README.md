@@ -87,7 +87,10 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Ferdighetstester: regler, poeng, scorekort og fokus (testet) | `tester.js` |
 | Ferdighetstester: ta test, scorekort, «Fokus nå» og admins registrering | `skjerm-tester.js` |
 | Tegningene på regelsidene til testene | `testtegning.js` |
-| Øvelsene og kategoriene i Teknikk | `OVELSER` i `pamelding.js` |
+| Kategoriene i Teknikk | `OVELSER` i `pamelding.js` |
+| Øvelsesbanken: øvelsene med regler og tips (testet) | `ovelsesbank.js` |
+| Øvelsesbanken: øvelseskort og admins valg for kvelden | `skjerm-ovelser.js` |
+| Tegningene på øvelseskortene | `ovelsestegning.js` |
 | Ferdighetstest som aktivitet: par og halve baner (testet) | `testbane.js` |
 | Ferdighetstest som aktivitet: banen din og admins styring | `skjerm-testbane.js` |
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
@@ -112,9 +115,10 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Mens påmeldingen er åpen, kan alle også melde på og av andre. Det trengs for at en venn eller gruppe skal bli med samtidig. Når den er stengt, kan bare admin.
 - Den som velger en venn eller en fast gruppe, melder på alle samtidig. Alle i paret kan gå over til Miks meg med én knapp, og da gjør de andre det også. Har noen alt valgt Miks meg, kan bare admin sette dem i et par.
 - I en todelt trening er hver del en egen trening i databasen, koblet med feltet `kveld`. For del 2 lagres bare det spillerne velger selv. Resten regnes ut fra del 1, og skrives når admin starter del 2.
-- Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. De styrer bare hvilke øvelser i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
+- Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. De styrer bare hvilke kategorier i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
 - Testresultater fra før versjon 14 ligger fortsatt i databasen, men vises ikke, for de kan ikke sammenlignes med de nye. Gamle treninger med Volley Reset og Volley Drive vises med de gamle navnene.
 - Nivå Americano er Sosial Americano med `delt: true` på treningen. Gruppene ligger i `grupper` på treningen, den sterkeste først, og bare admin kan endre dem. Alle gruppene er med i samme runde, og neste runde starter når alle banene er ferdige.
+- Øvelsene i Teknikk ligger i koden, så de koster ingen lesing. På treningen lagres bare øvelsene admin har krysset bort (`utelatt`). Hver ny trening starter med alle.
 - I Ferdighetstest velger admin hvilke tester som er med, og hvor mange hver spiller skal ta (`antallTester`). Paret velger selv hvilke, og appen foreslår dem færrest på banen har tatt.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.

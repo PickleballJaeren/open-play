@@ -238,3 +238,7 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var
 .velgtest{flex-direction:row;align-items:center}.velgtest strong{font-size:18px}.velgtest b{font:400 40px/1 'Bebas Neue',sans-serif;white-space:nowrap}.kryss .vokser{flex:1}
 /* Kampformat i Nivåspill */
 .formatinfo{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:var(--felt)}.formatantall{min-width:84px;color:var(--dempet)}
+/* Øvelsesbanken */
+.ovelsesrad{min-height:76px}.ovelsesrad strong{font-size:18px}.ovelsesrad .banenr{min-width:20px}
+.vinnkort{padding:16px;border-radius:16px;background:var(--teknikk);color:#06121f}.vinnkort h3{color:inherit}
+.ovelseslenke{display:inline-flex;align-items:center;min-height:44px}

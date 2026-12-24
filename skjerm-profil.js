@@ -65,7 +65,7 @@ export const profil = (id = hentMeg(), ny) => side(id, ny, 'niva', (s, historikk
 
 export const profilteknikk = (id = hentMeg(), ny) => side(id, ny, 'teknikk', (s, historikk) => {
   const p = teknikkprofil(s, historikk), fokus = fokuskort(id, ny);
-  if (!p) return `${fokus}<p class="kort">Ingen rating i Teknikk ennå. En øvelse gir rating når minst fire er med på den.</p>`;
+  if (!p) return `${fokus}<p class="kort">Ingen rating i Teknikk ennå. En kategori gir rating når minst fire er med.</p>`;
   const spilt = p.kategorier.filter(k => k.rating !== null), linjer = spilt.map(k => punkter(k.okter));
   // Samme akse i alle grafene, så de kan sammenlignes.
   const felles = skala([...linjer.flat().map(q => q.v), ...spilt.map(k => k.rating)]);

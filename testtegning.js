@@ -1,8 +1,8 @@
 // Tegningene på regelsidene til ferdighetstestene: hvem som står hvor, og hvor ballen skal lande.
-const svg = (hoyde, forklaring, inne) => `<svg class="testtegning" viewBox="0 0 350 ${hoyde}" role="img" aria-label="${forklaring}">${inne}</svg>`;
-const strek = (d, farge) => `<path d="${d}" fill="none" stroke="${farge}" stroke-width="2" stroke-dasharray="6 5"/>`;
-const HVIT = '#f1f5f9', BLA = '#7fb0ff', GUL = '#eab308', GRA = '#a8b5c8', MORK = '#06121f';
-const tekst = (x, y, farge, t, anker = 'start') => `<text x="${x}" y="${y}" fill="${farge}" text-anchor="${anker}">${t}</text>`;
+export const svg = (hoyde, forklaring, inne) => `<svg class="testtegning" viewBox="0 0 350 ${hoyde}" role="img" aria-label="${forklaring}">${inne}</svg>`;
+export const strek = (d, farge) => `<path d="${d}" fill="none" stroke="${farge}" stroke-width="2" stroke-dasharray="6 5"/>`;
+export const HVIT = '#f1f5f9', BLA = '#7fb0ff', GUL = '#eab308', GRA = '#a8b5c8', MORK = '#06121f';
+export const tekst = (x, y, farge, t, anker = 'start') => `<text x="${x}" y="${y}" fill="${farge}" text-anchor="${anker}">${t}</text>`;
 
 /**
  * Halve banen sett ovenfra, med mater øverst og spilleren nederst. sone er [øverst, høyde] på målsonen.

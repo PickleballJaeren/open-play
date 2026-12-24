@@ -18,7 +18,7 @@ test('flere øvelser deler banene, og en alene står uten motspiller', () => {
   assert.match(start(P('dink', 'a'), P('drop', 'b')).feil, /minst to/);
   assert.match(settOpp(P('dink', 'a', 'b'), [], rating).feil, /ingen baner/);
   const mange = ['dink', 'volley', 'drop'].flatMap((o, i) => P(o, `${i}x`, `${i}y`));
-  assert.match(settOpp(mange, [6], rating).feil, /3 øvelser/);
+  assert.match(settOpp(mange, [6], rating).feil, /3 kategorier/);
 });
 test('ingen forsvinner, og for få baner gir flere per bane', () => {
   for (let n = 2; n <= 28; n++) for (const baner of [[1], [1, 2], [1, 2, 3, 4, 5, 6, 7]]) {

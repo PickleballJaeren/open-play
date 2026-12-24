@@ -18,7 +18,7 @@ function aktiviteter() {
   if (bareKommer()) return '<p class="dempet">Du fordeler spillerne på aktiviteter etterpå.</p>';
   const { okt } = tilstand, knapp = (gjor, x, naa, klasse) => `<button class="${klasse}" data-gjor="${gjor}" data-id="${x.id}" aria-pressed="${x.id === naa}">${x.navn}</button>`;
   return `<div class="fliser" role="group" aria-label="Aktivitet">${SONER.filter(s => okt.soner.includes(s.id)).map(s => knapp('flereSone', { ...s, navn: sonenavn(s.id, okt) }, sone, `flis ${s.id}flis`)).join('')}</div>
-    ${sone === 'teknikk' ? `<h3>Hvilken øvelse?</h3><div class="fliser" role="group" aria-label="Øvelse">${OVELSER.filter(o => okt.ovelser.includes(o.id)).map(o => knapp('flereOvelse', o, ovelse, 'flis teknikkflis')).join('')}</div>` : ''}
+    ${sone === 'teknikk' ? `<h3>Hvilken kategori?</h3><div class="fliser" role="group" aria-label="Kategori">${OVELSER.filter(o => okt.ovelser.includes(o.id)).map(o => knapp('flereOvelse', o, ovelse, 'flis teknikkflis')).join('')}</div>` : ''}
     ${sone === 'sosial' && !okt.delt ? '<p class="dempet liten">Alle blir satt til Miks meg. Par og faste grupper melder du på én om gangen.</p>' : ''}${sone === 'test' ? '<p class="dempet liten">Appen setter dem sammen to og to, etter rating.</p>' : ''}`;
 }
 function liste() {
@@ -28,7 +28,7 @@ function liste() {
 }
 function bunn() {
   const n = valgt.size, hvor = bareKommer() ? 'treningen' : klar() ? (sone === 'teknikk' ? finn(OVELSER, ovelse).navn : sonenavn(sone, tilstand.okt)) : null;
-  const tekst = !hvor ? (sone ? 'Velg øvelse' : 'Velg aktivitet') : n ? `Meld på ${n} til ${hvor}` : 'Kryss av spillere';
+  const tekst = !hvor ? (sone ? 'Velg kategori' : 'Velg aktivitet') : n ? `Meld på ${n} til ${hvor}` : 'Kryss av spillere';
   return `<button class="knapp hoved" data-gjor="flereMeld" ${hvor && n ? '' : 'disabled'}>${tekst}</button>`;
 }
 

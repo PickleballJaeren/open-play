@@ -63,7 +63,7 @@ test('tekster, feil og fordeling', () => {
   assert.deepEqual([O(), A([]), A(['niva']), A(['teknikk', 'niva'], ['dink'])].map(plantekst), ['Velg selv', 'Admin bestemmer', 'Nivåspill for alle', 'Nivåspill og Teknikk']);
   assert.match(planinfo(A(['teknikk'], ['dink'])), /^Dink, bestemt/);
   assert.match(planfeil(O({ soner: [] })), /minst én/);
-  assert.match(planfeil(A(['teknikk'], ['dink', 'reset'])), /hvilken øvelse/);
+  assert.match(planfeil(A(['teknikk'], ['dink', 'reset'])), /hvilken kategori/);
   assert.deepEqual([planfeil(A([])), planfeil(O())], [null, null]);
   assert.equal(planmerke(O()), planmerke(O({ soner: ['niva'] })));
   assert.notEqual(planmerke(A(['niva'])), planmerke(A(['sosial'])));

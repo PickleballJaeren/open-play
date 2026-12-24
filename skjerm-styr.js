@@ -13,6 +13,7 @@ import { sluttresultat } from './nivaspill.js';
 import { krevRunde } from './skjerm-endre.js';
 import { delkort, harPlan } from './skjerm-deler.js';
 import { teknikkkort, styrTeknikk } from './skjerm-teknikk.js';
+import { ovelseslenke } from './skjerm-ovelser.js';
 import { testaktivitet, styrTest } from './skjerm-testbane.js';
 import { gruppevarsel } from './skjerm-grupper.js';
 
@@ -71,11 +72,12 @@ export function styr(sone) {
     const pause = tilstand.fase === 'pause', { en, to } = harPlan() ? delkort() : { en: '', to: '' };
     // I pausen er det bare det som ble spilt i del 1 som er verdt å vise.
     const kortene = `${en}${soner.filter(s => !pause || okt[s]).map(kort).join('')}${(okt.soner.includes('teknikk') && !pause) || okt.teknikk ? teknikkkort() : ''}${(okt.soner.includes('test') && !pause) || okt.test ? testaktivitet() : ''}`;
+    const ovelser2 = tilstand.okt2?.soner.includes('teknikk') ? ovelseslenke(tilstand.okt2, 2) : '';
     const under = { del1: 'Del 1', pause: 'Pause', klar: 'Del 2', del2: 'Del 2' }[tilstand.fase] ?? 'Admin';
-    if (pause) return `${topp('Styr treningen', under)}${to}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}<h2>Del 1</h2>${kortene}`;
+    if (pause) return `${topp('Styr treningen', under)}${to}${ovelser2}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}<h2>Del 1</h2>${kortene}`;
     return `${topp('Styr treningen', under)}${kortene}
     ${okt.soner.some(s => !okt[s]) ? '<p class="dempet liten">Når du starter en aktivitet, stenges påmeldingen for alle. Etterpå kan du fortsatt melde på dem som kommer sent.</p>' : ''}
-    ${to}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', 'Baner og poeng per kamp')}`;
+    ${to}${ovelser2}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', 'Baner og poeng per kamp')}`;
   }
   return `${topp(NAVN[sone], `Runde ${r.nr}`, '#styr')}
   <p>${status(sone, r)}</p>${delt(sone) ? gruppevarsel() : ''}${sone === 'niva' ? nivabaner(r) : kampliste(r)}

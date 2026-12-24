@@ -7,6 +7,7 @@ import { OVELSER, finn, banenumre, banetekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { lag } from './skjerm-bane.js';
 import { pluss } from './skjerm-niva.js';
+import { kveldens, ovelseslenke } from './skjerm-ovelser.js';
 import { settOpp, endret, oppdater, bytt, sluttbaner, resultat, ratingI, kategori, kategorinavn } from './teknikk.js';
 
 const ovelse = id => finn(OVELSER, id).navn;
@@ -54,15 +55,15 @@ export function teknikkbane() {
   return `${topp(ovelse(g.ovelse), `Du starter på ${b.bane}`)}
   ${tegning(b.bane)}
   ${b.spillere.length > 2 ? `<p class="kort">Dere er ${b.spillere.length} på denne halvdelen, og bytter på å spille.</p>` : ''}
-  <p class="kort">${nr > 1 ? `${forst} er øverst og ${sist} nederst. Vinner du, går du én bane opp. Taper du, går du én bane ned. Bli stående på banen din når admin avslutter.` : 'Det er bare én bane i denne øvelsen, så den gir ikke rating i dag.'}</p>
-  ${finn(OVELSER, g.ovelse).tips ? `<p class="kort">${finn(OVELSER, g.ovelse).tips}</p>` : ''}
+  <p class="kort">${nr > 1 ? `Når admin roper bytt, går vinneren én bane opp og taperen én bane ned. ${forst} er øverst og ${sist} nederst. Bli stående på banen din når admin avslutter.` : 'Det er bare én bane i denne kategorien, så den gir ikke rating i dag.'}</p>
+  ${kveldens(g.ovelse)}
   ${nr > 1 ? `<section class="stabel"><h3>Slik starter dere</h3>${baneliste(g)}</section>` : ''}
   ${alle}${bunn}`;
 }
 
 function ferdig() {
   const { okt, admin } = tilstand, meg = hentMeg(), liste = okt.teknikk.resultat ?? [];
-  // Egen øvelse først.
+  // Egen kategori først.
   const mine = liste.find(r => r.id === meg)?.ovelse;
   const grupper = [...new Set(liste.map(r => r.ovelse))].sort((a, b) => (b === mine) - (a === mine));
   return `${topp('Resultat', 'Teknikk')}
@@ -83,11 +84,11 @@ export function teknikkkort() {
     const p = pameldte(), plan = settOpp(p, baner(), rating);
     return ramme(`<p>${p.length} ${p.length === 1 ? 'spiller' : 'spillere'}${baner().length ? `, ${banetekst(baner()).toLowerCase()}` : ''}.</p>
       ${plan.feil ? `<p class="varsel">${plan.feil}</p>` : plan.uten.length ? `<p class="varsel">${lag(plan.uten)} mangler motspiller, og får ikke bane.</p>` : ''}
-      <button class="knapp hoved" data-gjor="startTeknikk" ${plan.feil ? 'disabled' : ''}>Start Teknikk</button>`);
+      <button class="knapp hoved" data-gjor="startTeknikk" ${plan.feil ? 'disabled' : ''}>Start Teknikk</button>${ovelseslenke(okt)}`);
   }
   if (t.status === 'ferdig') return ramme('<p>Avsluttet.</p><a class="knapp hoved" href="#teknikkbane">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="teknikk">Åpne igjen for å rette</button>');
   const n = t.grupper.flatMap(g => g.baner.flatMap(b => b.spillere)).length;
-  return ramme(`<p>${n} spillere på ${t.grupper.length} ${t.grupper.length === 1 ? 'øvelse' : 'øvelser'}: ${og(t.grupper.map(g => ovelse(g.ovelse)))}.</p>
+  return ramme(`<p>${n} spillere på ${t.grupper.length} ${t.grupper.length === 1 ? 'kategori' : 'kategorier'}: ${og(t.grupper.map(g => ovelse(g.ovelse)))}.</p>
     <a class="knapp" href="#teknikkslutt">Avslutt og registrer</a><a class="knapp" href="#styr/teknikk">Rediger</a>`);
 }
 
@@ -101,8 +102,8 @@ export function styrTeknikk() {
   return `${topp('Teknikk', 'Pågår nå', '#styr')}
   <p class="dempet">Spillerne flytter seg selv mellom banene. Dette er oppsettet de startet med.</p>
   ${grupper.map(g => `<section class="stabel"><h2>${ovelse(g.ovelse)}</h2>${baneliste(g)}</section>`).join('')}
-  ${ulik ? `<section class="kort stabel"><p class="varsel">${endringstekst(e)}</p><button class="knapp" data-gjor="oppdaterTeknikk">Oppdater banene</button><p class="dempet liten">Nye går inn på den nederste banen i øvelsen. De andre blir stående, men mangler noen motspiller, rykker de under opp.</p></section>` : ''}
-  <div class="stabel">${lenke('#pameldte', 'Spillere', 'Legg til, flytt eller ta ut')}${lenke('#teknikkbytt', 'Bytt om på banene', 'Bytt plass på to spillere')}</div>
+  ${ulik ? `<section class="kort stabel"><p class="varsel">${endringstekst(e)}</p><button class="knapp" data-gjor="oppdaterTeknikk">Oppdater banene</button><p class="dempet liten">Nye går inn på den nederste banen i kategorien. De andre blir stående, men mangler noen motspiller, rykker de under opp.</p></section>` : ''}
+  <div class="stabel">${ovelseslenke(tilstand.okt)}${lenke('#pameldte', 'Spillere', 'Legg til, flytt eller ta ut')}${lenke('#teknikkbytt', 'Bytt om på banene', 'Bytt plass på to spillere')}</div>
   <div class="bunn"><a class="knapp hoved" href="#teknikkslutt">Avslutt og registrer</a><button class="knapp fare" data-gjor="avbrytSone" data-id="teknikk">Avbryt uten å lagre</button></div>`;
 }
 
@@ -115,7 +116,7 @@ export function teknikkbytt(_, ny) {
   if (ny || !bytte || bytte.fra !== JSON.stringify(fra)) bytte = { fra: JSON.stringify(fra), til: fra, valgt: null };
   const { til, valgt } = bytte;
   return `${topp('Bytt om på banene', 'Teknikk', '#styr/teknikk')}
-  <p class="dempet">${valgt ? `Trykk på den som skal bytte plass med ${esc(navn(valgt))}.` : 'Trykk på to spillere i samme øvelse for å la dem bytte plass.'}</p>
+  <p class="dempet">${valgt ? `Trykk på den som skal bytte plass med ${esc(navn(valgt))}.` : 'Trykk på to spillere i samme kategori for å la dem bytte plass.'}</p>
   ${til.map(g => `<section class="stabel"><h2 class="teknikktekst">${ovelse(g.ovelse)}</h2>${g.baner.map(b => `<h3>${b.bane}</h3><div class="tolag">${b.spillere.map(id => `<button class="valg byttvalg" data-gjor="teknikkVelg" data-id="${esc(id)}" aria-pressed="${id === valgt}">${esc(navn(id))}</button>`).join('')}</div>`).join('')}</section>`).join('')}
   <div class="bunn"><button class="knapp hoved" data-gjor="teknikkLagreBytte" ${til === fra || JSON.stringify(til) === bytte.fra ? 'disabled' : ''}>Lagre</button></div>`;
 }
@@ -143,7 +144,7 @@ export function teknikkslutt() {
       <div class="stabel">${g.baner.flatMap(b => b.spillere).map(id => `<button class="valg teknikkvalg" data-gjor="teknikkPlasser" data-id="${esc(id)}" data-ovelse="${g.ovelse}" aria-pressed="${slutt.has(id)}"><span class="vokser">${esc(navn(id))}</span><span class="banenr teknikktekst">${slutt.get(id) ?? ''}</span></button>`).join('')}</div>
       ${rekke.length ? `<button class="knapp" data-gjor="teknikkAngre" data-id="${g.ovelse}">Angre siste</button>` : ''}</section>`;
   }).join('')}
-  <div class="bunn">${halvferdig ? '<p class="dempet liten midt">Alle i øvelsen må registreres før du kan fullføre.</p>' : ''}
+  <div class="bunn">${halvferdig ? '<p class="dempet liten midt">Alle i kategorien må registreres før du kan fullføre.</p>' : ''}
     <button class="knapp hoved" data-gjor="teknikkFullfor" ${!noen || halvferdig ? 'disabled' : ''}>Fullfør</button></div>`;
 }
 
@@ -169,7 +170,7 @@ export const teknikkValg = {
   }),
   teknikkVelg: el => {
     const { id } = el.dataset, { valgt, til } = bytte, gruppe = x => til.find(g => g.baner.some(b => b.spillere.includes(x)));
-    if (valgt && valgt !== id && gruppe(valgt) !== gruppe(id)) { toast('De er på ulike øvelser. Bytt aktivitet under Spillere i stedet.'); bytte.valgt = null; }
+    if (valgt && valgt !== id && gruppe(valgt) !== gruppe(id)) { toast('De er i ulike kategorier. Bytt aktivitet under Spillere i stedet.'); bytte.valgt = null; }
     else if (valgt) { if (valgt !== id) bytte.til = bytt(til, valgt, id); bytte.valgt = null; }
     else bytte.valgt = id;
     tilstand.tegn();

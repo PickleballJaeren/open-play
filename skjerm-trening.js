@@ -53,7 +53,7 @@ function delskjema(d, o, laast, tittel) {
     ${kryss(`soner${d}`, SONER, o.soner)}
     <div class="americano"><h3>Hvordan deles Americano?</h3>${radio(`delt${d}`, [['nei', 'Miks alle'], ['ja', 'Delt i nivåer']], o.delt ? 'ja' : 'nei', !!o.sosial)}
       <p class="dempet liten">Delt i nivåer: Spillerne ser Nivå Americano og melder seg på alene. Du får forslag til grupper etter testene.</p></div>
-    <div class="ovelser"><h3>Øvelser i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
+    <div class="ovelser"><h3>Kategorier i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
       <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
     <div class="testene"><h3>Hvilke tester kan de velge mellom?</h3>${kryss(`tester${d}`, TESTER.map(t => (t.teip ? { ...t, navn: `<span class="vokser">${t.navn}</span><span class="dempet liten">Krever teip</span>` } : t)), o.tester?.length ? o.tester : TESTVALG)}
       <h3>Hvor mange skal hver ta?</h3>${radio(`antall${d}`, [[1, '1'], [2, '2'], [3, '3'], [TESTER.length, 'Alle']], o.soner.includes('test') || o.antallTester ? o.antallTester ?? TESTER.length : ANTALL)}

@@ -165,7 +165,8 @@ export function teknikk(id = hentMeg()) {
   <div class="stabel">${ovelser.map(o => `<button class="valg teknikkvalg" data-gjor="meldTeknikk" data-id="${o.id}" data-spiller="${esc(id)}" aria-pressed="${min?.ovelse === o.id}">
     <span class="vokser"><strong>${o.navn}</strong>${under(o) ? `<br><span class="dempet liten">${under(o)}</span>` : ''}${tester[o.id]?.anbefalt ? '<br><span class="brikke anbefalt">Anbefalt for deg</span>' : ''}</span><span class="tall">${pameldte.filter(p => p.ovelse === o.id).length}</span></button>`).join('')}</div>
   ${ovelser.some(o => tester[o.id]?.anbefalt) ? '<p class="dempet liten">Anbefalingene kommer fra de siste testene dine. Du velger selv.</p>' : ''}
-  <p class="dempet liten">Trykk på en øvelse for å melde på. Tallet viser hvor mange som er påmeldt. Det må være minst fire på samme øvelse for at den skal gi rating.</p>`;
+  <p class="dempet liten">Trykk på en kategori for å melde på. Tallet viser hvor mange som er påmeldt. Det må være minst fire i samme kategori for at den skal gi rating.</p>
+  <a class="knapp" href="#ovelser">Se øvelsene</a>`;
 }
 
 // ---------- Ferdighetstest ----------

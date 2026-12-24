@@ -59,7 +59,7 @@ export function fokuskort(id, ny) {
   if (!hentet.liste) return '';
   const siste = sisteTester(hentet.liste), f = fokus(siste), jeg = id === hentMeg(), antall = Object.keys(siste).length;
   if (!f.length && !jeg) return '';
-  return `<section class="kort varselkort stabel"><h2 class="gul">Fokus nå</h2>${f.length ? `${f.map(x => `<div class="rad fokusrad"><div class="vokser"><strong>${finn(OVELSER, x.test.ovelse).navn}</strong><br><span class="liten">Mål i testen ${x.test.navn}: ${vis(x.maal)}</span></div><span class="tall">${vis(x.verdi)}</span></div>`).join('')}
+  return `<section class="kort varselkort stabel"><h2 class="gul">Fokus nå</h2>${f.length ? `${f.map(x => `<div class="rad fokusrad"><div class="vokser"><strong>${finn(OVELSER, x.test.ovelse).navn}</strong><br><span class="liten">Mål i testen ${x.test.navn}: ${vis(x.maal)}</span><br><a class="ovelseslenke" href="#ovelser/${x.test.ovelse}">Se øvelsene</a></div><span class="tall">${vis(x.verdi)}</span></div>`).join('')}
     ${jeg ? '<p class="liten">Velg dette i Teknikk, og ta testen på nytt etterpå.</p>' : ''}`
     : `<p>${antall ? 'Ta en ferdighetstest til, så ser du hva du bør øve mest på.' : 'Ta en ferdighetstest, så ser du hva du bør øve på.'}</p><a class="knapp" href="#tatest">Ta en test</a>`}</section>`;
 }

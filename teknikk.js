@@ -40,8 +40,8 @@ export function settOpp(pameldte, baner, rating, tilfeldig = Math.random) {
   if (!alle.length) return { feil: 'Teknikk har ingen baner. Gå til Fordel baner.' };
   const per = OVELSER.map(o => ({ ovelse: o.id, ider: pameldte.filter(p => p.ovelse === o.id).map(p => p.id) }));
   const med = per.filter(g => g.ider.length > 1), uten = per.filter(g => g.ider.length === 1).flatMap(g => g.ider);
-  if (!med.length) return { feil: 'Det må være minst to spillere på samme øvelse.' };
-  if (med.length > alle.length) return { feil: `${med.length} øvelser trenger hver sin halve bane, men det er bare ${alle.length}. Gi Teknikk flere baner, eller flytt noen.` };
+  if (!med.length) return { feil: 'Det må være minst to spillere i samme kategori.' };
+  if (med.length > alle.length) return { feil: `${med.length} kategorier trenger hver sin halve bane, men det er bare ${alle.length}. Gi Teknikk flere baner, eller flytt noen.` };
   // Alle øvelsene får en halv bane, og resten går dit det er flest spillere per bane.
   const antall = med.map(() => 1);
   for (let ledig = alle.length - med.length; ledig > 0; ledig--) {

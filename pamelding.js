@@ -25,15 +25,15 @@ export const MAATER = [
   { id: 'miks', navn: 'Miks meg', tekst: 'Ny partner og nye motstandere i hver kamp.', andre: 0 },
   { id: 'fire', navn: 'Spill fast med fire', tekst: 'Dere fire har samme bane hele økten.', andre: 3 },
 ];
-// Øvelsen er ferdigheten det øves på. Testen som måler den, er én fast måte å gjøre den på, og har sitt eget navn (tester.js).
+// Kategoriene i Teknikk. Øvelsene i hver kategori ligger i ovelsesbank.js. Testen som måler ferdigheten, har sitt eget navn (tester.js).
+// I koden og databasen heter kategorien «ovelse», fordi den gjorde det før øvelsesbanken kom.
 // kat er navnet på ratingen i databasen. De fire første er fra før versjon 14, så ratingen spillerne har, følger med.
-// gamle er øvelser som er slått sammen i denne. De finnes i gamle treninger og resultater.
-const DUELL = 'Forslag til duell: 10 slag hver, så bytter dere roller. Flest treff i de bakerste 2,2&nbsp;m vinner. Står det likt, tar dere ett slag hver til det er avgjort.';
+// gamle er kategorier som er slått sammen i denne. De finnes i gamle treninger og resultater.
 export const OVELSER = [
   { id: 'drop', kat: 'defense', navn: '3rd Shot Drop' },
-  { id: 'dink', kat: 'soft', navn: 'Dink', tips: 'Avtal om dere dinker diagonalt eller rett frem, og gjør det samme på alle banene.' },
-  { id: 'volley', kat: 'power', navn: 'Volley', gamle: { reset: 'Volley Reset', drive: 'Volley Drive' }, tips: `Avtal om dere øver på block, reset eller drive, og gjør det samme på alle banene. ${DUELL}` },
-  { id: 'grunnslag', kat: 'grunnslag', navn: 'Grunnslag', tips: DUELL },
+  { id: 'dink', kat: 'soft', navn: 'Dink' },
+  { id: 'volley', kat: 'power', navn: 'Volley', gamle: { reset: 'Volley Reset', drive: 'Volley Drive' } },
+  { id: 'grunnslag', kat: 'grunnslag', navn: 'Grunnslag' },
   { id: 'singles', kat: 'singles', navn: 'Skinny Singles' },
 ];
 /** Ratingene i Teknikk, én per øvelse. */

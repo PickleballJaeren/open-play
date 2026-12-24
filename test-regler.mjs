@@ -262,6 +262,9 @@ test('øvelsene i Teknikk, og treninger fra før versjon 14', async () => {
   await assertSucceeds(updateDoc(doc(admin(), O), { ovelser: ['drop', 'dink', 'volley', 'grunnslag', 'singles'], tester: [] }));
   await assertSucceeds(setDoc(doc(db, pam('bb')), t('grunnslag')));
   await assertFails(updateDoc(doc(admin(), O), { ovelser: ['noe'] }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { utelatt: ['drop-drive'] }));
+  await assertFails(updateDoc(doc(admin(), O), { utelatt: 'drop-drive' }));
+  await assertFails(updateDoc(doc(spiller('a'), O), { utelatt: [] }));
   await assertSucceeds(updateDoc(doc(admin(), sti('aa')), { teknikk: { rating: { power: 1010, grunnslag: 1020 }, antall: { reset: 3, volley: 1, grunnslag: 1 } } }));
 });
 

@@ -91,8 +91,8 @@ export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.so
 /** null når delen er i orden, ellers en forklaring til admin. */
 export function planfeil(o) {
   if (o.soner.includes('test') && !o.tester?.length) return 'Velg minst én test i Ferdighetstest.';
-  if (!bestemt(o)) return !o.soner.length ? 'Velg minst én aktivitet.' : o.soner.includes('teknikk') && !o.ovelser.length ? 'Velg minst én øvelse i Teknikk.' : null;
-  return o.soner.includes('teknikk') && o.ovelser.length !== 1 ? 'Velg hvilken øvelse alle skal gjøre i Teknikk.' : null;
+  if (!bestemt(o)) return !o.soner.length ? 'Velg minst én aktivitet.' : o.soner.includes('teknikk') && !o.ovelser.length ? 'Velg minst én kategori i Teknikk.' : null;
+  return o.soner.includes('teknikk') && o.ovelser.length !== 1 ? 'Velg hvilken kategori alle skal gjøre i Teknikk.' : null;
 }
 
 /** Deler spillerne likt etter rating: de beste i Nivåspill, så Americano, så Teknikk og Ferdighetstest. Gir { spillerId: sone }. */
