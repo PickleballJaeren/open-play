@@ -6,6 +6,7 @@ import { navn } from './skjerm-pamelding.js';
 import { lag, poenglenke } from './skjerm-bane.js';
 import { sekunder, nedtelling, runderI, trekk, rating as naaRating } from './neste-runde.js';
 import { erFerdig, res, resultattekst } from './runde.js';
+import { livelenke } from './skjerm-live.js';
 import { banerI, rangering, flytting } from './nivaspill.js';
 
 function tomt(tittel) {
@@ -16,12 +17,12 @@ function tomt(tittel) {
 export const pluss = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 function kamprader(r, bane) {
-  const kan = tilstand.okt.niva.status === 'spiller', neste = bane.kamper.find(k => !res(r, k));
+  const kan = tilstand.okt.niva.status === 'spiller';
   return `<ul class="liste">${bane.kamper.map(k => {
     const x = res(r, k), meg = hentMeg();
     const inne = `<span class="vokser">${lag(k.a)}<br><span class="dempet">mot</span> ${lag(k.b)}${k.hviler ? `<br><span class="dempet liten">${k.hviler === meg ? 'Du' : esc(navn(k.hviler))} hviler</span>` : ''}</span>
-      <span class="${x && !x.strok ? 'tall' : k === neste ? 'lenketekst liten' : 'dempet liten'}">${x ? resultattekst(x) : k === neste ? 'Spilles nå' : `Kamp ${k.nr}`}</span>`;
-    return `<li>${kan ? `<a class="valg ${k === neste ? 'spilles' : ''}" href="${poenglenke(r, k)}" aria-label="Kamp ${k.nr}, ${x ? 'rett' : 'før'} poeng">${inne}</a>` : `<div class="valg">${inne}</div>`}</li>`;
+      <span class="${x && !x.strok ? 'tall' : 'dempet liten'}">${x ? resultattekst(x) : 'Ikke spilt'}</span>`;
+    return `<li>${kan ? `<a class="valg" href="${poenglenke(r, k)}" aria-label="Kamp ${k.nr}, ${x ? 'rett' : 'før'} poeng">${inne}</a>` : `<div class="valg">${inne}</div>`}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -51,28 +52,28 @@ export function nivabane() {
   const id = hentMeg(), r = runderI('niva').at(-1), b = banerI(r).find(x => x.ider.includes(id)), ferdig = erFerdig(r);
   const under = `Runde ${r.nr} · Nivåspill`, teller = sekunder('niva') !== null, neste = ferdig && teller ? trekk('niva') : null;
   const flytt = neste && flytting(r, neste), min = flytt?.[id];
-  const alle = '<div class="bunn"><a class="knapp" href="#nivaresultat">Alle banene</a></div>';
+  const alle = '<div class="bunn"><a class="knapp" href="#nivaresultat">Alle banene og tidligere runder</a></div>', live = livelenke('niva');
   const plakat = min && `<section class="plakat niva"><strong>Runde ${r.nr + 1} om ${nedtelling('niva')} sek</strong><span class="plakatstor">${min.til ? `Bane ${min.til}` : 'Du venter'}</span></section>`;
   const vent = ferdig && !teller ? `<p class="kort">${okt.niva.siste ? 'Det var siste runde. Resultat og rating kommer når admin avslutter.' : 'Runden er ferdig. Vent på admin.'}</p>` : '';
   if (!b) {
     const venter = r.hviler.includes(id), med = pameldte.some(p => p.id === id && p.sone === 'niva');
     return `${topp(venter ? 'Du venter' : 'Nivåspill', under)}
-    ${plakat || `<section class="plakat niva"><strong>${venter || med ? `Du er med${venter ? ' igjen' : ''} fra runde ${r.nr + 1}` : 'Du er ikke med i Nivåspill'}</strong><span>${venter ? 'Det er flere spillere enn plasser. De nederste venter én runde, og kommer inn igjen på den nederste banen.' : med ? 'Du starter på den nederste banen.' : 'Snakk med admin hvis du vil være med.'}</span></section>`}
+    ${live}${plakat || `<section class="plakat niva"><strong>${venter || med ? `Du er med${venter ? ' igjen' : ''} fra runde ${r.nr + 1}` : 'Du er ikke med i Nivåspill'}</strong><span>${venter ? 'Det er flere spillere enn plasser. De nederste venter én runde, og kommer inn igjen på den nederste banen.' : med ? 'Du starter på den nederste banen.' : 'Snakk med admin hvis du vil være med.'}</span></section>`}
     ${vent}${nivabaner(r)}${alle}`;
   }
   const spilt = b.kamper.filter(k => res(r, k)).length, naa = b.kamper.find(k => !res(r, k));
   if (naa) {
     return `${topp(`Bane ${b.bane}`, under)}
-    <section class="plakat niva"><strong>Alle spiller med alle</strong><span class="plakattittel">Kamp ${naa.nr} av ${b.kamper.length}</span>
+    ${live}<section class="plakat niva"><strong>Alle spiller med alle</strong><span class="plakattittel">Kamp ${naa.nr} av ${b.kamper.length}</span>
       <span>${r.format === 'best3' ? 'Best av 3 game til 11.' : `Spill til dere har ${naa.poeng} poeng til sammen.`}${naa.hviler ? ` ${naa.hviler === id ? 'Du' : esc(navn(naa.hviler))} hviler denne kampen.` : ''}</span></section>
     ${kamprader(r, b)}
     ${b.ider.length === 5 ? `<p class="kort liten">${r.format === 'best3' ? 'Dere er fem på banen og spiller fem kamper. Én hviler i hver kamp.' : 'Dere er fem på banen og spiller fem kortere kamper. Én hviler i hver kamp.'}</p>` : ''}
     <p class="dempet liten">Etter ${b.kamper.length} kamper rangeres dere etter seire, så poengforskjell.</p>
-    <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, naa)}">Registrer kamp ${naa.nr}</a><a class="knapp" href="#nivaresultat">Alle banene</a></div>`;
+    <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, naa)}">Registrer kamp ${naa.nr}</a><a class="knapp" href="#nivaresultat">Alle banene og tidligere runder</a></div>`;
   }
   const venterPa = banerI(r).filter(x => x.kamper.some(k => !res(r, k))).map(x => x.bane);
   return `${topp(min ? { opp: 'Du rykker opp', ned: 'Du rykker ned', blir: 'Du blir', venter: 'Du venter' }[min.vei] : `Bane ${b.bane}`, `Bane ${b.bane}, runde ${r.nr} er ferdig`)}
-  ${plakat || ''}${vent}
+  ${plakat || ''}${live}${vent}
   ${ferdig ? '' : `<p class="kort">Banen din er ferdig. Venter på bane ${venterPa.join(' og ')}. Neste runde kommer av seg selv.</p>`}
   ${plassliste(r, b, flytt)}
   <details><summary>Rett poengene fra runde ${r.nr}</summary>${kamprader(r, b)}</details>${alle}`;

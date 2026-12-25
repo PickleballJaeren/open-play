@@ -21,6 +21,8 @@ import { poeng, poengValg } from './skjerm-poeng.js';
 import { styr, styrValg } from './skjerm-styr.js';
 import { bytt, oppsett, endreValg } from './skjerm-endre.js';
 import { ovelser, ovelse, velgovelser, ovelserValg } from './skjerm-ovelser.js';
+import { live } from './skjerm-live.js';
+import { medAutoBaner } from './autobaner.js';
 import { grupper, grupperValg } from './skjerm-grupper.js';
 import { folgMed } from './neste-runde.js';
 import { ryddPameldte, dagens, dagensKart } from './pamelding.js';
@@ -28,7 +30,7 @@ import { fordelt, del2, fase } from './deler.js';
 import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, storskjerm, poeng, styr, bytt, oppsett };
+const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, storskjerm, poeng, styr, bytt, oppsett };
 
 const valg = {
   ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg,
@@ -108,11 +110,13 @@ visNett();
 document.getElementById('provelinje').hidden = !PROVEMODUS;
 
 tegn();
+let lagret;   // treningen slik den ligger i databasen, uten de automatiske banene
 const rydd = () => {
-  const { okt, okt2, kart, kart2, spillere: alle } = tilstand, t = tilstand;
+  const { okt2, kart, kart2, spillere: alle } = tilstand, t = tilstand, okt = lagret;
   t.pameldte = okt && kart && alle ? ryddPameldte(fordelt(okt, kart), alle, okt.delt) : null;
+  t.okt = medAutoBaner(lagret, t.pameldte);
   t.pameldte2 = okt2 && kart2 && t.pameldte ? ryddPameldte(del2(okt, okt2, t.pameldte, kart2), alle, okt2.delt) : null;
-  t.fase = fase(okt, okt2, t.pameldte ?? []);
+  t.fase = fase(t.okt, okt2, t.pameldte ?? []);
   tegn();
 };
 let avlytt = [], avlytt2 = null;
@@ -126,7 +130,7 @@ function nyOkt(...begge) {
     avlytt2 = okt2 ? data.lyttPameldinger(okt2.id, kart => { tilstand.kart2 = dagensKart(kart); rydd(); }, feilet) : null;
   }
   tilstand.okt2 = okt2;
-  tilstand.okt = okt;
+  tilstand.okt = lagret = okt;
   if (bytte) {
     avlytt.forEach(av => av());
     tilstand.kart = tilstand.pameldte = tilstand.runder = null;

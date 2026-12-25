@@ -16,7 +16,7 @@
 //   meldPa(oktId, id, valg | null, navn)  null melder av. navn(id) brukes i feilmeldinger
 //   meldPaFlere(oktId, ider, valg)  -> antall. Bare admin
 //   lyttRunder(oktId, cb, feil)     cb([runde]) for alle aktiviteter, sortert på nr. Se runde.js
-//   startSone(oktId, runde)         bare admin
+//   startSone(oktId, runde, felter)  bare admin. felter lagres på treningen samtidig, se laasBaner i autobaner.js
 //   nesteRunde(oktId, runde)        gjør ingenting hvis noen andre alt har laget den
 //   endreRunde(oktId, id, endring)  endring(runde) gir feltene som skal skrives
 //   avsluttSone(oktId, sone, tomRunde, resultat)  bare admin. resultat gir ny rating i Nivåspill

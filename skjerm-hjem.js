@@ -2,7 +2,9 @@ import { KLUBB } from './konfig.js';
 import { esc, ikon } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
-import { SONER, sonenavn, datotekst, klokke, banenumre, banetekst } from './pamelding.js';
+import { SONER, sonenavn, datotekst, klokke, banetekst } from './pamelding.js';
+import { synligeBaner } from './autobaner.js';
+import { livelenke } from './skjerm-live.js';
 import { NAVN } from './neste-runde.js';
 import { valgtekst, makkerkort } from './skjerm-pamelding.js';
 import { harPlan, tidslinje, planvarsel } from './skjerm-deler.js';
@@ -16,6 +18,9 @@ function status(sone, okt, min) {
   return `<a class="knapp ${min_ ? 'hoved' : ''}" href="#${til}">${min_ ? (ferdig ? 'Se resultatet' : 'Se banen min') : `${NAVN[sone]}: ${ferdig ? 'resultat' : 'se banene'}`}</a>`;
 }
 
+/** Livetabellen for aktiviteten spilleren er med i, ellers for alle som er i gang. */
+const livetabeller = min => { const egen = min && livelenke(min.sone, true); return egen || ['niva', 'sosial'].map(s => livelenke(s, true)).join(''); };
+
 /** Kvelden når den har to deler, eller når admin bestemmer. */
 function kveld(meg) {
   const { okt, okt2, pameldte, pameldte2, admin, fase } = tilstand;
@@ -26,7 +31,7 @@ function kveld(meg) {
       <p class="dempet">${klokke(okt.fra)}–${klokke(okt.til)} · <a class="lenketekst" href="#pameldte">${pameldte.length} kommer</a> · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}</p></div>
     ${tidslinje(min)}
     ${tilDel2 ? `<a class="knapp hoved" href="#del2">${fase === 'pause' && !bestemt(okt2) ? 'Velg til del 2' : 'Se del 2'}</a>` : ''}
-    ${['sosial', 'niva', 'teknikk', 'test'].map(x => status(x, okt, tilDel2 ? null : min)).join('')}
+    ${['sosial', 'niva', 'teknikk', 'test'].map(x => status(x, okt, tilDel2 ? null : min)).join('')}${livetabeller(min)}
     ${min ? `${makkerkort(min)}<a class="knapp ${pause || okt[min.sone] ? '' : 'hoved'}" href="#pameldt">Se påmeldingen min</a>`
     : meg ? (kan && fase !== 'pause' ? `<a class="knapp hoved" href="#${okt.del === 2 ? 'aktivitet' : 'meld'}">Meld deg på</a>` : '<p>Du er ikke påmeldt. Snakk med admin hvis du vil være med.</p>') : ''}
   </section>`;
@@ -42,11 +47,11 @@ function trening(meg) {
   }
   if (harPlan()) return kveld(meg);
   const min = meg && pameldte?.find(p => p.id === meg.id);
-  const baner = banenumre(okt.fordeling);
+  const baner = synligeBaner(okt);
   return `<section class="kort stabel"><div><h2>${esc(datotekst(okt.dato))}</h2>
       <p class="dempet">${klokke(okt.fra)}–${klokke(okt.til)} · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}${okt.apen ? '' : ' · påmeldingen er stengt'}</p></div>
     <a class="soner" href="#pameldte" aria-label="Se hvem som kommer">${SONER.filter(s => okt.soner.includes(s.id)).map(s => `<span class="sone ${s.id}"><b>${pameldte ? pameldte.filter(p => p.sone === s.id).length : '–'}</b>${sonenavn(s.id, okt)}${baner[s.id].length ? `<small>${banetekst(baner[s.id])}</small>` : ''}</span>`).join('')}</a>
-    ${['sosial', 'niva', 'teknikk', 'test'].map(x => status(x, okt, min)).join('')}
+    ${['sosial', 'niva', 'teknikk', 'test'].map(x => status(x, okt, min)).join('')}${livetabeller(min)}
     ${min ? `<p>Du er påmeldt <strong>${min.med.length ? NAVN[min.sone] : esc(valgtekst(min))}</strong>.</p>${makkerkort(min)}<a class="knapp ${min && okt[min.sone] ? '' : 'hoved'}" href="#pameldt">Se påmeldingen min</a>`
     : meg && pameldte ? (okt.apen || admin ? '<a class="knapp hoved" href="#aktivitet">Meld deg på</a>' : '<p>Du er ikke påmeldt. Snakk med admin hvis du vil være med.</p>') : ''}
   </section>`;

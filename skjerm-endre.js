@@ -3,6 +3,7 @@ import { esc, topp, toast, dialog, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { sonenavn, banenumre } from './pamelding.js';
+import { laasBaner } from './autobaner.js';
 import { taGruppen } from './skjerm-grupper.js';
 import { navn, og, velgSpiller } from './skjerm-pamelding.js';
 import { NAVN, runderI, trekk, hindring } from './neste-runde.js';
@@ -181,7 +182,7 @@ export const endreValg = {
   oppsettNytt: () => { utkast = null; tilstand.tegn(); },
   oppsettStart: async el => {
     const { sone, til } = utkast;
-    if (!await lagre(el, () => data.startSone(tilstand.okt.id, til))) return;
+    if (!await lagre(el, () => data.startSone(tilstand.okt.id, til, laasBaner(tilstand.okt)))) return;
     toast(`${NAVN[sone]} er i gang`);
     location.hash = `#styr/${sone}`;
   },

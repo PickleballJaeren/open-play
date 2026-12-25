@@ -117,10 +117,10 @@ export async function startDel2(id, id2, kart, felter) {
   lagreTrening();
 }
 export function lyttRunder(oktId, cb) { rundeLyttere.add(cb); cb([...runder]); return () => rundeLyttere.delete(cb); }
-export async function startSone(oktId, runde) {
+export async function startSone(oktId, runde, felter = {}) {
   krevAdmin();
   if (okt[runde.sone]) throw brukerfeil('Aktiviteten er alt startet.');
-  okt = { ...okt, apen: false, [runde.sone]: { status: 'spiller', siste: false } };
+  okt = { ...okt, ...felter, apen: false, [runde.sone]: { status: 'spiller', siste: false } };
   runder.push({ ...runde, id: `${runde.sone}-${runde.nr}` });
   lagreTrening();
 }

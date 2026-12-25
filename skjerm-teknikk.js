@@ -7,6 +7,7 @@ import { OVELSER, finn, banenumre, banetekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { lag } from './skjerm-bane.js';
 import { pluss } from './skjerm-niva.js';
+import { laasBaner } from './autobaner.js';
 import { kveldens, ovelseslenke } from './skjerm-ovelser.js';
 import { settOpp, endret, oppdater, bytt, sluttbaner, resultat, ratingI, kategori, kategorinavn } from './teknikk.js';
 
@@ -154,7 +155,7 @@ const lagreTeknikk = felter => data.lagreOkt(tilstand.okt.id, { teknikk: { ...ti
 export async function startTeknikkNaa() {
   const plan = settOpp(pameldte(), baner(), rating);
   if (plan.feil) throw brukerfeil(plan.feil);
-  await data.lagreOkt(tilstand.okt.id, { apen: false, teknikk: { status: 'spiller', siste: false, grupper: plan.grupper } });
+  await data.lagreOkt(tilstand.okt.id, { ...laasBaner(tilstand.okt), apen: false, teknikk: { status: 'spiller', siste: false, grupper: plan.grupper } });
 }
 
 export const teknikkValg = {

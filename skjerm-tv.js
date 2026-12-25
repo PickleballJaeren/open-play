@@ -3,6 +3,7 @@
 import { esc } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { KLUBB } from './konfig.js';
+import { synligeBaner } from './autobaner.js';
 import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banenumre } from './pamelding.js';
 import { NAVN, runderI, sekunder, nedtelling, trekk, rating } from './neste-runde.js';
 import { erFerdig, res, resultattekst } from './runde.js';
@@ -127,7 +128,7 @@ const kolonne = (sone, tittel, info, innhold) => `<section class="tvkolonne tv-$
 const qr = '<aside class="tvqr"><img src="qr.svg" alt="QR-kode til appen"><strong>Skann for å melde deg på</strong></aside>';
 
 function forStart() {
-  const { okt, pameldte } = tilstand, nummer = banenumre(okt.fordeling), MAKS = 24;
+  const { okt, pameldte } = tilstand, nummer = synligeBaner(okt), MAKS = 24;
   const { okt2 } = tilstand, plan = [[1, okt], [2, okt2]].filter(([, o]) => o).map(([d, o]) => `<span><strong>Del ${d}:</strong> ${plantekst(o)}</span>`).join('');
   const kommer = pameldte.filter(p => p.sone === KOMMER);
   return `<h2 class="tvtid">${okt.del === 2 ? 'Del 2 starter snart' : `${datotekst(okt.dato)}, ${klokke(okt.fra)}–${klokke(okt.til)}`}</h2>${okt2 ? `<p class="tvplan">${plan}</p>` : ''}

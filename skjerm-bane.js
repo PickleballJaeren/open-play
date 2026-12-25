@@ -7,6 +7,7 @@ import { navn, og } from './skjerm-pamelding.js';
 import { NAVN, sekunder, nedtelling, runderI } from './neste-runde.js';
 import { erFerdig, minKamp, nokkel, resultattekst } from './runde.js';
 import { hvilepoeng } from './americano.js';
+import { livelenke } from './skjerm-live.js';
 import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 
 export const lag = ider => esc(og(ider.map(navn)));
@@ -24,7 +25,7 @@ export function kampliste(r) {
   const { okt } = tilstand, kan = tilstand.admin || okt.sosial?.status === 'spiller';
   const liste = kamper => `<ul class="liste">${kamper.map(k => {
     const res = r.resultat[k.bane];
-    const inne = `<span class="banenr">${k.bane}</span><span class="vokser">${lag(k.a)}<br><span class="dempet">mot</span> ${lag(k.b)}</span><span class="${res && !res.strok ? 'tall' : 'dempet liten'}">${res ? resultattekst(res) : 'Spiller'}</span>`;
+    const inne = `<span class="banenr">${k.bane}</span><span class="vokser">${lag(k.a)}<br><span class="dempet">mot</span> ${lag(k.b)}</span><span class="${res && !res.strok ? 'tall' : 'dempet liten'}">${res ? resultattekst(res) : 'Ikke spilt'}</span>`;
     return `<li>${kan ? `<a class="valg" href="${poenglenke(r, k)}" aria-label="Bane ${k.bane}, ${res ? 'rett' : 'før'} poeng">${inne}</a>` : `<div class="valg">${inne}</div>`}</li>`;
   }).join('')}</ul>`;
   const nr = [...new Set(r.kamper.map(k => gruppeAv(okt.grupper, k.a[0])))].sort((a, b) => a - b);
@@ -53,11 +54,11 @@ export function bane() {
   const min = minStilling(runder, id), hvilken = min?.navn && min.navn !== 'Uten gruppe' ? ` i ${min.navn.toLowerCase()}` : '';
   const slutt = ferdig ? `${teller(r)}${sekunder('sosial') === null ? `<p class="kort">${okt.sosial.siste ? 'Det var siste runde. Takk for i kveld!' : 'Runden er ferdig. Vent på admin.'}</p>` : ''}
     ${min ? `<h3>Stillingen${hvilken} etter runde ${r.nr}</h3>${tabell(min.liste)}` : ''}` : '';
-  const stillinglenke = `<a class="knapp" href="#stilling">${okt.delt ? 'Alle banene og gruppene' : 'Alle banene og stillingen'}</a>`;
+  const stillinglenke = `<a class="knapp" href="#stilling">Alle banene og tidligere runder</a>`;
   if (!k) {
     const hviler = r.hviler.includes(id);
     return `${topp(hviler ? 'Du hviler' : NAVN.sosial, under)}
-    ${ferdig ? '' : `<section class="plakat sosial"><strong>${hviler ? `Du hviler i runde ${r.nr}` : 'Du er ikke med i denne runden'}</strong>
+    ${livelenke('sosial')}${ferdig ? '' : `<section class="plakat sosial"><strong>${hviler ? `Du hviler i runde ${r.nr}` : 'Du er ikke med i denne runden'}</strong>
       <span>${hviler ? `Du får ${hvilepoeng(r)} poeng når runden er ferdig, og er med igjen snart.` : tilstand.pameldte?.some(p => p.id === id && p.sone === 'sosial') ? (okt.delt && g < 0 ? 'Du er påmeldt, men har ikke fått gruppe ennå. Snakk med admin.' : `Du er med fra runde ${r.nr + 1}.`) : 'Snakk med admin hvis du vil være med.'}</span></section>`}
     ${slutt || kampliste(r)}<div class="bunn">${stillinglenke}</div>`;
   }
@@ -66,11 +67,12 @@ export function bane() {
   const felt = x => `<span class="${x === id ? 'meg' : ''}">${esc(navn(x))}${x === id ? ' (deg)' : ''}</span>`;
   if (res) {
     return `${topp(`Bane ${k.bane}`, under)}
-    ${slutt || `<section class="plakat sosial"><strong>Kampen er ført</strong><span class="plakattittel">${resultattekst(res)}</span><span>${lag(k.a)} mot ${lag(k.b)}</span></section>
+    ${livelenke('sosial')}${slutt || `<section class="plakat sosial"><strong>Kampen er ført</strong><span class="plakattittel">${resultattekst(res)}</span><span>${lag(k.a)} mot ${lag(k.b)}</span></section>
     <p class="midt">Venter på ${banetekst(venter).toLowerCase()}. Neste runde kommer av seg selv.</p>`}
     <div class="bunn"><a class="knapp" href="${poenglenke(r, k)}">Rett poengene fra runde ${r.nr}</a>${stillinglenke}</div>`;
   }
   return `${topp(`Bane ${k.bane}`, under)}
+  ${livelenke('sosial')}
   <div class="stabel"><p class="dempet liten midt">Motstandere</p>
     <div class="bane"><div>${deres.map(felt).join('')}</div><i></i><div>${mitt.map(felt).join('')}</div></div>
     <p class="dempet liten midt">Ditt lag</p></div>

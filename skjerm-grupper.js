@@ -3,6 +3,7 @@ import { esc, topp, toast, dialog, lagre, brukerfeil, feiltekst } from './ui.js'
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { banenumre, banetekst } from './pamelding.js';
+import { laasBaner } from './autobaner.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { NAVN, runderI, trekk, hindring } from './neste-runde.js';
 import { alle } from './runde.js';
@@ -26,18 +27,22 @@ async function hentSnitt(ider) {
 }
 
 // ---------- Utkastet ----------
-let utkast = null;   // { okt, fra, grupper }
+let utkast = null;   // { okt, fra, satt, grupper }. fra og satt er det som er lagret, med og uten banene
 const foresla = (grupper, ider) => foreslaGrupper(ider, id => snitt.get(id)?.snitt ?? null, grupper.map(g => g.baner)).map((spillere, i) => ({ baner: grupper[i].baner, spillere }));
 
 function klargjor(ny) {
-  const { okt } = tilstand, ider = pameldte().map(p => p.id), fra = JSON.stringify(okt.grupper ?? []);
+  const { okt } = tilstand, ider = pameldte().map(p => p.id), fra = JSON.stringify(okt.grupper ?? []), lagret = JSON.stringify(okt.grupper.map(g => g.spillere));
   const mangler = ider.filter(id => !snitt.has(id));
   if (mangler.length && !feil) hentSnitt(mangler);
   // Har noen andre lagret gruppene i mellomtiden, begynner vi på nytt med dem.
-  if (!ny && utkast?.okt === okt.id && utkast.fra === fra) return true;
+  if (!ny && utkast?.okt === okt.id && utkast.satt === lagret) {
+    // Er bare antall baner endret, beholder vi det admin har flyttet på.
+    if (utkast.fra !== fra) Object.assign(utkast, { fra, grupper: utkast.grupper.map((g, i) => ({ ...g, baner: okt.grupper[i].baner })) });
+    return true;
+  }
   const satt = okt.grupper.some(g => g.spillere.length);
   if (!satt && mangler.length && !feil) return false;
-  utkast = { okt: okt.id, fra, grupper: satt ? okt.grupper : foresla(okt.grupper, ider) };
+  utkast = { okt: okt.id, fra, satt: lagret, grupper: satt ? okt.grupper : foresla(okt.grupper, ider) };
   return true;
 }
 const endret = () => JSON.stringify(utkast.grupper) !== utkast.fra;
@@ -119,8 +124,7 @@ export const grupperValg = {
   grupperStart: el => lagre(el, async () => {
     const { okt } = tilstand, g = rensede(), nei = hindring('sosial', g), runde = nei ? null : trekk('sosial', g);
     if (!runde) throw brukerfeil(nei ?? 'Runden kunne ikke settes opp. Sjekk gruppene.');
-    if (JSON.stringify(g) !== JSON.stringify(okt.grupper)) await data.lagreOkt(okt.id, { grupper: g });
-    await data.startSone(okt.id, runde);
+    await data.startSone(okt.id, runde, { ...laasBaner(okt), grupper: g });
     toast(`${NAVN.sosial} er i gang`);
     location.hash = '#styr/sosial';
   }),

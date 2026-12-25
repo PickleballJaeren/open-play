@@ -13,6 +13,9 @@ import { sluttresultat } from './nivaspill.js';
 import { krevRunde } from './skjerm-endre.js';
 import { delkort, harPlan } from './skjerm-deler.js';
 import { teknikkkort, styrTeknikk } from './skjerm-teknikk.js';
+import { laasBaner } from './autobaner.js';
+import { banelinje } from './skjerm-trening.js';
+import { livelenke } from './skjerm-live.js';
 import { ovelseslenke } from './skjerm-ovelser.js';
 import { testaktivitet, styrTest } from './skjerm-testbane.js';
 import { gruppevarsel } from './skjerm-grupper.js';
@@ -26,7 +29,7 @@ function status(sone, r) {
   const s = tilstand.okt[sone], igjen = [...new Set(r.kamper.filter(k => !res(r, k)).map(k => k.bane))];
   if (igjen.length) {
     const klar = [...new Set(r.kamper.map(k => k.bane))].filter(b => !igjen.includes(b));
-    return `${klar.length ? `${banetekst(klar)} er ferdig. ` : ''}${banetekst(igjen)} spiller.${s.siste ? ' Dette er siste runde.' : ' Neste runde starter av seg selv.'}`;
+    return `${klar.length ? `${banetekst(klar)} er ferdig. ` : ''}${banetekst(igjen)} mangler resultat.${s.siste ? ' Dette er siste runde.' : ' Neste runde starter av seg selv.'}`;
   }
   if (sekunder(sone) !== null) return `Alle er ferdige. Runde ${r.nr + 1} starter om ${nedtelling(sone)} sek.`;
   return s.siste ? 'Siste runde er ferdig. Trykk Avslutt når dere er klare.' : `<span class="varsel">${hindring(sone) ?? ''}</span>`;
@@ -77,10 +80,10 @@ export function styr(sone) {
     if (pause) return `${topp('Styr treningen', under)}${to}${ovelser2}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}<h2>Del 1</h2>${kortene}`;
     return `${topp('Styr treningen', under)}${kortene}
     ${okt.soner.some(s => !okt[s]) ? '<p class="dempet liten">Når du starter en aktivitet, stenges påmeldingen for alle. Etterpå kan du fortsatt melde på dem som kommer sent.</p>' : ''}
-    ${to}${ovelser2}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', 'Baner og poeng per kamp')}`;
+    ${to}${ovelser2}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', banelinje())}`;
   }
   return `${topp(NAVN[sone], `Runde ${r.nr}`, '#styr')}
-  <p>${status(sone, r)}</p>${delt(sone) ? gruppevarsel() : ''}${sone === 'niva' ? nivabaner(r) : kampliste(r)}
+  <p>${status(sone, r)}</p>${livelenke(sone)}${delt(sone) ? gruppevarsel() : ''}${sone === 'niva' ? nivabaner(r) : kampliste(r)}
   ${videre(sone, r)}
   <label class="kryss kort"><input type="checkbox" data-gjor="sisteRunde" data-id="${sone}" ${okt[sone].siste ? 'checked' : ''}><span>Dette er siste runde</span></label>
   <div class="stabel">${delt(sone) ? lenke('#grupper', 'Gruppene', 'Flytt spillere, eller plasser dem som kom sent') : ''}${lenke('#pameldte', 'Spillere', 'Legg til eller ta ut. Gjelder fra neste runde')}
@@ -108,7 +111,7 @@ function lesStillinger(f, apne) {
 export const styrValg = {
   startSone: el => lagre(el, async () => {
     const sone = el.dataset.id;
-    await data.startSone(tilstand.okt.id, krevRunde(sone));
+    await data.startSone(tilstand.okt.id, krevRunde(sone), laasBaner(tilstand.okt));
     toast(`${NAVN[sone]} er i gang`);
   }),
   nesteNaa: el => lagre(el, () => data.nesteRunde(tilstand.okt.id, krevRunde(el.dataset.id))),

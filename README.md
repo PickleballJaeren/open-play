@@ -96,6 +96,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
 | Nivå Americano: grupper etter testene, trekking og stilling per gruppe (testet) | `nivagrupper.js` |
 | Nivå Americano: admins side med gruppene | `skjerm-grupper.js` |
+| Automatisk banefordeling (testet) | `autobaner.js` |
+| Livetabellen i Nivåspill og Americano | `skjerm-live.js` |
 | Baner, opprykk og rating i Nivåspill (testet) | `nivaspill.js` |
 | Baner, sluttrekkefølge og rating i Teknikk (testet) | `teknikk.js` |
 | Tallene i spillerprofilen (testet) | `profil.js` |
@@ -119,6 +121,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Testresultater fra før versjon 14 ligger fortsatt i databasen, men vises ikke, for de kan ikke sammenlignes med de nye. Gamle treninger med Volley Reset og Volley Drive vises med de gamle navnene.
 - Nivå Americano er Sosial Americano med `delt: true` på treningen. Gruppene ligger i `grupper` på treningen, den sterkeste først, og bare admin kan endre dem. Alle gruppene er med i samme runde, og neste runde starter når alle banene er ferdige.
 - Øvelsene i Teknikk ligger i koden, så de koster ingen lesing. På treningen lagres bare øvelsene admin har krysset bort (`utelatt`). Hver ny trening starter med alle.
+- Banene fordeles automatisk så lenge `fordeling` er tom på treningen. Hver telefon regner da ut det samme fra påmeldingen, uten å lese eller lagre noe. Fordelingen lagres når admin endrer den selv, eller når den første aktiviteten starter. Spillerne ser banenumrene når påmeldingen er stengt.
 - I Ferdighetstest velger admin hvilke tester som er med, og hvor mange hver spiller skal ta (`antallTester`). Paret velger selv hvilke, og appen foreslår dem færrest på banen har tatt.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.

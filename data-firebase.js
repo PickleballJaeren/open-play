@@ -215,12 +215,12 @@ export async function hentHistorikk(spillerId) {
 }
 
 /** Første runde og status på treningen skrives samlet, så treningen aldri blir halvveis startet. */
-export async function startSone(oktId, runde) {
+export async function startSone(oktId, runde, felter = {}) {
   await runTransaction(db, async tx => {
     const okt = (await tx.get(doc(okter, oktId))).data(), ref = doc(runderTil(oktId), rundeId(runde));
     if (!okt?.aktiv) throw brukerfeil('Treningen er avsluttet.');
     if (okt[runde.sone] || (await tx.get(ref)).exists()) throw brukerfeil('Aktiviteten er alt startet.');
-    tx.update(doc(okter, oktId), { apen: false, [runde.sone]: { status: 'spiller', siste: false } });
+    tx.update(doc(okter, oktId), { ...felter, apen: false, [runde.sone]: { status: 'spiller', siste: false } });
     tx.set(ref, { ...runde, opprettet: serverTimestamp() });
   });
 }

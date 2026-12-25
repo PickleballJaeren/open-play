@@ -5,6 +5,7 @@ import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
 import { banenumre, banetekst, datotekst } from './pamelding.js';
+import { laasBaner } from './autobaner.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { rating } from './neste-runde.js';
 import { TESTER, vis, pluss, testkrav, testplan, sorterTester } from './tester.js';
@@ -185,7 +186,7 @@ const endre = felter => data.lagreOkt(tilstand.okt.id, { test: { ...tilstand.okt
 export async function startTestNaa() {
   const plan = settOppTest(pameldte(), baner(), rating);
   if (plan.feil) throw brukerfeil(plan.feil);
-  await data.lagreOkt(tilstand.okt.id, { apen: false, test: { status: 'spiller', siste: false, grupper: plan.grupper } });
+  await data.lagreOkt(tilstand.okt.id, { ...laasBaner(tilstand.okt), apen: false, test: { status: 'spiller', siste: false, grupper: plan.grupper } });
 }
 
 export const testbaneValg = {

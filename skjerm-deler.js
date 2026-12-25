@@ -3,7 +3,8 @@ import { esc, topp, toast, dialog, lagre, brukerfeil, feiltekst } from './ui.js'
 import { tilstand } from './tilstand.js';
 import { hentMeg, hentPlan, settPlan } from './lager.js';
 import { data } from './data.js';
-import { SONER, MAATER, OVELSER, sonenavn, finn, datotekst, klokke, tell, foreslaBaner, banetekst, banenumre, sumBaner, opptatt, medMakker } from './pamelding.js';
+import { synligeBaner, laasBaner } from './autobaner.js';
+import { SONER, MAATER, OVELSER, sonenavn, finn, datotekst, klokke, tell, foreslaBaner, banetekst, sumBaner, opptatt, medMakker } from './pamelding.js';
 import { KOMMER, bestemt, standard, egetValg, laaste, erStartet, ikkeStartet, plantekst, planinfo, planmerke, foreslaFordeling } from './deler.js';
 import { navn, og, valgtekst, makkerkort, velgSpiller, stopp } from './skjerm-pamelding.js';
 import { NAVN, runderI, rating, hindring } from './neste-runde.js';
@@ -115,7 +116,7 @@ export function planvarsel(min) {
 export function pameldtDelt(min) {
   const { okt, okt2, admin, fase } = tilstand, plakat = (d, o, p) => {
     if (!p || p.sone === KOMMER) return `<section class="kort plan"><strong>${d ? `Del ${d}: ` : ''}${bestemt(o) ? plantekst(o) : 'Du har ikke valgt ennå'}</strong><br><span class="dempet liten">${planinfo(o)}</span></section>`;
-    const b = banetekst(banenumre(o.fordeling)[p.sone]);
+    const b = banetekst(synligeBaner(o)[p.sone]);
     return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${sonenavn(p.sone, o)}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'test' ? testplan(o) : p.sone === 'sosial' ? (o.delt ? 'Du møter spillere på ditt nivå' : 'Miks meg') : 'Du får bane etter rating', bestemt(o) ? 'Bestemt av admin' : ''].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
   };
   const kan = okt2 ? ((okt.apen || admin) && !bestemt(okt)) || ((okt2.apen || admin) && !bestemt(okt2)) : false;
@@ -327,13 +328,13 @@ export const delerValg = {
       const kart = Object.fromEntries(Object.keys(tilstand.kart2).map(id => [id, null]));
       tilstand.pameldte2.forEach(({ id, sone, maate, ovelse, med }) => { kart[id] = { sone, maate, ovelse, med }; });
       const fordeling = foreslaBaner(tell(tilstand.pameldte2), okt.baner);
-      await data.startDel2(okt.id, okt2.id, kart, { fordeling, format: tilstand.okt.format, baner: tilstand.okt.baner });
+      await data.startDel2(okt.id, okt2.id, kart, { fordeling: null, format: tilstand.okt.format, baner: tilstand.okt.baner });
       location.hash = '#styr';
       if (knapp?.value !== 'start') { toast('Del 2 er klar. Start aktivitetene når banene er i orden.'); return; }
       await vent(() => tilstand.okt?.id === okt2.id && tilstand.pameldte && tilstand.runder);
       const feil = [];
       for (const s of SONER.map(x => x.id).filter(x => fordeling[x])) {
-        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (s === 'sosial' && okt2.delt) feil.push('Sett opp gruppene i Nivå Americano under Fordel baner.'); else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
+        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (s === 'sosial' && okt2.delt) feil.push('Sett opp gruppene før du starter Nivå Americano.'); else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s), laasBaner(tilstand.okt)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
       }
       toast(feil.length ? feil.join(' ') : 'Del 2 er i gang');
     });
