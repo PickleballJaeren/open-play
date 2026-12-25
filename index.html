@@ -14,10 +14,12 @@
 <body>
 <div id="nettlinje" class="linje" role="status" hidden>Du er uten nett. Endringer kan ikke lagres før nettet er tilbake.</div>
 <div id="provelinje" class="linje prove" hidden>Prøvemodus. Alt lagres bare på denne enheten.</div>
+<div id="nylinje" class="linje ny" role="status" hidden>Ny versjon er klar.<button id="nyknapp" class="knapp smal" type="button">Oppdater</button></div>
 <main id="app" tabindex="-1"><p class="laster">Laster …</p></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="dialog"></dialog>
 <noscript><p class="laster">Open Play trenger JavaScript.</p></noscript>
+<script type="module" src="nyversjon.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

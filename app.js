@@ -152,5 +152,3 @@ try {
   data.lyttSpillere(liste => { tilstand.alle = liste; tilstand.spillere = liste.filter(s => s.aktiv); tilstand.feil = null; rydd(); }, feilet);
   data.lyttOkt(nyOkt, feilet);
 } catch (e) { feilet(e); }
-
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('[Open Play] Uten offline-støtte:', e));

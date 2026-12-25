@@ -139,6 +139,7 @@ summary{gap:12px}summary>.vokser{flex:1}summary>.dempet{font-weight:400}
 .laster{padding:64px 0;text-align:center;color:var(--dempet)}
 .linje{position:sticky;top:0;z-index:5;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#7c2d12;font-size:15px;text-align:center}
 .linje.prove{background:#3b3208}
+.linje.ny{display:flex;align-items:center;justify-content:center;gap:12px;background:#12336f}.linje.ny .knapp{border-color:var(--lenke);font-weight:600}body.tv .linje.ny{display:none}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;width:max-content;max-width:min(90vw,420px);padding:12px 20px;border-radius:12px;background:#f1f5f9;color:#06121f;font-weight:600;text-align:center;opacity:0;transform:translate(-50%,8px);transition:.2s;pointer-events:none}
 #toast.vis{opacity:1;transform:translate(-50%,0)}
 dialog{width:100%;max-width:480px;margin:auto auto 0;padding:24px 20px calc(28px + env(safe-area-inset-bottom));border:1px solid var(--kant);border-bottom:0;border-radius:22px 22px 0 0;background:var(--flate);color:var(--tekst)}

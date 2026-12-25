@@ -46,7 +46,7 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle 37 testene skal bestå (`pass 37`, `fail 0`). Testene krever Java.
+Alle 38 testene skal bestå (`pass 38`, `fail 0`). Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.
@@ -55,6 +55,13 @@ Alle 37 testene skal bestå (`pass 37`, `fail 0`). Testene krever Java.
 - Åpne **Spillere**, og sett startnivå på en spiller.
 
 ## Når koden endres
+1. Last opp filene på GitHub. Testene kjører av seg selv, og GitHub sender e-post hvis noe feiler.
+2. Åpne **Actions**, velg **Test og legg ut**, trykk **Run workflow** og så den grønne knappen.
+3. Når begge delene er grønne, er appen lagt ut. Er noe rødt, blir den gamle versjonen liggende.
+
+Oppskriften ligger i `.github/workflows/legg-ut.yml`. GitHub logger inn hos Google uten nøkkel, og bare fra `main` i dette repoet. Kontoen `github-utlegging` kan legge ut appen og databasereglene, men ikke lese spillerdataene eller endre PIN-tjenesten.
+
+Reserveløsning i Cloud Shell, og for `server.js` og `server-pin.js`:
 ```
 cd open-play
 git pull
@@ -64,7 +71,7 @@ firebase deploy --only hosting,firestore
 ```
 Er `server.js` eller `server-pin.js` endret, brukes `firebase deploy` uten resten.
 
-Nye filer som nettleseren trenger, må også inn i listen i `sw.js`, og `VERSJON` økes. Nye filer som *ikke* skal ligge åpent på nettet, må inn under `hosting.ignore` i `firebase.json`.
+Telefonene leser appen fra sin egen kopi. **`VERSJON` i `sw.js` må derfor økes hver gang en fil endres**, ellers får ingen endringen. GitHub legger også til et merke for utgaven selv. Nye filer som nettleseren trenger, må inn i listen i `sw.js`. Spillerne får linjen «Ny versjon er klar», og ellers byttes det neste gang appen åpnes. Nye filer som *ikke* skal ligge åpent på nettet, må inn under `hosting.ignore` i `firebase.json`.
 
 ## Bytte PIN
 ```
@@ -77,6 +84,9 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Del | Fil |
 |---|---|
 | Oppstart og navigasjon | `app.js` |
+| Kopien på telefonen, så appen åpner uten nett (testet) | `sw.js` |
+| Sier fra når en ny versjon er klar | `nyversjon.js` |
+| Test og utlegging på GitHub | `.github/workflows/legg-ut.yml` |
 | Skjermer | `skjerm-*.js` |
 | Regler for navn (testet) | `navn.js` |
 | Regler for påmelding og baner (testet) | `pamelding.js` |
