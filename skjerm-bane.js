@@ -5,8 +5,9 @@ import { hentMeg } from './lager.js';
 import { banetekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { NAVN, sekunder, nedtelling, runderI } from './neste-runde.js';
-import { erFerdig, minKamp, nokkel, resultattekst } from './runde.js';
+import { erFerdig, minKamp, nokkel, resultattekst, kampsum } from './runde.js';
 import { hvilepoeng } from './americano.js';
+import { endringsvarsel } from './skjerm-underveis.js';
 import { livelenke } from './skjerm-live.js';
 import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 
@@ -72,11 +73,11 @@ export function bane() {
     <div class="bunn"><a class="knapp" href="${poenglenke(r, k)}">Rett poengene fra runde ${r.nr}</a>${stillinglenke}</div>`;
   }
   return `${topp(`Bane ${k.bane}`, under)}
-  ${livelenke('sosial')}
+  ${endringsvarsel(r, [k], [...k.a, ...k.b], id)}${livelenke('sosial')}
   <div class="stabel"><p class="dempet liten midt">Motstandere</p>
     <div class="bane"><div>${deres.map(felt).join('')}</div><i></i><div>${mitt.map(felt).join('')}</div></div>
     <p class="dempet liten midt">Ditt lag</p></div>
-  <p class="midt">Spill til dere har ${r.poeng} poeng til sammen. Én på banen fører for alle fire.</p>
+  <p class="midt">Spill til dere har ${kampsum(r, k)} poeng til sammen. Én på banen fører for alle fire.</p>
   <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, k)}">Registrer poeng</a>${stillinglenke}</div>
   ${okt.delt && min && r.nr > 1 ? `<section class="stabel"><h2>Stilling${hvilken}</h2>${tabell(min.liste)}</section>` : ''}`;
 }

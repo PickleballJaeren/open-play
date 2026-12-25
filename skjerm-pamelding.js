@@ -6,6 +6,7 @@ import { hentMeg, hentMakker, settMakker } from './lager.js';
 import { data } from './data.js';
 import { SLETTET } from './rydd.js';
 import { avPaBane, spillerNaa } from './skjerm-endre.js';
+import { settInnNye, settInnAmericano } from './skjerm-underveis.js';
 import { KOMMER, bestemt, erStartet } from './deler.js';
 import { harPlan, meldside, pameldtDelt } from './skjerm-deler.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
@@ -118,6 +119,7 @@ const knapp = (id, sone) => (pamelding(id)?.sone === sone ? 'Lagre' : pamelding(
 /** Søk og velg en spiller. grunn(id) gir en tekst når spilleren ikke kan velges. forst: { id: tekst } står øverst. */
 export function velgSpiller(tittel, utelat, grunn, ferdig, forst = new Map()) {
   let treff = [];
+  const rang = [...new Set(forst.values())];   // de som er nevnt først, står øverst
   const velg = async id => {
     await ferdig(id);
     // ferdig kan ha åpnet et nytt spørsmål i samme dialog.
@@ -132,7 +134,7 @@ export function velgSpiller(tittel, utelat, grunn, ferdig, forst = new Map()) {
   });
   const vis = () => {
     const sok = ryddNavn(form.finn.value);
-    treff = sokSpillere(tilstand.spillere ?? [], sok).filter(s => !utelat.includes(s.id)).map(s => [s, grunn(s.id) ? 2 : forst.has(s.id) ? 0 : 1]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    treff = sokSpillere(tilstand.spillere ?? [], sok).filter(s => !utelat.includes(s.id)).map(s => [s, grunn(s.id) ? rang.length + 1 : forst.has(s.id) ? rang.indexOf(forst.get(s.id)) : rang.length]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
     const rader = treff.map(s => {
       const g = grunn(s.id) ?? forst.get(s.id);
       return `<li><button type="button" class="valg to" data-velg="${esc(s.id)}" ${grunn(s.id) ? 'disabled' : ''}><span>${esc(s.navn)}</span>${g ? `<span class="dempet liten">${esc(g)}</span>` : ''}</button></li>`;
@@ -229,7 +231,7 @@ export function pameldte(del) {
   const kommer = alle.filter(p => p.sone === KOMMER);
   return `${topp('Påmeldte', `${alle.length} til ${datotekst(okt.dato).toLowerCase()}`)}
   ${okt2 ? `<nav class="faner to" aria-label="Del"><a class="delfane" href="#pameldte/1" ${to ? '' : 'aria-current="page"'}>Del 1</a><a class="delfane" href="#pameldte/2" ${to ? 'aria-current="page"' : ''}>Del 2</a></nav>` : ''}
-  ${admin ? `<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.${[okt.sosial, okt.niva, okt.teknikk, okt.test].some(x => x?.status === 'spiller') ? ' Er aktiviteten i gang, gjelder endringer fra neste runde. I Teknikk og Ferdighetstest må du også oppdatere banene under Styr treningen.' : ''}</p>` : ''}
+  ${admin ? `<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.${[okt.sosial, okt.niva, okt.teknikk, okt.test].some(x => x?.status === 'spiller') ? ' I Nivåspill går nye spillere rett inn der det er plass. I Americano er de med fra neste runde. I Teknikk og Ferdighetstest må du også oppdatere banene under Styr treningen.' : ''}</p>` : ''}
   ${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
     const her = alle.filter(p => p.sone === s.id);
     return `<section class="stabel"><h2 class="${s.id}tekst">${sonenavn(s.id, okt)} <span class="tall">${her.length}</span></h2>
@@ -243,8 +245,15 @@ export function pameldte(del) {
 // ---------- Knapper ----------
 async function meld(el, id, valg) {
   if (id === hentMeg() && !valg.med?.length) selv = Date.now();
-  if (!await lagre(el, () => data.meldPa(tilstand.okt.id, id, valg, navn))) return;
+  // Bytter admin aktivitet for en som er på en bane, må noen ta plassen først.
+  const naa = spillerNaa(id);
+  let venter = false;
+  if (!await lagre(el, async () => {
+    venter = tilstand.admin && naa && naa !== valg.sone && avPaBane(id, valg);
+    if (!venter) await data.meldPa(tilstand.okt.id, id, valg, navn);
+  }) || venter) return;
   toast(id === hentMeg() ? 'Du er påmeldt' : `${navn(id)} er påmeldt`);
+  if (valg.sone === 'niva') settInnNye([id]); else if (valg.sone === 'sosial') settInnAmericano([id, ...(valg.med ?? [])]);
   location.hash = id === hentMeg() ? '#pameldt' : '#pameldte';
 }
 function bekreftAv(id) {

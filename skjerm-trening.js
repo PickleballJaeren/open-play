@@ -5,7 +5,9 @@ import { hentForrige, settForrige } from './lager.js';
 import { data } from './data.js';
 import { bestemt, egetValg, erStartet, planfeil } from './deler.js';
 import { TESTER } from './tester.js';
-import { passerIkke } from './autobaner.js';
+import { banerUt, nyeNumre } from './underveis.js';
+import { endreNaa, pagaende } from './skjerm-underveis.js';
+import { passerIkke, numreI } from './autobaner.js';
 import { SONER, OVELSER, treningsfeil, ibruk, lokalDato, nesteDato, tell, foreslaBaner, sonestatus, banenumre, banetekst, sumBaner, sonenavn } from './pamelding.js';
 import { banestorrelser, poengMedFem, uavgjort } from './nivaspill.js';
 import { runderI } from './neste-runde.js';
@@ -102,8 +104,10 @@ export function baner(_, ny) {
   if (utkast.auto) Object.assign(utkast, { f: { ...okt.fordeling }, g: null });
   if (delt) utkast.g ??= okt.fordeling && okt.grupper?.length && okt.grupper.reduce((s, g) => s + g.baner, 0) === utkast.f.sosial ? okt.grupper.map(g => g.baner) : foreslaGruppebaner(utkast.f.sosial);
   const { f, format } = utkast, soner = SONER.filter(s => okt.soner.includes(s.id));
-  const brukt = sumBaner(f), ledig = okt.baner - brukt, numre = banenumre(f);
-  const kart = [...SONER.flatMap(s => numre[s.id].map(() => s.id)), ...Array(Math.max(0, ledig)).fill('ledig')];
+  const brukt = sumBaner(f), ledig = okt.baner - brukt, naa = numreI(okt);
+  // Er noe i gang, beholder banene nummeret sitt.
+  const numre = i_gang ? nyeNumre(okt, f, Object.fromEntries(SONER.map(({ id }) => [id, banerUt(id, naa[id], naa[id].length - f[id], ['niva', 'sosial'].includes(id) ? pagaende(id) : null, okt[id]?.grupper)]))) : banenumre(f);
+  const kart = Array.from({ length: okt.baner }, (_, i) => SONER.find(s => numre[s.id].includes(i + 1))?.id ?? 'ledig');
   const status = Object.fromEntries(soner.map(s => [s.id, sonestatus(s.id, n, f[s.id])]));
   const steg = (gjor, id, verdi, navn, min, maks) => `<button class="steg" data-gjor="${gjor}" data-id="${id}" data-steg="-1" aria-label="Færre ${navn}" ${verdi <= min ? 'disabled' : ''}>−</button>
     <span class="tall stegtall">${verdi}</span><button class="steg" data-gjor="${gjor}" data-id="${id}" data-steg="1" aria-label="Flere ${navn}" ${verdi >= maks ? 'disabled' : ''}>+</button>`;
@@ -119,7 +123,7 @@ export function baner(_, ny) {
   ${i_gang ? '' : utkast.auto ? '<section class="kort"><div class="rad"><h3 class="vokser autotittel">Fordeles automatisk</h3><span class="brikke paa">På</span></div><p class="dempet liten">Endres av seg selv når noen melder seg på eller av. Låses når du starter den første aktiviteten. Trykk på + eller − hvis du vil bestemme selv.</p></section>'
     : '<section class="kort varselkort stabel"><div><h3>Du har bestemt banene selv</h3><p class="liten">Appen endrer dem ikke når påmeldingen endrer seg.</p></div><button class="knapp" data-gjor="autoBaner">Tilbake til automatisk</button></section>'}
   <div class="banekart" role="img" aria-label="${soner.map(s => `${s.navn}: ${f[s.id]}`).join(', ')}. Ledig: ${ledig}">${kart.map((k, i) => `<span class="${k}${k === 'sosial' && delt ? ` g${gruppebaner(numre.sosial, utkast.g.map(b => ({ baner: b }))).findIndex(x => x.includes(i + 1))}` : ''}">${i + 1}</span>`).join('')}</div>
-  ${soner.map(s => `<div class="kort rad"><div class="vokser"><strong class="${s.id}tekst">${sonenavn(s.id, okt)}</strong><div class="liten ${status[s.id].ok ? 'dempet' : 'varsel'}">${status[s.id].tekst}</div></div>${s.id === 'sosial' && delt && utkast.g.length ? `<span class="tall stegtall">${f.sosial}</span>` : steg('antall', s.id, f[s.id], `baner til ${s.navn}`, 0, f[s.id] + ledig)}</div>${s.id === 'sosial' && delt && utkast.g.length ? gruppene() : ''}`).join('')}
+  ${soner.map(s => `<div class="kort rad"><div class="vokser"><strong class="${s.id}tekst">${sonenavn(s.id, okt)}</strong><div class="liten ${status[s.id].ok ? 'dempet' : 'varsel'}">${status[s.id].tekst}</div></div>${s.id === 'sosial' && delt && utkast.g.length ? `<span class="tall stegtall">${f.sosial}</span>` : steg('antall', s.id, f[s.id], `baner til ${s.navn}`, okt[s.id]?.status === 'spiller' ? 1 : 0, f[s.id] + ledig)}</div>${s.id === 'sosial' && delt && utkast.g.length ? gruppene() : ''}`).join('')}
   <div class="rad"><p class="vokser">${ledig ? `${ledig} ${ledig === 1 ? 'bane er ledig' : 'baner er ledige'}.` : 'Alle banene er i bruk.'}</p>${i_gang ? '<button class="knapp smal" data-gjor="foresla">Foreslå på nytt</button>' : ''}</div>
   ${okt.soner.includes('niva') || okt.soner.includes('sosial') ? `<section class="kort stabel"><h3>Kampformat</h3>
     ${okt.soner.includes('niva') ? `<div class="velger to" role="group" aria-label="Kampformat i Nivåspill">
@@ -127,7 +131,7 @@ export function baner(_, ny) {
       <button data-gjor="format" data-id="best3" aria-pressed="${format.niva === 'best3'}">Nivåspill best av 3</button></div>
       ${format.niva === 'poeng' ? poengrad('poengNiva', 'Nivåspill') : ''}${nivaformat(n.niva, numre.niva, format)}` : ''}
     ${okt.soner.includes('sosial') ? poengrad('poengSosial', sonenavn('sosial', okt)) : ''}</section>` : ''}
-  <div class="bunn"><p class="dempet liten midt">${uenig ? 'Endringene er ikke lagret ennå.' : [okt.sosial, okt.niva].some(x => x?.status === 'spiller') ? 'Endringer gjelder fra neste runde.' : okt.apen && !i_gang ? 'Spillerne ser banenummeret sitt når påmeldingen er stengt.' : 'Spillerne ser denne fordelingen nå.'}</p>
+  <div class="bunn"><p class="dempet liten midt">${uenig ? 'Endringene er ikke lagret ennå.' : [okt.sosial, okt.niva].some(x => x?.status === 'spiller') ? 'Endringer gjelder med en gang.' : okt.apen && !i_gang ? 'Spillerne ser banenummeret sitt når påmeldingen er stengt.' : 'Spillerne ser denne fordelingen nå.'}</p>
     <button class="knapp hoved" data-gjor="visBaner">${delt && f.sosial ? 'Lagre og se gruppene' : 'Lagre'}</button></div>`;
 }
 
@@ -192,7 +196,7 @@ export const treningValg = {
   format: el => { utkast.format.niva = el.dataset.id; tilstand.tegn(); },
   foresla: () => { utkast.f = foreslaBaner(tell(tilstand.pameldte), tilstand.okt.baner); utkast.g = null; tilstand.tegn(); },
   autoBaner: async el => {
-    if (!tilstand.okt.auto && !await lagre(el, () => data.lagreOkt(tilstand.okt.id, { fordeling: null }))) return;
+    if (!tilstand.okt.auto && !await lagre(el, () => data.lagreOkt(tilstand.okt.id, { fordeling: null, banenr: null }))) return;
     utkast = null;
     toast('Banene fordeles automatisk');
     tilstand.tegn();
@@ -202,7 +206,11 @@ export const treningValg = {
     // Er banene per gruppe endret før start, foreslår appen gruppene på nytt. Underveis beholder alle gruppen sin.
     const like = g?.join() === (okt.grupper ?? []).map(x => x.baner).join();
     const grupper = delt && f.sosial ? g.map((baner, i) => ({ baner, spillere: like || okt.sosial ? okt.grupper?.[i]?.spillere ?? [] : [] })) : null;
-    if (!await lagre(el, () => data.lagreOkt(okt.id, { format, ...(auto ? {} : { fordeling: f, ...(grupper ? { grupper } : {}) }) }))) return;
+    if (startet(okt)) {
+      await endreNaa(el, { f, format, grupper }, () => { settForrige({ ...hentForrige(), format }); location.hash = grupper ? '#grupper' : '#styr'; });
+      return;
+    }
+    if (!await lagre(el, () => data.lagreOkt(okt.id, { format, ...(auto ? {} : { fordeling: f, banenr: null, ...(grupper ? { grupper } : {}) }) }))) return;
     settForrige({ ...hentForrige(), format });
     toast('Lagret');
     location.hash = grupper ? '#grupper' : '#styr';

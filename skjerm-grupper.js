@@ -2,8 +2,8 @@
 import { esc, topp, toast, dialog, lagre, brukerfeil, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { banenumre, banetekst } from './pamelding.js';
-import { laasBaner } from './autobaner.js';
+import { banetekst } from './pamelding.js';
+import { laasBaner, numreI } from './autobaner.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { NAVN, runderI, trekk, hindring } from './neste-runde.js';
 import { alle } from './runde.js';
@@ -57,7 +57,7 @@ export function grupper(_, ny) {
   if (!okt.grupper?.length) return `${side('Velg først hvor mange baner hver gruppe skal ha.')}<a class="knapp hoved" href="#baner">Fordel baner</a>`;
   if (ny) feil = null;
   if (!klargjor(ny)) return `${topp('Gruppene', 'Nivå Americano', tilbake)}<p class="laster">Henter testene …</p>`;
-  const med = pameldte(), g = utkast.grupper, uten = utenGruppe(g, med), i_gang = !!okt.sosial, numre = gruppebaner(banenumre(okt.fordeling).sosial, g), plass = storrelser(med.length, g.map(x => x.baner));
+  const med = pameldte(), g = utkast.grupper, uten = utenGruppe(g, med), i_gang = !!okt.sosial, numre = gruppebaner(numreI(okt).sosial, g), plass = storrelser(med.length, g.map(x => x.baner));
   const verdi = id => { const s = snitt.get(id); return !s ? '' : s.snitt === null ? (s.antall ? '1 test' : 'Ingen tester') : vis(s.snitt); };
   const her = i => med.filter(p => g[i].spillere.includes(p.id)).map(p => p.id).sort((a, b) => (snitt.get(b)?.snitt ?? -1) - (snitt.get(a)?.snitt ?? -1));
   const nei = hindring('sosial', g), endringer = endret();

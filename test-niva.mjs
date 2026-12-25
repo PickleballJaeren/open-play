@@ -90,7 +90,7 @@ test('føring, tidlig avslutning og ombytting på bane med fem', () => {
   const s = spill(r), til = byttSpillere(s, 's00', 's08');
   assert.deepEqual(alle(til).sort(), alle(r).sort());
   assert.ok(til.kamper.filter(x => x.bane === 2).every(x => new Set([...x.a, ...x.b, x.hviler]).size === 5));
-  assert.deepEqual(Object.keys(lagreBytte(s, s, til).resultat).filter(x => x.startsWith('1')), []);
+  assert.throws(() => lagreBytte(s, s, til), /ført et resultat/);
 });
 test('rating: jevnt lag gir ti opp og ned, og favoritten tjener lite', () => {
   const r = { ...lag(S(4), [], 1), resultat: { '1-1': { a: 9, b: 6 } } }, k = r.kamper[0];
@@ -143,13 +143,15 @@ test('stryke for en som går: bane med fem spiller kampene han skulle hvilt', ()
   assert.ok(erFerdig({ ...fire, ...strykFor(fire, 's00') }));
 });
 test('flytte én spiller fra fem til fire', () => {
-  const r = spill(lag(S(13), [], 3)), [x] = banerI(r)[2].ider;
+  const r = lag(S(13), [], 3), [x] = banerI(r)[2].ider;
+  assert.deepEqual(flyttbare(spill(r), x), []);
   assert.deepEqual([flyttbare(r, x), flyttbare(r, 's00'), flyttbare(r, 'utenfra')], [[1, 2], [], [1, 2]]);
   const til = flyttSpiller(r, x, 1);
   assert.deepEqual(banerI(til).map(b => b.ider.length), [5, 4, 4]);
   assert.deepEqual([til.kamper[0].poeng, til.kamper.at(-1).poeng], [9, 15]);
   assert.deepEqual(alle(til).sort(), alle(r).sort());
-  assert.deepEqual(Object.keys(lagreBytte(r, r, til).resultat).sort(), ['2-1', '2-2', '2-3']);
+  const f = for_(r, '1-1', '2-1', '3-1'), g = flyttSpiller(f, x, 1);
+  assert.deepEqual(Object.keys(lagreBytte(f, f, g).resultat).sort(), ['1-1', '2-1', '3-1']);
   const inn = lag(S(11), [], 2), v = inn.hviler[0];
   assert.deepEqual(flyttbare(inn, v), []);
 });
@@ -158,8 +160,10 @@ test('bytte plass når noen har gått fra banen', () => {
   const r = for_(lag(S(8), [], 2), '1-1'), ut = r.kamper[0].a[1], e = { ...r, ...byttUt(r, ut, 'ny') };
   const [x] = banerI(e)[0].ider, [y] = banerI(e)[1].ider, til = byttPlass(e, x, y);
   assert.deepEqual(banerI(til).map(b => b.ider.length), [4, 4]);
-  assert.ok(!alle(til).includes(ut) && banerI(til)[0].ider.includes(y) && banerI(til)[1].ider.includes(x));
-  assert.deepEqual(byttPlass(r, x, y), byttSpillere(r, x, y));
+  assert.ok(!banerI(til)[0].ider.includes(ut) && banerI(til)[0].ider.includes(y) && banerI(til)[1].ider.includes(x));
+  const urort = lag(S(8), [], 2);
+  assert.deepEqual(byttPlass(urort, x, y).kamper.map(({ ny, gikk, ...k }) => k), byttSpillere(urort, x, y).kamper);
+  assert.equal(byttPlass(r, r.kamper[0].a[0], r.kamper[0].b[0]), r);
   // tre igjen: en ny kan settes inn
   const t = { ...r, ...strykFor(r, ut) };
   assert.deepEqual(flyttbare(t, 'ny'), [1, 2]);

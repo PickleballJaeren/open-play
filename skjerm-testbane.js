@@ -4,8 +4,8 @@ import { esc, topp, toast, dialog, ikon, lagre, brukerfeil, feiltekst } from './
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
-import { banenumre, banetekst, datotekst } from './pamelding.js';
-import { laasBaner } from './autobaner.js';
+import { banetekst, datotekst } from './pamelding.js';
+import { laasBaner, numreI } from './autobaner.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { rating } from './neste-runde.js';
 import { TESTER, vis, pluss, testkrav, testplan, sorterTester } from './tester.js';
@@ -13,7 +13,7 @@ import { settOppTest, endretTest, oppdaterTest, byttTest, halvdel, banenr, tatt,
 import { minOversikt } from './skjerm-tester.js';
 
 const pameldte = () => tilstand.pameldte.filter(p => p.sone === 'test');
-const baner = () => banenumre(tilstand.okt.fordeling).test;
+const baner = () => numreI(tilstand.okt).test;
 const fornavn = id => navn(id).split(' ')[0];
 const navneliste = ider => esc(og(ider.map(navn)));
 const stor = t => t[0].toUpperCase() + t.slice(1);

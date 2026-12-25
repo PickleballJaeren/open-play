@@ -4,7 +4,7 @@ import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
 import { NAVN, runderI } from './neste-runde.js';
-import { nokkel, forKamp, kampsum, vinnerpoeng, best3 } from './runde.js';
+import { nokkel, forKamp, kampsum, kampnr, vinnerpoeng, best3 } from './runde.js';
 import { lag } from './skjerm-bane.js';
 
 let utkast = null;
@@ -37,7 +37,7 @@ export function poeng(id, ny) {
       games: [0, 1, 2].map(i => forrige?.games?.[i] ?? null), game: 0,
     };
   }
-  const under = `Bane ${k.bane}, runde ${r.nr}${k.nr ? `, kamp ${k.nr} av ${r.kamper.filter(x => x.bane === k.bane).length}` : ''}`;
+  const under = `Bane ${k.bane}, runde ${r.nr}${k.nr ? `, kamp ${kampnr(r, k)} av ${r.kamper.filter(x => x.bane === k.bane).length}` : ''}`;
   return `<div class="stabel ${sone}farge">${topp(utkast.forrige ? 'Rett poeng' : r.format === 'best3' ? 'Best av 3' : 'Registrer poeng', under, tilbake(sone, k))}
     ${r.format === 'best3' ? tre(k) : enkel(k)}</div>`;
 }

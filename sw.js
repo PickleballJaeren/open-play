@@ -1,14 +1,14 @@
 // Gjør at appen åpner uten nett. Øk VERSJON når filer legges til eller fjernes under SKALL.
-const VERSJON = 20;
+const VERSJON = 21;
 const CACHE = `openplay-${VERSJON}`;
 const FAST = 'openplay-fast';   // Firebase-biblioteket: adressen har versjon og endres aldri
 const SKALL = [
   './', 'styles.css', 'manifest.json', 'ikon-192.png',
   'bebas-neue.woff2', 'dm-mono.woff2', 'dm-sans.woff2',
-  'app.js', 'konfig.js', 'navn.js', 'pamelding.js', 'deler.js', 'ovelsesbank.js', 'tester.js', 'testbane.js', 'nivagrupper.js', 'autobaner.js', 'runde.js', 'americano.js', 'nivaspill.js', 'teknikk.js', 'profil.js', 'rydd.js', 'feil.js', 'ui.js', 'lager.js', 'tilstand.js',
+  'app.js', 'konfig.js', 'navn.js', 'pamelding.js', 'deler.js', 'ovelsesbank.js', 'tester.js', 'testbane.js', 'nivagrupper.js', 'autobaner.js', 'underveis.js', 'runde.js', 'americano.js', 'nivaspill.js', 'teknikk.js', 'profil.js', 'rydd.js', 'feil.js', 'ui.js', 'lager.js', 'tilstand.js',
   'data.js', 'data-lokal.js', 'data-firebase.js',
   'skjerm-hjem.js', 'skjerm-hvem.js', 'skjerm-spillere.js',
-  'skjerm-pamelding.js', 'skjerm-trening.js', 'skjerm-bane.js', 'skjerm-niva.js', 'skjerm-live.js', 'skjerm-poeng.js', 'skjerm-teknikk.js', 'skjerm-rating.js', 'skjerm-profil.js', 'skjerm-tv.js', 'skjerm-arkiv.js', 'skjerm-flere.js', 'skjerm-endre.js', 'skjerm-deler.js', 'skjerm-tester.js', 'testtegning.js', 'skjerm-ovelser.js', 'ovelsestegning.js', 'skjerm-grupper.js', 'skjerm-testbane.js', 'qr.svg', 'skjerm-styr.js', 'neste-runde.js',
+  'skjerm-pamelding.js', 'skjerm-trening.js', 'skjerm-bane.js', 'skjerm-niva.js', 'skjerm-live.js', 'skjerm-underveis.js', 'skjerm-poeng.js', 'skjerm-teknikk.js', 'skjerm-rating.js', 'skjerm-profil.js', 'skjerm-tv.js', 'skjerm-arkiv.js', 'skjerm-flere.js', 'skjerm-endre.js', 'skjerm-deler.js', 'skjerm-tester.js', 'testtegning.js', 'skjerm-ovelser.js', 'ovelsestegning.js', 'skjerm-grupper.js', 'skjerm-testbane.js', 'qr.svg', 'skjerm-styr.js', 'neste-runde.js',
 ];
 
 self.addEventListener('install', e => {

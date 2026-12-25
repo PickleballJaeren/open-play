@@ -3,6 +3,7 @@ import { esc, topp, toast, dialog, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
+import { settInnNye, settInnAmericano } from './skjerm-underveis.js';
 import { SONER, OVELSER, finn, sonenavn } from './pamelding.js';
 import { KOMMER, bestemt, standard, erStartet } from './deler.js';
 
@@ -97,6 +98,7 @@ export const flereValg = {
     const ider = [...valgt], valg = bareKommer() ? { sone: KOMMER, maate: null, ovelse: null } : standard(sone, ovelse);
     let n = 0;
     if (!await lagre(el, async () => { n = await data.meldPaFlere(tilstand.okt.id, ider, valg); })) return;
+    if (valg.sone === 'niva') settInnNye(ider); else if (valg.sone === 'sosial') settInnAmericano(ider);
     valgt.clear();
     toast(`${n} ${n === 1 ? 'spiller' : 'spillere'} er påmeldt`);
     location.hash = '#pameldte';

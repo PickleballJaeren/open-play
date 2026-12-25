@@ -2,7 +2,8 @@
 // Alle telefoner som har appen åpen teller ned. Den første lager runden, og databasen stopper resten.
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { banenumre, sonenavn } from './pamelding.js';
+import { sonenavn } from './pamelding.js';
+import { numreI } from './autobaner.js';
 import { erFerdig } from './runde.js';
 import { trekkRunde } from './americano.js';
 import { trekkGrupper, gruppehindring } from './nivagrupper.js';
@@ -17,7 +18,7 @@ export const NAVN = { get sosial() { return sonenavn('sosial', tilstand.okt); },
 export const runderI = sone => tilstand.runder?.[sone] ?? [];
 export const rating = id => ratingTil(tilstand.spillere?.find(s => s.id === id));
 const med = sone => tilstand.pameldte?.filter(p => p.sone === sone) ?? [];
-const baner = sone => banenumre(tilstand.okt?.fordeling)[sone];
+const baner = sone => numreI(tilstand.okt)[sone];
 
 /** Hvorfor det ikke kan settes opp en runde, eller null. grupper gjelder Nivå Americano, og kan være et utkast. */
 export function hindring(sone, grupper = tilstand.okt?.grupper) {

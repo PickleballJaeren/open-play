@@ -5,7 +5,8 @@ import { hentMeg } from './lager.js';
 import { navn } from './skjerm-pamelding.js';
 import { lag, poenglenke } from './skjerm-bane.js';
 import { sekunder, nedtelling, runderI, trekk, rating as naaRating } from './neste-runde.js';
-import { erFerdig, res, resultattekst } from './runde.js';
+import { erFerdig, res, resultattekst, kampnr } from './runde.js';
+import { endringsvarsel } from './skjerm-underveis.js';
 import { livelenke } from './skjerm-live.js';
 import { banerI, rangering, flytting } from './nivaspill.js';
 
@@ -22,7 +23,7 @@ function kamprader(r, bane) {
     const x = res(r, k), meg = hentMeg();
     const inne = `<span class="vokser">${lag(k.a)}<br><span class="dempet">mot</span> ${lag(k.b)}${k.hviler ? `<br><span class="dempet liten">${k.hviler === meg ? 'Du' : esc(navn(k.hviler))} hviler</span>` : ''}</span>
       <span class="${x && !x.strok ? 'tall' : 'dempet liten'}">${x ? resultattekst(x) : 'Ikke spilt'}</span>`;
-    return `<li>${kan ? `<a class="valg" href="${poenglenke(r, k)}" aria-label="Kamp ${k.nr}, ${x ? 'rett' : 'før'} poeng">${inne}</a>` : `<div class="valg">${inne}</div>`}</li>`;
+    return `<li>${kan ? `<a class="valg" href="${poenglenke(r, k)}" aria-label="Kamp ${kampnr(r, k)}, ${x ? 'rett' : 'før'} poeng">${inne}</a>` : `<div class="valg">${inne}</div>`}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -30,7 +31,7 @@ function kamprader(r, bane) {
 export function nivabaner(r, apne = true) {
   return banerI(r).map(b => {
     const n = b.kamper.filter(k => res(r, k)).length, ferdig = n === b.kamper.length;
-    return `<details ${apne && !ferdig ? 'open' : ''}><summary><span class="vokser">Bane ${b.bane}</span><span class="dempet liten">${ferdig ? 'Ferdig' : `${n} av ${b.kamper.length} kamper`}</span></summary>${kamprader(r, b)}</details>`;
+    return `<details ${apne && !ferdig ? 'open' : ''}><summary><span class="vokser">Bane ${b.bane}</span><span class="dempet liten">${!b.ider.length ? 'Stoppet' : ferdig ? 'Ferdig' : `${n} av ${b.kamper.length} kamper`}</span></summary>${kamprader(r, b)}</details>`;
   }).join('') + (r.hviler.length ? `<p class="dempet liten">Venter: ${lag(r.hviler)}</p>` : '');
 }
 
@@ -64,12 +65,12 @@ export function nivabane() {
   const spilt = b.kamper.filter(k => res(r, k)).length, naa = b.kamper.find(k => !res(r, k));
   if (naa) {
     return `${topp(`Bane ${b.bane}`, under)}
-    ${live}<section class="plakat niva"><strong>Alle spiller med alle</strong><span class="plakattittel">Kamp ${naa.nr} av ${b.kamper.length}</span>
+    ${endringsvarsel(r, b.kamper, b.ider, id)}${live}<section class="plakat niva"><strong>Alle spiller med alle</strong><span class="plakattittel">Kamp ${kampnr(r, naa)} av ${b.kamper.length}</span>
       <span>${r.format === 'best3' ? 'Best av 3 game til 11.' : `Spill til dere har ${naa.poeng} poeng til sammen.`}${naa.hviler ? ` ${naa.hviler === id ? 'Du' : esc(navn(naa.hviler))} hviler denne kampen.` : ''}</span></section>
     ${kamprader(r, b)}
-    ${b.ider.length === 5 ? `<p class="kort liten">${r.format === 'best3' ? 'Dere er fem på banen og spiller fem kamper. Én hviler i hver kamp.' : 'Dere er fem på banen og spiller fem kortere kamper. Én hviler i hver kamp.'}</p>` : ''}
+    ${b.ider.length === 5 ? `<p class="kort liten">${r.format === 'best3' ? 'Dere er fem på banen. Én hviler i hver kamp.' : 'Dere er fem på banen, så kampene er kortere. Én hviler i hver kamp.'}</p>` : ''}
     <p class="dempet liten">Etter ${b.kamper.length} kamper rangeres dere etter seire, så poengforskjell.</p>
-    <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, naa)}">Registrer kamp ${naa.nr}</a><a class="knapp" href="#nivaresultat">Alle banene og tidligere runder</a></div>`;
+    <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, naa)}">Registrer kamp ${kampnr(r, naa)}</a><a class="knapp" href="#nivaresultat">Alle banene og tidligere runder</a></div>`;
   }
   const venterPa = banerI(r).filter(x => x.kamper.some(k => !res(r, k))).map(x => x.bane);
   return `${topp(min ? { opp: 'Du rykker opp', ned: 'Du rykker ned', blir: 'Du blir', venter: 'Du venter' }[min.vei] : `Bane ${b.bane}`, `Bane ${b.bane}, runde ${r.nr} er ferdig`)}

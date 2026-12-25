@@ -6,7 +6,9 @@
 //   format    'poeng' | 'best3' (best av 3 finnes bare i Nivåspill)
 //   kamper    [{ bane, nr, a: [id, id], b: [id, id], hviler, poeng }]
 //             nr, hviler og poeng finnes bare i Nivåspill, der hver bane har flere kamper.
-//             ute: [id] er spillere som har gått fra banen midt i runden
+//             ute: [id] er spillere som har gått fra banen midt i runden. ny og gikk: [id] er den siste endringen på banen,
+//             og fraPoeng er summen før admin endret den. De tre brukes bare til beskjeden på banesiden.
+//   summer    [tall] alle summene som er i bruk, når admin har endret poengene midt i runden
 //   hviler    [id] som ikke er på noen bane
 //   resultat  { nøkkel: { a: 9, b: 6 } } eller { strok: true }. Best av 3: { a: 2, b: 1, games: [{ a, b }] }
 //   sist      nøkkelen som ble ført sist (brukes av databasereglene)
@@ -18,6 +20,8 @@ export const res = (r, k) => r.resultat[nokkel(k)];
 export const erFerdig = r => r.kamper.every(k => res(r, k));
 export const alle = r => [...new Set([...r.kamper.flatMap(k => [...k.a, ...k.b]), ...r.hviler])];
 export const minKamp = (r, id) => r?.kamper.find(k => k.a.includes(id) || k.b.includes(id));
+/** Hvilken kamp på banen det er: 1, 2, 3. Lages kamper på nytt, er ikke nr lenger i rekkefølge. */
+export const kampnr = (r, k) => r.kamper.filter(x => x.bane === k.bane).findIndex(x => nokkel(x) === nokkel(k)) + 1;
 export const kampsum = (r, k) => k.poeng ?? r.poeng;
 export const resultattekst = x => (x.strok ? 'Strøket' : `${x.a}–${x.b}`);
 
@@ -67,7 +71,7 @@ export function avsluttRunde(runde, stillinger) {
   for (const k of runde.kamper) {
     const n = nokkel(k), s = stillinger[n];
     if (resultat[n]) continue;
-    const hvor = `Bane ${k.bane}${k.nr ? `, kamp ${k.nr}` : ''}`;
+    const hvor = `Bane ${k.bane}${k.nr ? `, kamp ${kampnr(runde, k)}` : ''}`;
     if (s && (!heltall(s.a, s.b) || (b3 ? s.a > 2 || s.b > 2 || s.a + s.b > 3 : s.a + s.b > kampsum(runde, k)))) {
       throw brukerfeil(`${hvor}: fyll inn begge lag, ${b3 ? 'med antall game de har vunnet (høyst 2)' : `høyst ${kampsum(runde, k)} poeng til sammen`}. La begge stå tomme for å stryke kampen.`);
     }
@@ -99,6 +103,8 @@ export function lagreBytte(runde, fra, til) {
     const n = nokkel(k), gml = runde.kamper.find(x => nokkel(x) === n);
     if (runde.resultat[n] && sammeKamp(k, gml) && kampsum(til, k) === kampsum(runde, gml)) resultat[n] = runde.resultat[n];
   }
+  // I Nivåspill skal ingen spilt kamp forsvinne. Er det ført en mens admin endret, må han se på nytt.
+  if (runde.sone === 'niva' && Object.entries(runde.resultat).some(([n, x]) => !x.strok && !resultat[n])) throw brukerfeil('Det ble ført et resultat mens du endret. Gå tilbake og prøv igjen.');
   return { kamper: til.kamper, hviler: til.hviler, resultat };
 }
 

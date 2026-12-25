@@ -70,10 +70,12 @@ service cloud.firestore {
       }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt'])) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr'])) && o.keys().hasAll(felter)
           && o.get('antallTester', 1) is int && o.get('antallTester', 1) >= 1 && o.get('antallTester', 1) <= 4
           // utelatt: øvelsene i Teknikk som admin har krysset bort. Se ovelsesbank.js.
           && o.get('utelatt', []) is list && o.get('utelatt', []).size() <= 40
+          // banenr: banenumrene til hver aktivitet, når admin har endret antallet underveis.
+          && (o.get('banenr', null) == null || (o.banenr is map && o.banenr.keys().hasOnly(['niva', 'sosial', 'teknikk', 'test'])))
           // Nivå Americano: delt sier at Americano er delt i nivåer, og grupper hvem som er i hver gruppe.
           && o.get('delt', false) is bool && o.get('grupper', []) is list && o.get('grupper', []).size() <= 4
           && gyldigStatus(o.get('sosial', null)) && gyldigStatus(o.get('niva', null)) && gyldigStatus(o.get('teknikk', null)) && gyldigStatus(o.get('test', null))
@@ -150,11 +152,12 @@ service cloud.firestore {
         }
         function gyldigRunde(r) {
           let felter = ['sone', 'nr', 'poeng', 'kamper', 'hviler', 'resultat', 'sist', 'opprettet'];
-          return r.keys().hasOnly(felter.concat(['format', 'delt'])) && r.keys().hasAll(felter)
+          return r.keys().hasOnly(felter.concat(['format', 'delt', 'summer'])) && r.keys().hasAll(felter)
             && r.sone in ['sosial', 'niva'] && r.nr is int && r.nr >= 1 && rundeId == r.sone + '-' + string(r.nr)
             && r.get('format', 'poeng') in ['poeng', 'best3']
             && r.poeng is int && r.poeng >= 5 && r.poeng <= 50
             && r.kamper is list && r.kamper.size() >= 1 && r.kamper.size() <= 100
+            && r.get('summer', []) is list && r.get('summer', []).size() <= 20
             && r.hviler is list && r.resultat is map && r.resultat.size() <= r.kamper.size();
         }
         // Spillere fører én kamp om gangen, og summen må stemme. På baner med fem i Nivåspill er
@@ -168,7 +171,8 @@ service cloud.firestore {
               ? r.keys().hasOnly(['a', 'b', 'games']) && r.a <= 2 && r.b <= 2 && r.a != r.b && (r.a == 2 || r.b == 2)
                 && r.games is list && r.games.size() == r.a + r.b
               : r.keys().hasOnly(['a', 'b'])
-                && (r.a + r.b == ny.poeng || (ny.sone == 'niva' && r.a + r.b == math.round(ny.poeng * 0.6))));
+                // summer: når admin har endret poengene midt i runden, er flere summer i bruk.
+                && (r.a + r.b == ny.poeng || r.a + r.b in ny.get('summer', []) || (ny.sone == 'niva' && r.a + r.b == math.round(ny.poeng * 0.6))));
         }
 
         allow read: if innlogget() && kjentKlubb(klubbId);
@@ -179,7 +183,7 @@ service cloud.firestore {
           && (request.resource.data.nr == 1 ? erAdmin(klubbId) : forrigeFerdig(request.resource.data.sone, request.resource.data.nr));
         allow update: if gyldigRunde(request.resource.data)
           && ((erAdmin(klubbId) && kjentKlubb(klubbId)
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kamper', 'hviler', 'resultat', 'sist']))
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kamper', 'hviler', 'resultat', 'sist', 'poeng', 'summer', 'format']))
             || (spilles(resource.data.sone)
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resultat', 'sist'])
               && gyldigForing(request.resource.data, resource.data)));

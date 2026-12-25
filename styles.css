@@ -248,3 +248,4 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var
 .livebane li{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 -10px;padding:4px 10px;border-radius:10px}.livebane li.meg .merke{font-weight:600}.livebane li.meg .merke:not(.opp,.ned){color:var(--tekst)}.livebane li.meg{background:#2a2612;color:var(--gul);font-weight:700}.livebane .vokser{min-width:0;overflow-wrap:anywhere}
 .livebane .plass{flex:none;width:22px;color:var(--dempet);font:500 16px var(--tall)}.livetall{flex:none;color:var(--dempet);font:500 15px var(--tall)}.livetall.diff{min-width:28px;text-align:right}.livebane .merke{min-width:76px;padding:4px 8px;text-align:center;font-weight:600}.livebane .tall{min-width:30px;text-align:right}
 .autotittel{color:var(--tekst);font-size:18px}.brikke.paa{background:var(--sosial);color:#06121f}
+.anbefaltkort{border:2px solid var(--gul)}.anbefaltkort h3,.kort>.rad>h3.vokser{color:var(--tekst);font-size:18px}

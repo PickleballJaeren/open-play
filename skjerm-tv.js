@@ -3,11 +3,11 @@
 import { esc } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { KLUBB } from './konfig.js';
-import { synligeBaner } from './autobaner.js';
-import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banenumre } from './pamelding.js';
+import { synligeBaner, numreI } from './autobaner.js';
+import { SONER, OVELSER, finn, sonenavn, datotekst, klokke } from './pamelding.js';
 import { NAVN, runderI, sekunder, nedtelling, trekk, rating } from './neste-runde.js';
 import { erFerdig, res, resultattekst } from './runde.js';
-import { banerI, rangering, flytting } from './nivaspill.js';
+import { baneneNaa, rangering, flytting } from './nivaspill.js';
 import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 import { pluss } from './skjerm-niva.js';
 import { navn } from './skjerm-pamelding.js';
@@ -42,12 +42,12 @@ function finnBane() {
 function nivafliser() {
   const r = runderI('niva').at(-1), neste = sekunder('niva') !== null ? trekk('niva') : null;
   // I starten av del 2 leter alle etter banen sin.
-  if (finnBane()) return banerI(r).map(b => rute('niva', b.bane, 'Runde 1', b.ider.map(id => linje(id)).join('')));
+  if (finnBane()) return baneneNaa(r).map(b => rute('niva', b.bane, 'Runde 1', b.ider.map(id => linje(id)).join('')));
   if (neste) {
     const f = flytting(r, neste);
-    return banerI(neste).map(b => rute('niva', b.bane, `Runde ${neste.nr}`, b.ider.map(id => linje(id, { opp: '<small>▲ opp</small>', ned: '<small>▼ ned</small>' }[f[id].vei] ?? '')).join(''), 'tvny'));
+    return baneneNaa(neste).map(b => rute('niva', b.bane, `Runde ${neste.nr}`, b.ider.map(id => linje(id, { opp: '<small>▲ opp</small>', ned: '<small>▼ ned</small>' }[f[id].vei] ?? '')).join(''), 'tvny'));
   }
-  return banerI(r).map(b => {
+  return baneneNaa(r).map(b => {
     const i = b.kamper.findIndex(k => !res(r, k));
     if (i < 0) return rute('niva', b.bane, 'Ferdig', rangering(r, b, rating).map((x, j) => linje(x.id, `<i>${j + 1}</i>`)).join(''), 'tvferdig');
     return kampflis('niva', b.bane, `Kamp ${i + 1} av ${b.kamper.length}${r.format === 'best3' ? ', best av 3' : `, til ${b.kamper[i].poeng}`}`, b.kamper[i]);
@@ -86,7 +86,7 @@ function fliser() {
   }
   if (spilles('teknikk')) alle.push(...teknikkfliser());
   if (spilles('test')) alle.push(...testfliser());
-  const brukt = new Set(alle.map(f => f.nr)), plan = banenumre(okt.fordeling);
+  const brukt = new Set(alle.map(f => f.nr)), plan = numreI(okt);
   // Er en aktivitet ferdig mens andre spiller, vises resultatet på banene den hadde.
   for (const s of ['niva', 'sosial']) {
     if (okt[s]?.status !== 'ferdig') continue;

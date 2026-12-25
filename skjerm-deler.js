@@ -9,6 +9,8 @@ import { KOMMER, bestemt, standard, egetValg, laaste, erStartet, ikkeStartet, pl
 import { navn, og, valgtekst, makkerkort, velgSpiller, stopp } from './skjerm-pamelding.js';
 import { NAVN, runderI, rating, hindring } from './neste-runde.js';
 import { banerI } from './nivaspill.js';
+import { spillerNaa, avPaBane } from './skjerm-endre.js';
+import { settInnNye, settInnAmericano } from './skjerm-underveis.js';
 import { minKamp } from './runde.js';
 import { krevRunde } from './skjerm-endre.js';
 import { startTeknikkNaa } from './skjerm-teknikk.js';
@@ -284,7 +286,13 @@ export const delerValg = {
     const { id } = el.dataset, { okt, okt2, admin, fase } = tilstand, min = i1(id), v = valgt;
     if (fase !== 'pause' && (okt.apen || admin)) {
       const nytt = bestemt(okt) && !adminVelger(1) ? (min ? null : { sone: KOMMER, maate: null, ovelse: null, med: [] }) : rent(v[1]);
-      if (nytt && !likt(nytt, min)) await data.meldPa(okt.id, id, nytt, navn);
+      if (nytt && !likt(nytt, min)) {
+        // Bytter admin aktivitet for en som er på en bane, må noen ta plassen først.
+        const naa = spillerNaa(id);
+        if (admin && naa && naa !== nytt.sone && avPaBane(id, nytt)) return;
+        await data.meldPa(okt.id, id, nytt, navn);
+        if (nytt.sone === 'niva') await settInnNye([id]); else if (nytt.sone === 'sosial') await settInnAmericano([id, ...nytt.med]);
+      }
     }
     // Den som kommer i pausen, må stå på listen for kvelden før han kan være med i del 2.
     if (fase === 'pause' && !min) await data.meldPa(okt.id, id, { sone: KOMMER, maate: null, ovelse: null, med: [] }, navn);

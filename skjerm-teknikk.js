@@ -3,17 +3,17 @@ import { esc, topp, toast, dialog, ikon, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg, hentRekker, settRekker } from './lager.js';
 import { data } from './data.js';
-import { OVELSER, finn, banenumre, banetekst } from './pamelding.js';
+import { OVELSER, finn, banetekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { lag } from './skjerm-bane.js';
 import { pluss } from './skjerm-niva.js';
-import { laasBaner } from './autobaner.js';
+import { laasBaner, numreI } from './autobaner.js';
 import { kveldens, ovelseslenke } from './skjerm-ovelser.js';
 import { settOpp, endret, oppdater, bytt, sluttbaner, resultat, ratingI, kategori, kategorinavn } from './teknikk.js';
 
 const ovelse = id => finn(OVELSER, id).navn;
 const pameldte = () => tilstand.pameldte.filter(p => p.sone === 'teknikk');
-const baner = () => banenumre(tilstand.okt.fordeling).teknikk;
+const baner = () => numreI(tilstand.okt).teknikk;
 const rating = (id, kat) => ratingI(tilstand.spillere.find(s => s.id === id), kat);
 
 function venter(tittel) {

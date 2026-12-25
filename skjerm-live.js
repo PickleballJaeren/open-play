@@ -5,7 +5,8 @@ import { hentMeg } from './lager.js';
 import { navn } from './skjerm-pamelding.js';
 import { NAVN, runderI, sekunder, trekk, rating } from './neste-runde.js';
 import { erFerdig, nokkel, res } from './runde.js';
-import { banerI, rangering, flytting } from './nivaspill.js';
+import { numreI } from './autobaner.js';
+import { baneneNaa, rangering, flytting } from './nivaspill.js';
 import { stillinger } from './nivagrupper.js';
 
 const pluss = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
@@ -13,17 +14,19 @@ const spilles = sone => tilstand.okt?.[sone]?.status === 'spiller' && runderI(so
 
 /** Banene i Nivåspill med rekkefølgen nå, og hvor hver spiller er på vei: { vei, til } eller null. */
 function nivaliste() {
-  const { siste } = tilstand.okt.niva, r = runderI('niva').at(-1), baner = banerI(r);
+  const { siste } = tilstand.okt.niva, r = runderI('niva').at(-1), baner = baneneNaa(r), numre = numreI(tilstand.okt).niva;
   // Er runden ferdig, vet vi hvor alle skal. Ellers går den beste opp og den siste ned.
   const neste = !siste && erFerdig(r) && sekunder('niva') !== null ? trekk('niva') : null, flytt = neste && flytting(r, neste);
+  // Er en bane stoppet, får de andre nye numre i neste runde.
+  const nr = i => numre[i] ?? baner[i].bane;
   return baner.map((b, i) => {
     const spilt = b.kamper.filter(k => res(r, k)).length, liste = rangering(r, b, rating);
     const vei = (x, plass) => (siste || !spilt ? null : flytt ? flytt[x.id] ?? null
-      : plass === 0 && i > 0 ? { vei: 'opp', til: baner[i - 1].bane } : plass === liste.length - 1 && i < baner.length - 1 ? { vei: 'ned', til: baner[i + 1].bane } : { vei: 'blir' });
+      : plass === 0 && i > 0 ? { vei: 'opp', til: nr(i - 1) } : plass === liste.length - 1 && i < baner.length - 1 ? { vei: 'ned', til: nr(i + 1) } : { vei: 'blir', til: nr(i), nytt: nr(i) !== b.bane });
     return { bane: b.bane, spilt, antall: b.kamper.length, liste: liste.map((x, p) => ({ ...x, flytt: vei(x, p) })) };
   });
 }
-const merke = f => (!f ? '' : f.vei === 'opp' ? `<span class="merke opp">↑ Bane ${f.til}</span>` : f.vei === 'ned' ? `<span class="merke ned">↓ Bane ${f.til}</span>` : f.vei === 'venter' ? '<span class="merke ned">Venter</span>' : '<span class="merke">Blir</span>');
+const merke = f => (!f ? '' : f.vei === 'opp' ? `<span class="merke opp">↑ Bane ${f.til}</span>` : f.vei === 'ned' ? `<span class="merke ned">↓ Bane ${f.til}</span>` : f.vei === 'venter' ? '<span class="merke ned">Venter</span>' : `<span class="merke">${f.til && f.vei === 'blir' && f.nytt ? `Bane ${f.til}` : 'Blir'}</span>`);
 
 /** De som er satt opp i en kamp uten resultat i den siste runden i Americano. */
 function mangler() {

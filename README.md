@@ -97,6 +97,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Nivå Americano: grupper etter testene, trekking og stilling per gruppe (testet) | `nivagrupper.js` |
 | Nivå Americano: admins side med gruppene | `skjerm-grupper.js` |
 | Automatisk banefordeling (testet) | `autobaner.js` |
+| Endre poeng og antall baner midt i en runde (testet) | `underveis.js` |
+| Når en spiller går eller kommer, og når en bane stoppes | `skjerm-underveis.js` |
 | Livetabellen i Nivåspill og Americano | `skjerm-live.js` |
 | Baner, opprykk og rating i Nivåspill (testet) | `nivaspill.js` |
 | Baner, sluttrekkefølge og rating i Teknikk (testet) | `teknikk.js` |
@@ -122,6 +124,8 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Nivå Americano er Sosial Americano med `delt: true` på treningen. Gruppene ligger i `grupper` på treningen, den sterkeste først, og bare admin kan endre dem. Alle gruppene er med i samme runde, og neste runde starter når alle banene er ferdige.
 - Øvelsene i Teknikk ligger i koden, så de koster ingen lesing. På treningen lagres bare øvelsene admin har krysset bort (`utelatt`). Hver ny trening starter med alle.
 - Banene fordeles automatisk så lenge `fordeling` er tom på treningen. Hver telefon regner da ut det samme fra påmeldingen, uten å lese eller lagre noe. Fordelingen lagres når admin endrer den selv, eller når den første aktiviteten starter. Spillerne ser banenumrene når påmeldingen er stengt.
+- Endringer midt i en runde gjelder med en gang. En kamp er enten spilt og har resultat, eller ikke spilt. Spilte kamper blir alltid stående, og resten på banen lages på nytt (`settBaner` i `nivaspill.js`). Er en bane stoppet, ligger de spilte kampene der fortsatt i runden og teller i ratingen.
+- Endrer admin antall baner etter start, lagres banenumrene i `banenr` på treningen, så ingen bane i bruk bytter nummer.
 - I Ferdighetstest velger admin hvilke tester som er med, og hvor mange hver spiller skal ta (`antallTester`). Paret velger selv hvilke, og appen foreslår dem færrest på banen har tatt.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.

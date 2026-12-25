@@ -201,6 +201,21 @@ test('Nivåspill: start, føring og neste runde', async () => {
   await assertSucceeds(setDoc(doc(s, nst(2)), nrunde(2)));
   await assertFails(setDoc(doc(s, rst(1)), runde(1)));
 });
+test('admin endrer poeng og baner midt i runden, og spillerne fører med den nye summen', async () => {
+  await medNiva();
+  const a = doc(admin(), nst(1)), s = doc(spiller('a'), nst(1)), foer = { resultat: { '1-1': { a: 6, b: 5 } }, sist: '1-1' };
+  await assertFails(updateDoc(s, foer));
+  await assertFails(updateDoc(s, { poeng: 11, summer: [15, 11, 7] }));
+  await assertSucceeds(updateDoc(a, { poeng: 11, summer: [15, 11, 7] }));
+  await assertSucceeds(updateDoc(s, foer));
+  await assertSucceeds(updateDoc(s, { resultat: { '1-1': { a: 9, b: 6 } }, sist: '1-1' }));
+  await assertFails(updateDoc(s, { resultat: { '1-1': { a: 9, b: 7 } }, sist: '1-1' }));
+  await assertFails(updateDoc(a, { summer: 'alt' }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { banenr: { niva: [1, 3], sosial: [4], teknikk: [], test: [] } }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { banenr: null }));
+  await assertFails(updateDoc(doc(admin(), O), { banenr: [1] }));
+  await assertFails(updateDoc(doc(spiller('a'), O), { banenr: null }));
+});
 test('Nivåspill: best av 3', async () => {
   await medNiva({ format: 'best3' });
   const r = doc(spiller('a'), nst(1)), g = [{ a: 11, b: 7 }, { a: 11, b: 9 }];

@@ -8,6 +8,9 @@ import { foreslaGruppebaner } from './nivagrupper.js';
 
 const startet = okt => SONER.some(s => okt[s.id]);
 
+/** Banenumrene til hver aktivitet. banenr finnes når admin har endret antallet underveis, så ingen bane i bruk bytter nummer. */
+export const numreI = okt => (okt?.fordeling && okt.banenr ? { ...banenumre(null), ...okt.banenr } : banenumre(okt?.fordeling));
+
 /** Treningen med banene som gjelder nå. auto er true når appen har fordelt dem. */
 export function medAutoBaner(okt, pameldte) {
   if (!okt || okt.fordeling || !pameldte || startet(okt)) return okt;
@@ -24,7 +27,7 @@ export function medAutoBaner(okt, pameldte) {
 export const laasBaner = okt => (okt.auto ? { fordeling: okt.fordeling, ...(okt.delt && okt.grupper ? { grupper: okt.grupper } : {}) } : {});
 
 /** Banenumrene spillerne kan se. Før påmeldingen er stengt, kan de endre seg, og da vises ingen. */
-export const synligeBaner = okt => banenumre(okt.apen && !startet(okt) ? null : okt.fordeling);
+export const synligeBaner = okt => (okt.apen && !startet(okt) ? banenumre(null) : numreI(okt));
 
 /** Har admin bestemt baner som ikke lenger passer, der det automatiske forslaget er bedre? */
 export function passerIkke(okt, pameldte) {
