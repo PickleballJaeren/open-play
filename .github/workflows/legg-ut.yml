@@ -1,0 +1,69 @@
+name: Test og legg ut
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Kjør testene
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npm install --no-audit --no-fund
+      - run: npm install --global firebase-tools@16.0.1
+      - run: npm test
+      - run: npm run test:regler
+
+  legg-ut:
+    name: Legg ut appen
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    concurrency: legg-ut
+    steps:
+      # Appen ligger i en egen mappe, så den midlertidige tilgangen fra Google aldri blir lagt ut.
+      - uses: actions/checkout@v7
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --global firebase-tools@16.0.1
+      - name: Merk utgaven
+        working-directory: app
+        run: |
+          sed -i -E "s/^const VERSJON = ([0-9]+);/const VERSJON = '\1-${GITHUB_SHA::7}';/" sw.js
+          grep "${GITHUB_SHA::7}" sw.js
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: open-play-jaeren
+          workload_identity_provider: projects/259300108268/locations/global/workloadIdentityPools/github/providers/open-play
+          service_account: github-utlegging@open-play-jaeren.iam.gserviceaccount.com
+      - name: Legg ut
+        working-directory: app
+        run: firebase deploy --only hosting,firestore --project open-play-jaeren --non-interactive
+      - name: Sjekk at den nye utgaven er ute
+        run: |
+          for i in 1 2 3 4 5 6; do
+            curl -fsS "https://open-play-jaeren.web.app/sw.js" | grep "${GITHUB_SHA::7}" && exit 0
+            sleep 10
+          done
+          echo "Den nye utgaven vises ikke på nettet ennå." && exit 1
