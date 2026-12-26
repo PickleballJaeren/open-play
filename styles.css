@@ -160,6 +160,7 @@ dialog form{display:flex;flex-direction:column;gap:14px}
 .forsokene{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.forsokene button{height:72px;padding:0;border:2px solid var(--kant);border-radius:14px;background:var(--flate);font:500 24px var(--tall)}.forsokene small{display:block;font:14px 'DM Sans',sans-serif;color:var(--dempet)}.forsokene [aria-pressed=true]{border-color:var(--gul);background:#2a2612}
 .taster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.taster button{min-height:54px;border:1px solid var(--kant);border-radius:12px;background:var(--flate);font:500 22px var(--tall)}.taster .neste{background:var(--bla);border-color:var(--bla)}.taster .neste,.taster .slett{font:600 17px 'DM Sans',sans-serif}
 .testrad{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;border:1px solid var(--kant);border-radius:12px;background:var(--flate)}.testrad label{flex:1;min-width:0;margin:0;font-size:16px;font-weight:400;color:var(--tekst);overflow-wrap:anywhere}.testrad input{width:84px;min-height:46px;padding:0 6px;text-align:center;font:500 20px var(--tall)}.testrad input::placeholder{font-size:14px;color:var(--dempet)}
+.poengtabell{width:100%;border-collapse:collapse;margin-bottom:8px}.poengtabell th{font-size:14px;text-align:left;color:var(--dempet)}.poengtabell td{padding:6px 0;border-top:1px solid var(--kant);font:500 16px var(--tall)}
 /* Ferdighetstest som aktivitet */
 .soner:has(.test),a.soner:has(.test),.fordeling:has(.test){grid-template-columns:repeat(auto-fit,minmax(116px,1fr))}
 .testplan strong{font-size:20px}.testvalgt[aria-pressed=true]{border-color:var(--test);background:#0c2a40}
@@ -233,6 +234,7 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1.2);padding:calc(var
 .gruppe summary{min-height:64px}.gruppe summary strong{font-size:18px}
 .grupperad{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 0;border:0;border-top:1px solid var(--kant);background:none;text-align:left}.grupperad .vokser{flex:1;min-width:0;overflow-wrap:anywhere}.gruppe>p{padding:8px 0}
 .varselkort .steg{border-color:#8a7a3a}
+.grense{padding:8px 12px;border-left:3px solid var(--gul);font-size:15px}.anslag{font-size:14px;color:var(--dempet)}
 /* Når spillerne velger tester selv */
 .velgere:has(label:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
 .testene .velgere{margin:8px 0}

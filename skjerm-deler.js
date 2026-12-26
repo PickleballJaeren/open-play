@@ -342,7 +342,7 @@ export const delerValg = {
       await vent(() => tilstand.okt?.id === okt2.id && tilstand.pameldte && tilstand.runder);
       const feil = [];
       for (const s of SONER.map(x => x.id).filter(x => fordeling[x])) {
-        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (s === 'sosial' && okt2.delt) feil.push('Sett opp gruppene før du starter Nivå Americano.'); else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s), laasBaner(tilstand.okt)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
+        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (s === 'sosial' && okt2.delt) feil.push('Sett opp nivåene før du starter Nivå Americano.'); else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s), laasBaner(tilstand.okt)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
       }
       toast(feil.length ? feil.join(' ') : 'Del 2 er i gang');
     });

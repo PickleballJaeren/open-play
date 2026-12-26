@@ -47,7 +47,7 @@ function kort(sone) {
       const n = pameldte.filter(p => p.sone === sone).length, f = okt.format;
       const format = sone === 'niva' ? (f.niva === 'best3' ? 'best av 3' : `${f.poengNiva} poeng per kamp`) : `${f.poengSosial} poeng per kamp`;
       return `<p>${n} ${n === 1 ? 'spiller' : 'spillere'}${okt.fordeling?.[sone] ? `, ${banetekst(numreI(okt)[sone]).toLowerCase()}` : ''}, ${format}.</p>
-        ${nei ? `<p class="varsel">${nei}</p>` : ''}${delt(sone) ? `<a class="knapp ${nei ? 'hoved' : ''}" href="#${okt.grupper?.length && okt.fordeling?.sosial ? 'grupper' : 'baner'}">${okt.grupper?.length && okt.fordeling?.sosial ? 'Gruppene' : 'Fordel baner'}</a>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}`;
+        ${nei ? `<p class="varsel">${nei}</p>` : ''}${delt(sone) ? `<a class="knapp ${nei ? 'hoved' : ''}" href="#${okt.grupper?.length && okt.fordeling?.sosial ? 'grupper' : 'baner'}">${okt.grupper?.length && okt.fordeling?.sosial ? 'Nivåene' : 'Fordel baner'}</a>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}`;
     }
     if (okt[sone].status === 'ferdig') {
       return `<p>Avsluttet etter ${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}.</p>
@@ -86,7 +86,7 @@ export function styr(sone) {
   <p>${status(sone, r)}</p>${livelenke(sone)}${delt(sone) ? gruppevarsel() : ''}${sone === 'niva' ? nivabaner(r) : kampliste(r)}
   ${videre(sone, r)}
   <label class="kryss kort"><input type="checkbox" data-gjor="sisteRunde" data-id="${sone}" ${okt[sone].siste ? 'checked' : ''}><span>Dette er siste runde</span></label>
-  <div class="stabel">${delt(sone) ? lenke('#grupper', 'Gruppene', 'Flytt spillere, eller plasser dem som kom sent') : ''}${lenke('#pameldte', 'Spillere', sone === 'niva' ? 'Legg til eller ta ut. Gjelder med en gang' : 'Legg til eller ta ut')}
+  <div class="stabel">${delt(sone) ? lenke('#grupper', 'Nivåene', 'Flytt spillere, eller plasser dem som kom sent') : ''}${lenke('#pameldte', 'Spillere', sone === 'niva' ? 'Legg til eller ta ut. Gjelder med en gang' : 'Legg til eller ta ut')}
     ${erFerdig(r) ? '' : lenke(`#bytt/${sone}`, 'Endre banene', 'Bytt ut, bytt plass eller flytt spillere i denne runden')}
     ${lenke('#baner', 'Baner og poeng per kamp', 'Gjelder med en gang')}
     ${lenke(RESULTAT[sone], sone === 'niva' ? 'Tidligere runder' : 'Stillingen og tidligere runder', 'Trykk på en kamp for å rette den')}</div>

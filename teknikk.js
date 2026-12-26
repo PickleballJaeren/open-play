@@ -16,6 +16,11 @@ export function allround(spiller) {
   const v = Object.values(spiller?.teknikk?.rating ?? {});
   return v.length < MIN_ALLROUND ? null : Math.round(v.reduce((s, x) => s + x, 0) / v.length);
 }
+/** Det samme uten Skinny Singles, for den sier mindre om double. Brukes til å dele inn nivåene i Nivå Americano. */
+export function allroundDouble(spiller) {
+  const { singles, ...rating } = spiller?.teknikk?.rating ?? {};
+  return allround({ teknikk: { rating } });
+}
 export const kategori = ovelse => finn(OVELSER, ovelse).kat;
 export const kategorinavn = kat => finn(KATEGORIER, kat).navn;
 

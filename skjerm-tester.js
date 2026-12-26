@@ -9,7 +9,7 @@ import { navnefeil, sokSpillere } from './navn.js';
 import { faner } from './skjerm-profil.js';
 import { testokt, paTestbane } from './skjerm-testbane.js';
 import { tegninger } from './testtegning.js';
-import { SERIER, MINST, MAKS, SLAG, DINKER, TOTALT, TOTALNAVN, TESTER, STANDARD, test, vis, pluss, ferdige, poeng, detaljer, oversikt, sisteTester, scorekort, maal, fokus, sorterTester, resultat, lesFelt, grensefeil } from './tester.js';
+import { SERIER, MINST, MAKS, SLAG, DINKER, TOTALT, TOTALNAVN, TESTER, STANDARD, test, vis, pluss, ferdige, detaljer, oversikt, sisteTester, scorekort, maal, fokus, sorterTester, resultat, lesFelt, grensefeil, poengFor, nivatekst, snittekst, poengtabell } from './tester.js';
 
 const kortdato = d => datotekst(d).split(' ').slice(1).join(' ');
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
@@ -83,9 +83,9 @@ function kortet(id, jeg) {
     if (!o) return `<section class="kort testkort"><div class="rad"><h3 class="testnavn vokser">${t.navn}</h3><span class="brikke dempet">Ikke tatt</span></div><p class="dempet liten">${t.tekst}</p></section>`;
     const d = detaljer(o.siste);
     return `<a class="kort testkort" href="#testhistorikk/${t.id}:${encodeURIComponent(id)}"><div class="rad"><h3 class="testnavn vokser">${t.navn}</h3><strong class="testtall">${vis(o.siste.verdi)}</strong></div>
-      ${strek(o.siste.verdi)}<p class="dempet liten">${endring(o.siste, o.forrige)}${d && t.id !== 'drop' && t.id !== 'block' ? `. ${d}` : ''}</p></a>`;
+      ${strek(o.siste.verdi)}<p class="dempet liten">${[nivatekst(o.siste), t.id === 'block' ? snittekst(o.siste) : t.id === 'drop' ? '' : d || snittekst(o.siste), endring(o.siste, o.forrige)].filter(Boolean).join('. ')}</p></a>`;
   }).join('')}
-  <p class="dempet liten">Hver test gir inntil ${MAKS} poeng. Totalen bruker siste resultat i hver test. Testene påvirker ikke ratingen.</p>
+  <p class="dempet liten">Hver test gir inntil ${MAKS} poeng. Totalen bruker siste resultat i hver test. Testene påvirker ikke ratingen. Nivået er et anslag, ikke en offisiell rating, og vises når alle fem seriene er ført.</p>
   ${jeg ? '<div class="bunn"><a class="knapp hoved" href="#tatest">Ta en test</a></div>' : ''}`;
 }
 
@@ -107,7 +107,7 @@ export function testhistorikk(hva = '', ny) {
   const o = oversikt(hentet.liste, tid), jeg = id === hentMeg();
   return `${topp(t.navn, navn(id), `#profiltester/${encodeURIComponent(id)}`)}
   ${o ? `<section class="kort">${graf(t, o.alle)}</section>
-  <ol class="stilling">${[...o.alle].reverse().map(r => `<li><span class="vokser">${kortdato(r.dato)}<br><span class="dempet liten">${detaljer(r) || 'Bare snittet er ført'}${r.selv ? '' : ', av admin'}</span></span><span class="tall">${vis(r.verdi)}</span>${kanSlette(r) ? `<button class="knapp smal fare" data-gjor="slettTest" data-id="${esc(r.id)}" aria-label="Slett testen ${kortdato(r.dato)}">Slett</button>` : ''}</li>`).join('')}</ol>` : '<p class="kort">Ingen tester ennå.</p>'}
+  <ol class="stilling">${[...o.alle].reverse().map(r => `<li><span class="vokser">${kortdato(r.dato)}<br><span class="dempet liten">${[detaljer(r) || `${snittekst(r)}, bare snittet er ført`, nivatekst(r)].filter(Boolean).join('. ')}${r.selv ? '' : ', av admin'}</span></span><span class="tall">${vis(r.verdi)}</span>${kanSlette(r) ? `<button class="knapp smal fare" data-gjor="slettTest" data-id="${esc(r.id)}" aria-label="Slett testen ${kortdato(r.dato)}">Slett</button>` : ''}</li>`).join('')}</ol>` : '<p class="kort">Ingen tester ennå.</p>'}
   ${jeg ? `<div class="bunn"><a class="knapp hoved" href="#testregler/${tid}">Ta testen${o ? ' på nytt' : ''}</a></div>` : ''}`;
 }
 
@@ -122,12 +122,12 @@ export function testregler(id, ny) {
   if (!t) return tatest();
   const nei = venter(hentMeg(), ny, t.navn);
   if (nei) return nei;
-  const mater = id === 'crosscourt' ? 'makkeren' : 'mater';
   return `${topp(t.navn, 'Slik gjør du testen', '#tatest')}
   ${tegninger[id]()}
   ${id === 'crosscourt' ? '<p class="dempet liten">Er dere to par på banen, dinker dere i kryss. Treffer ballene hverandre, start på nytt og tell videre der du var.</p>' : ''}
   <ol class="kort regler">${t.regler.map(r => `<li>${r}</li>`).join('')}</ol>
-  <section class="kort"><h3>${id === 'crosscourt' ? 'Eksempel' : `Hvis ${mater} bommer`}</h3><p>${id === 'crosscourt' ? 'Snitt på 18 dinker gir 6,0 poeng.' : 'Det teller ikke. Ta slaget om igjen.'}</p></section>
+  ${id === 'crosscourt' ? '' : '<section class="kort"><h3>Hvis mater bommer</h3><p>Det teller ikke. Ta slaget om igjen.</p></section>'}
+  <details><summary>Slik blir poengene</summary><table class="poengtabell"><thead><tr><th>${id === 'crosscourt' ? 'Snitt på rad' : 'Snitt av 10'}</th><th>Poeng</th><th>Omtrent nivå</th></tr></thead><tbody>${poengtabell(id).map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="dempet liten">Nivået er et anslag, ikke en offisiell rating.</p></details>
   <div class="bunn"><a class="knapp hoved" href="#testfor/${id}">${pabegynt(utkast(id)) ? 'Fortsett testen' : 'Start testen'}</a></div>`;
 }
 
@@ -149,7 +149,7 @@ export function testfor(id, ny) {
   if (!t) return tatest();
   const nei = venter(hentMeg(), ny, t.navn);
   if (nei) return nei;
-  const u = utkast(id), { forsok, fh } = ferdige(id, u), p = poeng(id, forsok), ord = id === 'crosscourt' ? 'Forsøk' : 'Serie';
+  const u = utkast(id), { forsok, fh } = ferdige(id, u), p = poengFor(id, forsok), ord = id === 'crosscourt' ? 'Forsøk' : 'Serie';
   const knapper = (felt, maks) => `<div class="serietall ${maks < 10 ? 'seks' : ''}">${Array.from({ length: maks + 1 }, (_, n) => `<button data-gjor="testTall" data-test="${id}" data-steg="${felt}" data-id="${n}" aria-pressed="${u[felt][u.i] === String(n)}">${n}</button>`).join('')}</div>`;
   return `${topp(t.navn, `Før etter ${id === 'crosscourt' ? 'hvert forsøk' : 'hver serie'}`, `#testregler/${id}`)}
   <div class="forsokene" role="group" aria-label="${ord}">${Array.from({ length: SERIER }, (_, i) => `<button data-gjor="testVelg" data-test="${id}" data-id="${i}" aria-pressed="${i === u.i}"><small>${ord} ${i + 1}</small>${u.fh ? (heltFort(u, i) ? Number(u.fh[i]) + Number(u.bh[i]) : '–') : u.forsok[i] === '' ? '–' : u.forsok[i]}</button>`).join('')}</div>
@@ -168,7 +168,7 @@ export function testresultat(id, ny) {
   if (!o) return testregler(id);
   const { siste, forrige, beste } = o, s = scorekort(sisteTester(hentet.liste), grenser), linje = (a, b, kl = '') => `<div class="rad"><span class="vokser dempet">${a}</span><span class="tall ${kl}">${b}</span></div>`;
   return `${topp(t.navn, 'Resultatet er lagret', '#profiltester')}
-  <section class="plakat testplakat"><strong>${!forrige ? 'Din første test' : beste ? 'Ditt beste så langt' : 'Bra jobbet'}</strong><span class="plakatstor">${vis(siste.verdi)}</span><strong>${detaljer(siste)}</strong></section>
+  <section class="plakat testplakat"><strong>${!forrige ? 'Din første test' : beste ? 'Ditt beste så langt' : 'Bra jobbet'}</strong><span class="plakatstor">${vis(siste.verdi)}</span><strong>${[id === 'crosscourt' || id === 'grunnslag' ? detaljer(siste) : snittekst(siste), nivatekst(siste)].filter(Boolean).join('<br>')}</strong></section>
   <section class="kort stabel">${forrige ? linje('Forrige gang', vis(forrige.verdi)) + linje('Endring', pluss(siste.verdi - forrige.verdi), siste.verdi > forrige.verdi ? 'framgang' : '') : ''}${linje('Mål neste gang', vis(maal(siste.verdi)))}${s ? linje(`Totalt, ${s.navn}`, `${vis(s.sum)} av ${TOTALT}`) : ''}</section>
   <p>Vil du bli bedre på dette? Velg <strong>${finn(OVELSER, t.ovelse).navn}</strong> i Teknikk.</p>
   <div class="bunn">${paTestbane(hentMeg()) ? '<a class="knapp" href="#profiltester">Til min utvikling</a><a class="knapp hoved" href="#testbane">Tilbake til banen</a>' : '<a class="knapp" href="#tatest">Ta en test til</a><a class="knapp hoved" href="#profiltester">Til min utvikling</a>'}</div>`;
@@ -194,7 +194,7 @@ export function testkveld(_, ny) {
   const t = test(valgtTest);
   return `${topp('Registrer tester', 'Admin')}
   <div class="velger to" role="group" aria-label="Test">${TESTER.map(x => `<button data-gjor="testkveldVelg" data-id="${x.id}" aria-pressed="${x.id === valgtTest}">${x.navn}</button>`).join('')}</div>
-  <p class="dempet liten">${t.id === 'crosscourt' ? `Skriv snittet av antall dinker, fra 0 til ${DINKER}. Appen regner om til poeng.` : `Skriv snittet av seriene, fra 0 til ${MAKS}, for eksempel 6,4.`} Tomme felt lagres ikke.</p>
+  <p class="dempet liten">${t.id === 'crosscourt' ? `Skriv snittet av antall dinker, fra 0 til ${DINKER}. Appen regner om til poeng.` : `Skriv snittet av seriene, fra 0 til ${MAKS}, for eksempel 6,4.${t.id === 'block' ? ' Appen regner om til poeng.' : ''}`} Tomme felt lagres ikke.</p>
   <div><label for="testsok">Søk etter navn</label><input id="testsok" type="search" autocomplete="off" value="${esc(sok)}"></div>
   <ul class="liste" id="testliste">${rader()}</ul>
   <button class="knapp" data-gjor="testkveldNy">Legg til ny spiller</button><a class="knapp" href="#testgrenser">Kategorier</a>

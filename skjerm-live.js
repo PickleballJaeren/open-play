@@ -45,7 +45,7 @@ function ligger(sone) {
   }
   const min = stillinger(runderI('sosial'), tilstand.okt).find(x => x.liste.some(y => y.id === id));
   if (!min?.liste.some(x => x.poeng)) return null;
-  return `Du er nummer ${min.liste.find(x => x.id === id).plass} av ${min.liste.length}${min.navn && min.navn !== 'Uten gruppe' ? ` i ${min.navn.toLowerCase()}` : ''}`;
+  return `Du er nummer ${min.liste.find(x => x.id === id).plass} av ${min.liste.length}${min.navn && min.navn !== 'Uten nivå' ? ` på ${min.navn.toLowerCase()}` : ''}`;
 }
 /** Knappen til livetabellen. Tom når aktiviteten ikke er i gang. */
 export const livelenke = (sone, medNavn) => (spilles(sone) ? `<a class="valg livelenke" href="#live/${sone}"><i aria-hidden="true"></i><span class="vokser"><strong>Livetabell${medNavn ? `, ${NAVN[sone]}` : ''}</strong><br><span class="dempet liten">${ligger(sone) ?? 'Se hvordan alle ligger an'}</span></span>${ikon('videre')}</a>` : '');

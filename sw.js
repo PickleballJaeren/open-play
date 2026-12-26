@@ -1,6 +1,6 @@
 // Gjør at appen åpner med en gang, også uten nett eller med dårlig nett.
 // Appen leses alltid fra kopien på telefonen. Øk derfor VERSJON hver gang en fil endres, ellers får ingen endringen.
-const VERSJON = 22;
+const VERSJON = 23;
 const CACHE = `openplay-${VERSJON}`;
 const FAST = 'openplay-fast';   // Firebase-biblioteket: adressen har versjon og endres aldri
 const BIBLIOTEK = ['app', 'auth', 'firestore', 'functions'].map(d => `https://www.gstatic.com/firebasejs/13.4.0/firebase-${d}.js`);   // samme adresser som i data-firebase.js

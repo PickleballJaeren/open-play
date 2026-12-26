@@ -104,8 +104,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Ferdighetstest som aktivitet: par og halve baner (testet) | `testbane.js` |
 | Ferdighetstest som aktivitet: banen din og admins styring | `skjerm-testbane.js` |
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
-| Nivå Americano: grupper etter testene, trekking og stilling per gruppe (testet) | `nivagrupper.js` |
-| Nivå Americano: admins side med gruppene | `skjerm-grupper.js` |
+| Nivå Americano: nivåer etter Allround eller testene, trekking og stilling per gruppe (testet) | `nivagrupper.js` |
+| Nivå Americano: admins side med nivåene | `skjerm-grupper.js` |
 | Automatisk banefordeling (testet) | `autobaner.js` |
 | Endre poeng og antall baner midt i en runde (testet) | `underveis.js` |
 | Når en spiller går eller kommer, og når en bane stoppes | `skjerm-underveis.js` |
@@ -129,9 +129,9 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Mens påmeldingen er åpen, kan alle også melde på og av andre. Det trengs for at en venn eller gruppe skal bli med samtidig. Når den er stengt, kan bare admin.
 - Den som velger en venn eller en fast gruppe, melder på alle samtidig. Alle i paret kan gå over til Miks meg med én knapp, og da gjør de andre det også. Har noen alt valgt Miks meg, kan bare admin sette dem i et par.
 - I en todelt trening er hver del en egen trening i databasen, koblet med feltet `kveld`. For del 2 lagres bare det spillerne velger selv. Resten regnes ut fra del 1, og skrives når admin starter del 2.
-- Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. De styrer bare hvilke kategorier i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
+- Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. I databasen ligger det som ble ført. Appen regner om til poeng når resultatet vises (`TRINN` i `tester.js`), så 4, 6, 7 og 8 poeng er omtrent nivå 3.0, 3.5, 4.0 og 4.5 i alle testene. Endres trinnene, følger gamle resultater med. Nivået er et anslag, ikke en offisiell rating. De styrer bare hvilke kategorier i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
 - Testresultater fra før versjon 14 ligger fortsatt i databasen, men vises ikke, for de kan ikke sammenlignes med de nye. Gamle treninger med Volley Reset og Volley Drive vises med de gamle navnene.
-- Nivå Americano er Sosial Americano med `delt: true` på treningen. Gruppene ligger i `grupper` på treningen, den sterkeste først, og bare admin kan endre dem. Alle gruppene er med i samme runde, og neste runde starter når alle banene er ferdige.
+- Nivå Americano er Sosial Americano med `delt: true` på treningen. Spillerne deles inn etter Allround uten Skinny Singles. Mangler den, brukes ferdighetstestene som anslag, og mangler begge, plasserer admin. Lagene trekkes så jevne som mulig etter nivåtallene (`styrke`) som ble lagret sammen med gruppene. Gruppene, som spillerne ser som Nivå 1, 2 og 3, ligger i `grupper` på treningen, den sterkeste først, og bare admin kan endre dem. Alle gruppene er med i samme runde, og neste runde starter når alle banene er ferdige.
 - Øvelsene i Teknikk ligger i koden, så de koster ingen lesing. På treningen lagres bare øvelsene admin har krysset bort (`utelatt`). Hver ny trening starter med alle.
 - Banene fordeles automatisk så lenge `fordeling` er tom på treningen. Hver telefon regner da ut det samme fra påmeldingen, uten å lese eller lagre noe. Fordelingen lagres når admin endrer den selv, eller når den første aktiviteten starter. Spillerne ser banenumrene når påmeldingen er stengt.
 - Endringer midt i en runde gjelder med en gang. En kamp er enten spilt og har resultat, eller ikke spilt. Spilte kamper blir alltid stående, og resten på banen lages på nytt (`settBaner` i `nivaspill.js`). Er en bane stoppet, ligger de spilte kampene der fortsatt i runden og teller i ratingen.

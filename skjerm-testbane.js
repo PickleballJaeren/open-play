@@ -8,7 +8,7 @@ import { banetekst, datotekst } from './pamelding.js';
 import { laasBaner, numreI } from './autobaner.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { rating } from './neste-runde.js';
-import { TESTER, vis, pluss, testkrav, testplan, sorterTester } from './tester.js';
+import { TESTER, vis, pluss, testkrav, testplan, sorterTester, omregnet, nivatekst } from './tester.js';
 import { settOppTest, endretTest, oppdaterTest, byttTest, halvdel, banenr, tatt, erFerdigMed, foreslaRekke } from './testbane.js';
 import { minOversikt } from './skjerm-tester.js';
 
@@ -36,7 +36,7 @@ export function folgTester(skjerm, id) {
   folger = vil; av = null; resultater = null; feil = null;
   if (!vil) return;
   let straks = true;
-  av = data.lyttTester(okt.id, ider, liste => { if (folger !== vil) return; resultater = liste; if (!straks) tilstand.tegn(); }, e => { feil = feiltekst(e); tilstand.tegn(); });
+  av = data.lyttTester(okt.id, ider, liste => { if (folger !== vil) return; resultater = liste.map(omregnet); if (!straks) tilstand.tegn(); }, e => { feil = feiltekst(e); tilstand.tegn(); });
   straks = false;
 }
 
@@ -122,7 +122,7 @@ function ferdig(tester, mine, andre, styr) {
   <section class="plakat test"><div class="plakattittel">Du er ferdig</div><strong>${flere.length ? `${tatte.length} ${tatte.length === 1 ? 'test' : 'tester'}` : tester.length === 1 ? 'Testen' : tester.length === 2 ? 'Begge testene' : 'Alle testene'} er lagret</strong></section>
   ${tatte.map(t => {
     const r = mine[t.id], forrige = minOversikt(t.id)?.forrige;
-    return `<section class="kort"><div class="rad"><h3 class="testnavn vokser">${t.navn}</h3><strong class="testtall">${vis(r.verdi)}</strong></div>${forrige ? `<p class="liten ${r.verdi > forrige.verdi ? 'framgang' : 'dempet'}">${pluss(r.verdi - forrige.verdi)} siden sist</p>` : ''}</section>`;
+    return `<section class="kort"><div class="rad"><h3 class="testnavn vokser">${t.navn}</h3><strong class="testtall">${vis(r.verdi)}</strong></div>${nivatekst(r) ? `<p class="liten dempet">${nivatekst(r)}</p>` : ''}${forrige ? `<p class="liten ${r.verdi > forrige.verdi ? 'framgang' : 'dempet'}">${pluss(r.verdi - forrige.verdi)} siden sist</p>` : ''}</section>`;
   }).join('')}
   ${venter_.length ? `<section class="kort"><strong>${esc(og(venter_.map(([id, n]) => `${fornavn(id)} har ${n === 1 ? 'én test' : `${n} tester`} igjen`)))}</strong><p>Bli med til alle er ferdige, så dere har noen å slå med.</p></section>` : ''}
   ${flere.length ? `<div class="testrader"><h3>Har dere tid til en til?</h3>${flere.map(t => `<a class="kort rad" href="#testregler/${t.id}"><strong class="vokser">${t.navn}</strong>${ikon('videre')}</a>`).join('')}</div>` : ''}

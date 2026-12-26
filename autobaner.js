@@ -20,7 +20,7 @@ export function medAutoBaner(okt, pameldte) {
   const g = okt.grupper ?? [];
   if (g.length && g.reduce((s, x) => s + x.baner, 0) === fordeling.sosial) return ny;
   const baner = foreslaGruppebaner(fordeling.sosial);
-  return { ...ny, grupper: baner.map((b, i) => ({ baner: b, spillere: baner.length === g.length ? g[i].spillere : [] })) };
+  return { ...ny, grupper: baner.map((b, i) => ({ ...(baner.length === g.length ? g[i] : { spillere: [] }), baner: b })) };
 }
 
 /** Feltene som lagres når den første aktiviteten starter. Tomt når banene alt er bestemt. */

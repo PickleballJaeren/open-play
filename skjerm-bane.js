@@ -30,7 +30,7 @@ export function kampliste(r) {
     return `<li>${kan ? `<a class="valg" href="${poenglenke(r, k)}" aria-label="Bane ${k.bane}, ${res ? 'rett' : 'før'} poeng">${inne}</a>` : `<div class="valg">${inne}</div>`}</li>`;
   }).join('')}</ul>`;
   const nr = [...new Set(r.kamper.map(k => gruppeAv(okt.grupper, k.a[0])))].sort((a, b) => a - b);
-  const delt = okt.delt && nr.length > 1 ? nr.map(i => `<section class="stabel"><h3>${i < 0 ? 'Uten gruppe' : gruppenavn(i)}</h3>${liste(r.kamper.filter(k => gruppeAv(okt.grupper, k.a[0]) === i))}</section>`).join('') : liste(r.kamper);
+  const delt = okt.delt && nr.length > 1 ? nr.map(i => `<section class="stabel"><h3>${i < 0 ? 'Uten nivå' : gruppenavn(i)}</h3>${liste(r.kamper.filter(k => gruppeAv(okt.grupper, k.a[0]) === i))}</section>`).join('') : liste(r.kamper);
   return `${delt}${r.hviler.length ? `<p class="dempet liten">Hviler: ${lag(r.hviler)}</p>` : ''}`;
 }
 
@@ -52,7 +52,7 @@ export function bane() {
   const { okt } = tilstand, runder = runderI('sosial'), id = hentMeg(), r = runder.at(-1), k = minKamp(r, id);
   if (okt.sosial.status === 'ferdig') return stilling();
   const ferdig = erFerdig(r), res = k && r.resultat[k.bane], g = okt.delt ? gruppeAv(okt.grupper, id) : -1, under = `${g < 0 ? '' : `${gruppenavn(g)} · `}Runde ${r.nr} · ${NAVN.sosial}`;
-  const min = minStilling(runder, id), hvilken = min?.navn && min.navn !== 'Uten gruppe' ? ` i ${min.navn.toLowerCase()}` : '';
+  const min = minStilling(runder, id), hvilken = min?.navn && min.navn !== 'Uten nivå' ? ` på ${min.navn.toLowerCase()}` : '';
   const slutt = ferdig ? `${teller(r)}${sekunder('sosial') === null ? `<p class="kort">${okt.sosial.siste ? 'Det var siste runde. Takk for i kveld!' : 'Runden er ferdig. Vent på admin.'}</p>` : ''}
     ${min ? `<h3>Stillingen${hvilken} etter runde ${r.nr}</h3>${tabell(min.liste)}` : ''}` : '';
   const stillinglenke = `<a class="knapp" href="#stilling">Alle banene og tidligere runder</a>`;
@@ -60,7 +60,7 @@ export function bane() {
     const hviler = r.hviler.includes(id);
     return `${topp(hviler ? 'Du hviler' : NAVN.sosial, under)}
     ${livelenke('sosial')}${ferdig ? '' : `<section class="plakat sosial"><strong>${hviler ? `Du hviler i runde ${r.nr}` : 'Du er ikke med i denne runden'}</strong>
-      <span>${hviler ? `Du får ${hvilepoeng(r)} poeng når runden er ferdig, og er med igjen snart.` : tilstand.pameldte?.some(p => p.id === id && p.sone === 'sosial') ? (okt.delt && g < 0 ? 'Du er påmeldt, men har ikke fått gruppe ennå. Snakk med admin.' : `Du er med fra runde ${r.nr + 1}.`) : 'Snakk med admin hvis du vil være med.'}</span></section>`}
+      <span>${hviler ? `Du får ${hvilepoeng(r)} poeng når runden er ferdig, og er med igjen snart.` : tilstand.pameldte?.some(p => p.id === id && p.sone === 'sosial') ? (okt.delt && g < 0 ? 'Du er påmeldt, men har ikke fått nivå ennå. Snakk med admin.' : `Du er med fra runde ${r.nr + 1}.`) : 'Snakk med admin hvis du vil være med.'}</span></section>`}
     ${slutt || kampliste(r)}<div class="bunn">${stillinglenke}</div>`;
   }
   const [mitt, deres] = k.a.includes(id) ? [k.a, k.b] : [k.b, k.a];
@@ -91,7 +91,7 @@ export function stilling() {
   const vinnere = min ?? (alle.length === 1 ? alle[0] : null), forst = vinnere?.liste.filter(x => x.plass === 1);
   const vis = [...runder].reverse();
   return `${topp(slutt ? 'Kveldens resultat' : 'Stillingen', `${NAVN.sosial}, ${slutt ? `${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}` : `runde ${r.nr}`}`)}
-  ${slutt && vinnere ? `<section class="plakat sosial"><strong>Flest poeng${vinnere.navn ? ` i ${vinnere.navn.toLowerCase()}` : ''}</strong><span class="plakattittel">${lag(forst.map(x => x.id))}</span><span>${forst[0].poeng} poeng${forst.length > 1 ? ' hver' : ''}</span></section>` : ''}
+  ${slutt && vinnere ? `<section class="plakat sosial"><strong>Flest poeng${vinnere.navn ? ` på ${vinnere.navn.toLowerCase()}` : ''}</strong><span class="plakattittel">${lag(forst.map(x => x.id))}</span><span>${forst[0].poeng} poeng${forst.length > 1 ? ' hver' : ''}</span></section>` : ''}
   ${alle.map(x => (x.navn ? `<section class="stabel"><h2 class="sosialtekst">${x.navn}</h2>${tabell(x.liste)}</section>` : tabell(x.liste))).join('')}
   <p class="dempet liten">Hvile gir halvparten av poengene i en kamp, rundet opp. ${NAVN.sosial} påvirker ingen rating.</p>
   ${vis.map((x, i) => `<details ${i === 0 && !slutt ? 'open' : ''}><summary>Runde ${x.nr}</summary>${kampliste(x)}</details>`).join('')}

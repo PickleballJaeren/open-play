@@ -194,7 +194,7 @@ export function meldtest(id = hentMeg(), ny) {
 const SLIK = {
   niva: 'De med høyest rating starter på bane 1. På banen spiller du én kamp sammen med hver av de andre. Vinneren av banen rykker opp, og den siste rykker ned.',
   sosial: 'Når admin starter treningen, viser appen bane og motstandere. Dere trenger ikke avtale noe på forhånd.',
-  delt: 'Admin deler spillerne i grupper på omtrent samme nivå. Du spiller Americano i gruppen din hele tiden, med ny makker i hver kamp. Når admin starter, viser appen gruppe, bane og motstandere.',
+  delt: 'Spillerne deles i nivåer etter Allround-ratingen i Teknikk. Du spiller Americano på nivået ditt, med ny makker i hver kamp og så jevne lag som mulig. Når admin starter, viser appen nivå, bane og motstandere.',
   teknikk: 'To par deler en pickleballbane, med hver sin halvdel. Når admin starter treningen, ser du hvilken halvdel du begynner på.',
   test: 'To og to deler en halv bane. Når admin starter, ser du banen og makkeren din. Dere fører hver deres resultat på hver sin telefon.',
 };

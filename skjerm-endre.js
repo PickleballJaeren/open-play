@@ -38,7 +38,7 @@ function skjerm(tittel, under, tilbake) {
   const gruppe = (navnet, ider) => (ider.length ? `<section class="stabel"><h2>${navnet}</h2><div class="tolag">${ider.map(knapp).join('')}</div></section>` : '');
   const urort = til === fra;
   return `${topp(tittel, under, tilbake)}
-  <p class="dempet">Trykk på to spillere for å la dem bytte plass${start ? '' : ', eller på én for å se hva du kan gjøre'}.${sone === 'sosial' && tilstand.okt.delt ? ' Bytter du mellom to grupper, gjelder det bare denne runden.' : ''}</p>
+  <p class="dempet">Trykk på to spillere for å la dem bytte plass${start ? '' : ', eller på én for å se hva du kan gjøre'}.${sone === 'sosial' && tilstand.okt.delt ? ' Bytter du mellom to nivåer, gjelder det bare denne runden.' : ''}</p>
   ${baner.map(b => `<section class="stabel"><div class="rad"><h2 class="vokser">Bane ${b.bane}</h2>${merke(b)}</div>${b.html}</section>`).join('')}
   ${gruppe(niva ? 'Venter' : 'Hviler', til.hviler)}${gruppe('Nye, ikke med ennå', nye)}
   <div class="bunn festet">${valgt ? handlinger(nye) : start ? `<button class="knapp hoved" data-gjor="oppsettStart">Start runde 1</button><button class="knapp" data-gjor="oppsettNytt">Sett opp på nytt</button>`

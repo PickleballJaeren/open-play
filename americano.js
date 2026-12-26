@@ -49,8 +49,18 @@ function velgHvilere(enheter, antall, h) {
   return beste.get(antall)?.ut ?? null;
 }
 
+const JEVNT = 12;
+/** Styrken til hver spiller i forhold til de andre, eller null når ingen har noe tall. De uten tall regnes som midt på nivået. */
+function styrker(pameldte) {
+  const v = pameldte.map(p => p.styrke).filter(Number.isFinite);
+  if (v.length < 2) return null;
+  const midt = v.reduce((s, x) => s + x, 0) / v.length, spredning = Math.sqrt(v.reduce((s, x) => s + (x - midt) ** 2, 0) / v.length);
+  // Er alle omtrent like gode, er det ingenting å jevne ut.
+  return new Map(pameldte.map(p => [p.id, Number.isFinite(p.styrke) ? (p.styrke - midt) / Math.max(spredning, 10) : 0]));
+}
+
 /** Setter sammen par og kamper med så få gjentak som mulig. plasser: ett element per spiller, to og to er partnere. */
-function settSammen(par, losse, h, tilfeldig) {
+function settSammen(par, losse, h, tilfeldig, styrke = null) {
   const heltall = n => Math.floor(tilfeldig() * n);
   const p = par.map(x => ({ s: [...x], fast: true }));
   for (let i = 0; i < losse.length; i += 2) p.push({ s: [losse[i], losse[i + 1]], fast: false });
@@ -61,6 +71,8 @@ function settSammen(par, losse, h, tilfeldig) {
     let s = 0;
     for (const q of [x, y]) if (!q.fast) s += 30 * n(h.partner, ...q.s) ** 2 + n(h.mot, ...q.s);
     for (const a of x.s) for (const b of y.s) s += 2 * n(h.mot, a, b) ** 2 + n(h.partner, a, b);
+    // I Nivå Americano skal lagene være omtrent like sterke. Ny makker veier fortsatt tyngst.
+    if (styrke) s += JEVNT * (([x, y].map(q => q.s.reduce((t, id) => t + styrke.get(id), 0)).reduce((a, b) => a - b)) / 2) ** 2;
     return s;
   };
   let naa = 0;
@@ -99,7 +111,7 @@ function bland(liste, tilfeldig) {
 
 /**
  * Trekker neste runde. pameldte er ryddet liste fra ryddPameldte (bare sosial), runder er de som er spilt,
- * baner er banenumrene. Gir null når det ikke finnes nok spillere eller baner til en eneste kamp.
+ * baner er banenumrene. Har spillerne styrke (Nivå Americano), blir lagene så jevne som mulig. Gir null når det ikke finnes nok spillere eller baner til en eneste kamp.
  */
 export function trekkRunde(pameldte, runder, baner, poeng, tilfeldig = Math.random) {
   const ider = pameldte.map(p => p.id), n = ider.length, h = historikk(runder, ider);
@@ -126,7 +138,7 @@ export function trekkRunde(pameldte, runder, baner, poeng, tilfeldig = Math.rand
   const resten = bland([...ledige], tilfeldig);
   for (const k of kamper) k.bane ??= resten.pop();
   const losse = bland(spiller.filter(e => e.length === 1).flat(), tilfeldig);
-  for (const [a, b] of settSammen(spiller.filter(e => e.length === 2), losse, h, tilfeldig)) kamper.push({ bane: resten.pop(), a, b });
+  for (const [a, b] of settSammen(spiller.filter(e => e.length === 2), losse, h, tilfeldig, styrker(pameldte))) kamper.push({ bane: resten.pop(), a, b });
   return {
     sone: 'sosial', nr: (sisteRunde?.nr ?? 0) + 1, poeng,
     kamper: kamper.sort((a, b) => a.bane - b.bane), hviler: hviler.flat(), resultat: {}, sist: null,

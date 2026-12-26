@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { foreslaGruppebaner, storrelser, testsnitt, foreslaGrupper, flyttTil, gruppebaner, gruppehindring, trekkGrupper, gruppestilling, stillinger, gruppeAv, utenGruppe } from './nivagrupper.js';
+import { foreslaGruppebaner, storrelser, testsnitt, foreslaGrupper, flyttTil, gruppebaner, gruppehindring, trekkGrupper, gruppestilling, stillinger, gruppeAv, utenGruppe, nivatall, medStyrke, flyttGrense, venter, naerGrensen } from './nivagrupper.js';
 import { ryddPameldte, sonenavn } from './pamelding.js';
 import { byttId } from './rydd.js';
 
@@ -8,7 +8,7 @@ const P = ider => ider.map(id => ({ id, sone: 'sosial', maate: 'miks', med: [] }
 const sum = l => l.reduce((s, x) => s + x, 0);
 
 test('baner per gruppe', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(b => foreslaGruppebaner(b)), [[1], [1, 1], [2, 1], [2, 2], [3, 2], [2, 2, 2], [3, 2, 2], [3, 3, 2], [3, 3, 3]]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(b => foreslaGruppebaner(b)), [[1], [1, 1], [2, 1], [2, 2], [3, 2], [2, 2, 2], [2, 3, 2], [3, 3, 2], [3, 3, 3]]);
   assert.deepEqual(foreslaGruppebaner(7, 2), [4, 3]);
   assert.deepEqual(foreslaGruppebaner(0), []);
   assert.deepEqual(gruppebaner([2, 3, 4, 5, 6, 7, 8], [{ baner: 3 }, { baner: 2 }, { baner: 2 }]), [[2, 3, 4], [5, 6], [7, 8]]);
@@ -27,7 +27,7 @@ test('spillere per gruppe går opp i fire, og de ekstra havner i de største', (
 });
 test('snittet av testene krever to tester, og bruker siste resultat', () => {
   const r = (t, verdi, dato) => ({ test: t, verdi, dato, tid: 1 });
-  assert.deepEqual(testsnitt([r('drop', 4, '2027-01-01'), r('drop', 6, '2027-01-08'), r('block', 7, '2027-01-01')]), { antall: 2, snitt: 6.5 });
+  assert.deepEqual(testsnitt([r('drop', 4, '2027-01-01'), r('drop', 6, '2027-01-08'), r('block', 7, '2027-01-01')]), { antall: 2, snitt: 7 });
   assert.deepEqual(testsnitt([r('drop', 4, '2027-01-01'), r('shot', 60, '2026-01-01')]), { antall: 1, snitt: null });
   assert.deepEqual(testsnitt([]), { antall: 0, snitt: null });
 });
@@ -45,10 +45,10 @@ test('hindringer før start og underveis', () => {
   assert.equal(gruppehindring(g, alle, false), null);
   assert.match(gruppehindring([], alle, false), /Fordel baner/);
   assert.match(gruppehindring(undefined, alle, false), /Fordel baner/);
-  assert.match(gruppehindring([{ baner: 1, spillere: [] }], alle, false), /ikke delt/);
+  assert.match(gruppehindring([{ baner: 1, spillere: [] }], alle, false), /ikke delt i nivåer/);
   assert.match(gruppehindring(g, P([...'abcdefghi']), false), /1 spiller er ikke plassert/);
   assert.equal(gruppehindring(g, P([...'abcdefghi']), true), null);
-  assert.match(gruppehindring(g, P([...'abcdef']), false), /Gruppe 2 har bare 2 spillere/);
+  assert.match(gruppehindring(g, P([...'abcdef']), false), /Nivå 2 har bare 2 spillere/);
   assert.equal(gruppehindring(g, P([...'abcdef']), true), null);
   assert.match(gruppehindring(g, P([...'abcefg']), true), /fire spillere/);
   assert.deepEqual([utenGruppe(g, P(['a', 'x'])), gruppeAv(g, 'e'), gruppeAv(undefined, 'e')], [['x'], 1, -1]);
@@ -67,7 +67,7 @@ test('hver gruppe spiller for seg på sine baner, og hvilen går på rundgang', 
   }
   assert.ok(alle.slice(0, 22).every(id => hvilt[id] <= 1) && alle.slice(22).every(id => hvilt[id] === 0), JSON.stringify(hvilt));
   const s = gruppestilling(runder, g);
-  assert.deepEqual(s.map(x => [x.navn, x.liste.length, x.liste[0].plass]), [['Gruppe 1', 13, 1], ['Gruppe 2', 9, 1], ['Gruppe 3', 8, 1]]);
+  assert.deepEqual(s.map(x => [x.navn, x.liste.length, x.liste[0].plass]), [['Nivå 1', 13, 1], ['Nivå 2', 9, 1], ['Nivå 3', 8, 1]]);
   assert.equal(sum(s.flatMap(x => x.liste.map(y => y.poeng))), 9 * (7 * 30 + 2 * 8));
 });
 test('sene, de som går, og en gruppe som blir for liten', () => {
@@ -78,7 +78,7 @@ test('sene, de som går, og en gruppe som blir for liten', () => {
   const ny = flyttTil(flyttTil(g, 'x', 1), 'a', 1);
   assert.deepEqual(ny.map(x => x.spillere.join('')), ['bcd', 'efghxa']);
   assert.deepEqual(flyttTil(g, 'a', null)[0].spillere, ['b', 'c', 'd']);
-  assert.equal(gruppestilling([{ ...r1, resultat: { 1: { a: 9, b: 6 }, 2: { a: 9, b: 6 } } }], flyttTil(g, 'a', null)).at(-1).navn, 'Uten gruppe');
+  assert.equal(gruppestilling([{ ...r1, resultat: { 1: { a: 9, b: 6 }, 2: { a: 9, b: 6 } } }], flyttTil(g, 'a', null)).at(-1).navn, 'Uten nivå');
   assert.deepEqual(stillinger([r1], { delt: false }).map(x => [x.navn, x.liste.length]), [[null, 8]]);
 });
 test('i en delt trening er alle påmeldt alene, og slettede spillere blir anonyme i gruppen', () => {
@@ -87,4 +87,36 @@ test('i en delt trening er alle påmeldt alene, og slettede spillere blir anonym
   assert.deepEqual(ryddPameldte(kart, s).map(p => p.med), [['b'], ['a']]);
   assert.deepEqual([sonenavn('sosial', { delt: true }), sonenavn('sosial', {}), sonenavn('niva', { delt: true })], ['Nivå Americano', 'Sosial Americano', 'Nivåspill']);
   assert.deepEqual(byttId({ grupper: [{ baner: 1, spillere: ['a', 'b'] }] }, 'a', 'x').grupper[0].spillere, ['x', 'b']);
+});
+
+const T = (id, tall, singles) => ({ id, teknikk: { rating: { soft: tall, power: tall, defense: tall, ...(singles ? { singles } : {}) } } });
+test('nivåtallet: Allround uten Skinny Singles, så testene som anslag, ellers ingen', () => {
+  const sp = [T('a', 1100, 700), T('b', 1000), { id: 'c' }, { id: 'd', teknikk: { rating: { soft: 1200, power: 1200, singles: 1200 } } }, { id: 'e' }], t = { a: 8, b: 6, c: 7, e: null };
+  const n = nivatall(sp, id => ({ snitt: t[id] ?? null }));
+  assert.deepEqual([n.get('a'), n.get('b'), n.get('c'), n.has('d'), n.has('e')], [{ tall: 1100, anslag: false }, { tall: 1000, anslag: false }, { tall: 1050, anslag: true }, false, false]);
+  assert.deepEqual(nivatall([{ id: 'x' }, { id: 'y' }], id => ({ snitt: id === 'x' ? 7 : 5 })).get('x'), { tall: 1050, anslag: true });
+  assert.equal(nivatall(sp, () => undefined).size, 2);
+});
+test('de åtte høyeste på nivå 1, de neste åtte på nivå 2, og så videre', () => {
+  const sp = ider(24).map((id, i) => T(id, 1200 - i * 10)).reverse(), n = nivatall(sp, () => null), g = foreslaGrupper(sp.map(s => s.id), id => n.get(id).tall, foreslaGruppebaner(6));
+  assert.deepEqual(g, [ider(24).slice(0, 8), ider(24).slice(8, 16), ider(24).slice(16)]);
+  assert.deepEqual(foreslaGrupper(ider(26), id => -Number(id.slice(1)), [2, 2, 2]).map(x => [x.length, venter(x.length, 2)]), [[9, 1], [9, 1], [8, 0]]);
+});
+test('pluss og minus flytter den som er nærmest grensen', () => {
+  const alle = ider(12), n = new Map(alle.map((id, i) => [id, { tall: 1100 - i * 5 }])), g = [0, 4, 8].map(x => ({ baner: 1, spillere: alle.slice(x, x + 4) }));
+  const s = (i, d) => flyttGrense(g, i, d, n).map(x => x.spillere.length);
+  assert.deepEqual([s(0, 1), s(0, -1), s(1, 1), s(1, -1), s(2, 1), s(2, -1)], [[5, 3, 4], [3, 5, 4], [4, 5, 3], [4, 3, 5], [4, 3, 5], [4, 5, 3]]);
+  assert.ok(flyttGrense(g, 0, 1, n)[0].spillere.includes('s04') && flyttGrense(g, 2, 1, n)[2].spillere.includes('s07'));
+  assert.equal(flyttGrense([g[0]], 0, 1, n), null);
+  assert.deepEqual(naerGrensen(g, n).map(x => [x.i, x.over, x.under]), [[0, 's03', 's04'], [1, 's07', 's08']]);
+});
+test('lagene blir jevnere på hvert nivå, og ingen får samme makker ofte', () => {
+  let x = 9; const slump = () => (x = (x * 48271) % 2147483647) / 2147483647, alle = ider(24), n = new Map(alle.map((id, i) => [id, { tall: 1200 - i * 12 }]));
+  const uten = [0, 12].map(f => ({ baner: 3, spillere: alle.slice(f, f + 12) })), jevn = medStyrke(uten, n);
+  const kveld = g => { const r = [], par = {}; let d = 0, k = 0; for (let i = 0; i < 7; i++) { const ny = trekkGrupper(P(alle), r, [1, 2, 3, 4, 5, 6], 15, g, slump); r.push({ ...ny, resultat: {} }); for (const { a, b } of ny.kamper) { d += Math.abs(sum(a.map(id => n.get(id).tall)) - sum(b.map(id => n.get(id).tall))) / 2; k++; for (const l of [a, b]) { const m = [...l].sort().join(); par[m] = (par[m] ?? 0) + 1; } } } return [d / k, Math.max(...Object.values(par))]; };
+  const [for_] = kveld(uten), [etter, mest] = kveld(jevn);
+  assert.ok(etter < for_ / 2, `${for_} -> ${etter}`);
+  assert.ok(mest <= 2);
+  // En som slettes, forsvinner også fra nivåtallene
+  assert.equal(JSON.stringify(byttId({ grupper: jevn }, 's00', 'z')).includes('s00'), false);
 });

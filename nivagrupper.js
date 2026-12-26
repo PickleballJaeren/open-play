@@ -1,21 +1,25 @@
 // Ren logikk for Nivå Americano: Sosial Americano der spillerne er delt i grupper på omtrent samme nivå. Ingen DOM og ingen database.
 //
-// Treningen har delt: true, og grupper: [{ baner: 3, spillere: [id] }], den sterkeste gruppen først.
+// Spillerne ser dem som Nivå 1, Nivå 2 og Nivå 3. I koden og databasen heter de grupper, som før.
+// Treningen har delt: true, og grupper: [{ baner: 2, spillere: [id], styrke: [{ id, tall }] }], den sterkeste først.
+// styrke er nivåtallene da admin lagret, så telefonen som trekker neste runde kan lage jevne lag uten å lese mer.
 // Gruppene deler banene til Americano mellom seg i rekkefølge. Alle er med i samme runde, men lagene trekkes i hver gruppe.
 // Den som går, blir stående i gruppen sin, så poengene fortsatt er med i stillingen.
 import { trekkRunde, stilling } from './americano.js';
+import { allroundDouble } from './teknikk.js';
 import { sisteTester, sorterTester } from './tester.js';
 
 export const MINST_TESTER = 2, MAKS_GRUPPER = 4;
-export const gruppenavn = i => `Gruppe ${i + 1}`;
+export const gruppenavn = i => `Nivå ${i + 1}`;
 export const gruppeAv = (grupper, id) => (grupper ?? []).findIndex(g => g.spillere.includes(id));
 /** Påmeldte som ikke er satt i noen gruppe. */
 export const utenGruppe = (grupper, pameldte) => pameldte.map(p => p.id).filter(id => gruppeAv(grupper, id) < 0);
 
-/** Baner per gruppe, helst minst to på hver: 7 -> [3, 2, 2]. */
+/** Baner per nivå, helst minst to på hvert: 6 -> [2, 2, 2]. Med tre nivåer går den første ekstra banen til midten: 7 -> [2, 3, 2]. */
 export function foreslaGruppebaner(baner, antall = baner >= 6 ? 3 : 2) {
   const n = Math.min(antall, baner);
-  return Array.from({ length: n }, (_, i) => Math.floor(baner / n) + (i < baner % n ? 1 : 0));
+  const rekke = n === 3 ? [1, 0, 2] : Array.from({ length: n }, (_, i) => i);
+  return Array.from({ length: n }, (_, i) => Math.floor(baner / n) + (rekke.indexOf(i) < baner % n ? 1 : 0));
 }
 
 /** Hvor mange spillere hver gruppe bør ha: fire per bane, og de som blir til overs, der det er flest å bytte på å hvile med. */
@@ -41,6 +45,47 @@ export function testsnitt(tester) {
   return { antall: v.length, snitt: v.length < MINST_TESTER ? null : Math.round(v.reduce((s, x) => s + x, 0) / v.length * 10) / 10 };
 }
 
+const middel = l => l.reduce((s, x) => s + x, 0) / l.length;
+const spredning = l => Math.sqrt(middel(l.map(x => (x - middel(l)) ** 2)));
+/**
+ * Nivåtallet til hver spiller: Map id -> { tall, anslag }, eller uten spilleren når admin må plassere.
+ * Allround uten Skinny Singles gjelder først. Mangler den, regnes snittet av testene om til samme skala, og er et anslag.
+ * spillere er de påmeldte fra spillerlisten, og tester(id) gir testsnitt.
+ */
+export function nivatall(spillere, tester) {
+  const a = new Map(spillere.map(s => [s.id, allroundDouble(s)]).filter(([, v]) => v !== null)), t = new Map(spillere.map(s => [s.id, tester(s.id)?.snitt ?? null]).filter(([, v]) => v !== null));
+  // Skalaen finnes av dem som har begge deler. Er det ingen, er en vanlig spiller på 1000.
+  const begge = [...a.keys()].filter(id => t.has(id)), fra = begge.length ? begge : [...t.keys()];
+  const midtT = fra.length ? middel(fra.map(id => t.get(id))) : 0, midtA = begge.length ? middel(begge.map(id => a.get(id))) : 1000;
+  const sT = t.size > 3 ? spredning([...t.values()]) : 0, sA = a.size > 3 ? spredning([...a.values()]) : 0, trinn = sT && sA ? Math.min(150, Math.max(20, sA / sT)) : 50;
+  return new Map(spillere.flatMap(({ id }) => (a.has(id) ? [[id, { tall: a.get(id), anslag: false }]] : t.has(id) ? [[id, { tall: Math.round(midtA + (t.get(id) - midtT) * trinn), anslag: true }]] : [])));
+}
+
+/** Gruppene med nivåtallene slik de er nå, klare til å lagres. */
+export const medStyrke = (grupper, tall) => grupper.map(g => ({ ...g, styrke: g.spillere.filter(id => tall.has(id)).map(id => ({ id, tall: tall.get(id).tall })) }));
+const styrkeAv = grupper => new Map((grupper ?? []).flatMap(g => g.styrke ?? []).map(x => [x.id, x.tall]));
+/** De påmeldte alene, med styrken sin. */
+export const medNiva = (pameldte, grupper) => { const s = styrkeAv(grupper); return pameldte.map(p => ({ ...p, med: [], ...(s.has(p.id) ? { styrke: s.get(p.id) } : {}) })); };
+
+/**
+ * Én spiller mer (steg 1) eller mindre (steg -1) på nivå i. Den nærmest grensen flyttes: nivå i får den beste fra nivået under,
+ * eller gir fra seg den svakeste. Det nederste bytter med nivået over. De uten nivåtall står, for dem har admin plassert. Gir null når det ikke går.
+ */
+export function flyttGrense(grupper, i, steg, tall) {
+  const j = i < grupper.length - 1 ? i + 1 : i - 1, fra = steg > 0 ? j : i, til = steg > 0 ? i : j;
+  if (!grupper[j]) return null;
+  const rekke = grupper[fra].spillere.filter(id => tall.has(id)).sort((a, b) => tall.get(b).tall - tall.get(a).tall), id = til < fra ? rekke[0] : rekke.at(-1);
+  return id ? flyttTil(grupper, id, til) : null;
+}
+/** Hvor mange på nivået som venter hver runde. */
+export const venter = (antall, baner) => antall - 4 * Math.min(baner, Math.floor(antall / 4));
+const NAER = 10;
+/** Der det er så jevnt at admin bør se på det selv: [{ i, over, under }], mellom nivå i og i + 1. */
+export function naerGrensen(grupper, tall) {
+  const rekke = g => g.spillere.filter(id => tall.has(id)).sort((a, b) => tall.get(b).tall - tall.get(a).tall);
+  return grupper.slice(0, -1).map((g, i) => ({ i, over: rekke(g).at(-1), under: rekke(grupper[i + 1])[0] })).filter(({ over, under }) => over && under && Math.abs(tall.get(over).tall - tall.get(under).tall) <= NAER);
+}
+
 /**
  * Fyller gruppene etter snittet, best først. De uten snitt plasseres av admin, og plassene deres holdes av i alle gruppene,
  * så de som er testet ikke skyves opp i en for sterk gruppe. Gir én liste med id-er per gruppe.
@@ -64,12 +109,12 @@ export function gruppebaner(baner, grupper) {
 
 /** Hvorfor det ikke kan settes opp en runde, eller null. Før start må alle ha gruppe, og ingen gruppe kan være for liten. */
 export function gruppehindring(grupper, pameldte, startet) {
-  if (!grupper?.length) return 'Gruppene er ikke satt opp. Gå til Fordel baner.';
+  if (!grupper?.length) return 'Nivåene er ikke satt opp. Gå til Fordel baner.';
   const med = new Set(pameldte.map(p => p.id)), antall = grupper.map(g => g.spillere.filter(id => med.has(id)).length);
-  if (!antall.some(Boolean)) return 'Spillerne er ikke delt i grupper ennå. Gå til Gruppene.';
-  if (startet) return antall.some(n => n > 3) ? null : 'Ingen av gruppene har fire spillere.';
+  if (!antall.some(Boolean)) return 'Spillerne er ikke delt i nivåer ennå. Gå til Nivåene.';
+  if (startet) return antall.some(n => n > 3) ? null : 'Ingen av nivåene har fire spillere.';
   const uten = utenGruppe(grupper, pameldte).length, liten = antall.findIndex(n => n && n < 4);
-  if (uten) return `${uten} ${uten === 1 ? 'spiller er' : 'spillere er'} ikke plassert i en gruppe.`;
+  if (uten) return `${uten} ${uten === 1 ? 'spiller er' : 'spillere er'} ikke plassert på et nivå.`;
   return liten < 0 ? null : `${gruppenavn(liten)} har bare ${antall[liten]} ${antall[liten] === 1 ? 'spiller' : 'spillere'}, og må ha minst fire.`;
 }
 
@@ -77,7 +122,7 @@ export function gruppehindring(grupper, pameldte, startet) {
 export function trekkGrupper(pameldte, runder, baner, poeng, grupper, tilfeldig = Math.random) {
   const numre = gruppebaner(baner, grupper), kamper = [], hviler = [];
   grupper.forEach((g, i) => {
-    const her = pameldte.filter(p => g.spillere.includes(p.id)).map(p => ({ ...p, med: [] })), er = new Set(her.map(p => p.id));
+    const her = medNiva(pameldte.filter(p => g.spillere.includes(p.id)), grupper), er = new Set(her.map(p => p.id));
     if (!her.length) return;
     // Bare det som er spilt av dem som er i gruppen nå, avgjør hvem de møter og hvem som hviler.
     const for_ = runder.map(r => ({ ...r, kamper: r.kamper.filter(k => [...k.a, ...k.b].some(id => er.has(id))), hviler: r.hviler.filter(id => er.has(id)) }));
@@ -93,7 +138,7 @@ export function trekkGrupper(pameldte, runder, baner, poeng, grupper, tilfeldig 
 export function gruppestilling(runder, grupper) {
   const alle = stilling(runder), del = (navn, liste) => ({ navn, liste: liste.map(x => ({ ...x, plass: liste.findIndex(y => y.poeng === x.poeng) + 1 })) });
   const ut = (grupper ?? []).map((g, i) => del(gruppenavn(i), alle.filter(x => g.spillere.includes(x.id))));
-  return [...ut, del('Uten gruppe', alle.filter(x => gruppeAv(grupper, x.id) < 0))].filter(x => x.liste.length);
+  return [...ut, del('Uten nivå', alle.filter(x => gruppeAv(grupper, x.id) < 0))].filter(x => x.liste.length);
 }
 /** Stillingen i Americano som én eller flere lister: [{ navn, liste }]. navn er null når alle spiller mot alle. */
 export const stillinger = (runder, okt) => (okt?.delt ? gruppestilling(runder, okt.grupper) : [{ navn: null, liste: stilling(runder) }]);

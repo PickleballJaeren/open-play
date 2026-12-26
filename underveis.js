@@ -5,7 +5,7 @@ import { numreI } from './autobaner.js';
 import { res, nokkel, kampsum } from './runde.js';
 import { poengMedFem, baneneNaa, gjenstar } from './nivaspill.js';
 import { trekkRunde } from './americano.js';
-import { gruppeAv } from './nivagrupper.js';
+import { gruppeAv, medNiva } from './nivagrupper.js';
 
 /** Er det ført noe i runden, og er det noe igjen? */
 export const noeSpilt = r => r.kamper.some(k => res(r, k));
@@ -61,7 +61,7 @@ export function fyllAmericano(runde, pameldte, tidligere, numre, poeng, grupper 
     const med = pameldte.filter(p => !spiller.has(p.id) && (i === null || gruppeAv(grupper, p.id) === i)), er = new Set(med.map(p => p.id));
     const plass = i === null ? ledige.length : Math.max(0, grupper[i].baner - runde.kamper.filter(k => gruppeAv(grupper, k.a[0]) === i).length);
     const baner = ledige.splice(0, Math.min(plass, Math.floor(med.length / 4)));
-    const ny = baner.length ? trekkRunde(med.map(p => ({ ...p, med: i === null && (p.med ?? []).every(m => er.has(m)) ? p.med ?? [] : [] })), tidligere, baner, poeng, tilfeldig) : null;
+    const ny = baner.length ? trekkRunde(i === null ? med.map(p => ({ ...p, med: (p.med ?? []).every(m => er.has(m)) ? p.med ?? [] : [] })) : medNiva(med, grupper), tidligere, baner, poeng, tilfeldig) : null;
     if (!ny) continue;
     for (const k of ny.kamper) { kamper.push({ ...k, ...(poeng === runde.poeng ? {} : { poeng }) }); [...k.a, ...k.b].forEach(id => { inn[id] = k.bane; }); }
   }

@@ -54,7 +54,7 @@ function delskjema(d, o, laast, tittel) {
     <p class="dempet liten barefri">Spillerne kan velge mellom:</p><p class="dempet liten bareadmin">Velg én for alle, eller flere hvis du vil fordele spillerne. Velger du ingen, ser spillerne at planen kommer senere.</p>
     ${kryss(`soner${d}`, SONER, o.soner)}
     <div class="americano"><h3>Hvordan deles Americano?</h3>${radio(`delt${d}`, [['nei', 'Miks alle'], ['ja', 'Delt i nivåer']], o.delt ? 'ja' : 'nei', !!o.sosial)}
-      <p class="dempet liten">Delt i nivåer: Spillerne ser Nivå Americano og melder seg på alene. Du får forslag til grupper etter testene.</p></div>
+      <p class="dempet liten">Delt i nivåer: Spillerne ser Nivå Americano og melder seg på alene. Appen foreslår nivåer etter Allround-ratingen i Teknikk.</p></div>
     <div class="ovelser"><h3>Kategorier i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
       <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
     <div class="testene"><h3>Hvilke tester kan de velge mellom?</h3>${kryss(`tester${d}`, TESTER.map(t => (t.teip ? { ...t, navn: `<span class="vokser">${t.navn}</span><span class="dempet liten">Krever teip</span>` } : t)), o.tester?.length ? o.tester : TESTVALG)}
@@ -115,7 +115,7 @@ export function baner(_, ny) {
   const uenig = okt.fordeling && (SONER.some(s => (okt.fordeling[s.id] ?? 0) !== f[s.id]) || (delt && (okt.grupper ?? []).map(g => g.baner).join() !== utkast.g.join()));
   const gruppene = () => {
     const { g } = utkast, nr = gruppebaner(numre.sosial, g.map(b => ({ baner: b }))), antall = storrelser(n.sosial, g);
-    return `<div class="undervalg stabel"><div class="rad"><span class="vokser">Antall grupper</span>${steg('gruppeantall', 'antall', g.length, 'grupper', 1, Math.min(MAKS_GRUPPER, f.sosial))}</div>
+    return `<div class="undervalg stabel"><div class="rad"><span class="vokser">Antall nivåer</span>${steg('gruppeantall', 'antall', g.length, 'nivåer', 1, Math.min(MAKS_GRUPPER, f.sosial))}</div>
       ${g.map((b, i) => `<div class="kort rad"><i class="gruppefarge g${i}"></i><div class="vokser"><strong>${gruppenavn(i)}</strong><div class="dempet liten">${antall[i]} spillere, ${banetekst(nr[i]).toLowerCase()}</div></div>${steg('gruppebaner', i, b, `baner til ${gruppenavn(i)}`, 1, b + ledig)}</div>`).join('')}
       ${g.length > 1 && g.includes(1) ? '<p class="varsel liten">Med bare én bane møter de fire de samme hele tiden. To baner gir mer variasjon.</p>' : ''}</div>`;
   };
@@ -132,7 +132,7 @@ export function baner(_, ny) {
       ${format.niva === 'poeng' ? poengrad('poengNiva', 'Nivåspill') : ''}${nivaformat(n.niva, numre.niva, format)}` : ''}
     ${okt.soner.includes('sosial') ? poengrad('poengSosial', sonenavn('sosial', okt)) : ''}</section>` : ''}
   <div class="bunn"><p class="dempet liten midt">${uenig ? 'Endringene er ikke lagret ennå.' : [okt.sosial, okt.niva].some(x => x?.status === 'spiller') ? 'Endringer gjelder med en gang.' : okt.apen && !i_gang ? 'Spillerne ser banenummeret sitt når påmeldingen er stengt.' : 'Spillerne ser denne fordelingen nå.'}</p>
-    <button class="knapp hoved" data-gjor="visBaner">${delt && f.sosial ? 'Lagre og se gruppene' : 'Lagre'}</button></div>`;
+    <button class="knapp hoved" data-gjor="visBaner">${delt && f.sosial ? 'Lagre og se nivåene' : 'Lagre'}</button></div>`;
 }
 
 // ---------- Knapper ----------
@@ -205,7 +205,7 @@ export const treningValg = {
     const { f, format, g, auto } = utkast, { okt } = tilstand, delt = okt.delt && okt.soner.includes('sosial');
     // Er banene per gruppe endret før start, foreslår appen gruppene på nytt. Underveis beholder alle gruppen sin.
     const like = g?.join() === (okt.grupper ?? []).map(x => x.baner).join();
-    const grupper = delt && f.sosial ? g.map((baner, i) => ({ baner, spillere: like || okt.sosial ? okt.grupper?.[i]?.spillere ?? [] : [] })) : null;
+    const grupper = delt && f.sosial ? g.map((baner, i) => ({ spillere: [], ...(like || okt.sosial ? okt.grupper?.[i] : {}), baner })) : null;
     if (startet(okt)) {
       await endreNaa(el, { f, format, grupper }, () => { settForrige({ ...hentForrige(), format }); location.hash = grupper ? '#grupper' : '#styr'; });
       return;
