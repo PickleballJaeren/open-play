@@ -64,12 +64,37 @@ function pakk(biter, kolonner, plass) {
   }
   return sider;
 }
+/** Så mange tabeller med piler som får plass i bredden når skriften er 1. En smal tabell tar tre firedeler så mye. */
+const BREDT = 3.05, SMALT = 0.75;
+const GRENSER = [1, 0.9, 0.76, 0.7];
+
+/** Banene i Nivåspill i samme rekkefølge og rutenett som banekortene, eventuelt med andre tabeller til høyre. null når det ikke får plass. */
+function medBaner(baner, andre) {
+  const { kol } = rutenett(baner.length), hoyest = Math.max(...baner.map(hoyde));
+  // Er det andre tabeller ved siden av, kan banene stå smalere for å gi større skrift.
+  const forslag = andre.length ? [...new Set([kol, Math.min(kol, 2)])] : [kol];
+  for (const skala of GRENSER) for (const k of forslag) {
+    const rader = Math.ceil(baner.length / k), plass = PLASS / skala, side = andre.length ? pakk(andre, 99, plass)[0] : [];
+    if (rader * (hoyest + MELLOM) - MELLOM > plass || k + side.length * SMALT > BREDT / skala) continue;
+    return { skala, nett: { kol: k, rader, baner }, kolonner: side, bredde: k + side.length <= BREDT / skala ? 1 : SMALT };
+  }
+  return null;
+}
 /**
- * Fordeler tabellene på så få sider som mulig: [{ skala, kolonner: [[tabell]] }]. En tabell er { rader, smal }, og en lang deles i flere.
+ * Fordeler tabellene på så få sider som mulig: [{ skala, kolonner: [[tabell]], nett }]. En tabell er { rader, smal, bane }, og en lang deles i flere.
+ * Tabeller med bane står i nett, sortert som banekortene: { kol, rader, baner }. De andre står i kolonner.
  * Får alt plass på én side med litt mindre skrift, gjøres det. smal er tabeller uten piler, som kan stå fire i bredden.
  */
 export function delTabeller(tabeller) {
-  const biter = tabeller.flatMap(t => Array.from({ length: Math.ceil(t.rader.length / FLEST) }, (_, i) => ({ ...t, fortsetter: i > 0, rader: t.rader.slice(i * FLEST, i * FLEST + FLEST) })));
+  const baner = tabeller.filter(t => t.bane), biter = tabeller.filter(t => !t.bane).flatMap(t => Array.from({ length: Math.ceil(t.rader.length / FLEST) }, (_, i) => ({ ...t, fortsetter: i > 0, rader: t.rader.slice(i * FLEST, i * FLEST + FLEST) })));
+  if (baner.length) {
+    const alt = baner.length <= 8 && medBaner(baner, biter);
+    if (alt) return [alt];
+    if (biter.length) return [...delTabeller(baner), ...delTabeller(tabeller.filter(t => !t.bane))];
+    // Flere enn åtte baner deles på to skjermer, fire i bredden.
+    const forst = medBaner(baner.slice(0, 8), []);
+    return [forst, { ...forst, nett: { ...forst.nett, baner: baner.slice(8) } }];
+  }
   if (!biter.length) return [];
   const maater = [[1, 3], ...(tabeller.every(t => t.smal) ? [[1, 4]] : []), [0.9, 3], [0.77, 3]];
   for (const [skala, kol] of maater) { const s = pakk(biter, kol, PLASS / skala); if (s.length === 1) return [{ skala, kolonner: s[0] }]; }

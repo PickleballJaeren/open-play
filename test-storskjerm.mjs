@@ -32,14 +32,27 @@ test('rutenettet og skriften', () => {
 test('alle spillerne får plass i tabellene, på så få sider som mulig', () => {
   const sider = l => delTabeller(l), ant = l => sider(l).map(s => s.kolonner.map(k => k.map(t => t.rader.length)));
   assert.deepEqual(ant([T(9, true), T(9, true), T(8, true)]), [[[9], [9], [8]]]);
-  assert.deepEqual(ant([T(4), T(4), T(5), T(9, true)]), [[[4, 4], [5], [9]]]);
   assert.deepEqual(ant([T(26, true)]), [[[12], [12], [2]]]);
   assert.equal(sider([T(8, true), T(8, true), T(8, true), T(8, true)])[0].kolonner.length, 4);
-  assert.deepEqual([sider(Array.from({ length: 7 }, () => T(4))).length, sider([]).length], [1, 0]);
-  for (let baner = 1; baner <= 10; baner++) for (const sosial of [0, 9, 20, 40]) {
-    const l = [...Array.from({ length: baner }, () => T(5)), ...(sosial ? [T(sosial, true)] : [])], s = sider(l);
-    assert.equal(s.flatMap(x => x.kolonner.flat(2)).reduce((t, x) => t + x.rader.length, 0), baner * 5 + sosial);
-    assert.ok(s.every(x => x.kolonner.length <= 4 && x.skala >= 0.77));
+  assert.equal(sider([]).length, 0);
+});
+test('banene i tabellen står i samme rekkefølge og rutenett som banekortene', () => {
+  const B = (n, antall = 5) => Array.from({ length: n }, (_, i) => ({ ...T(antall), bane: i + 1 }));
+  for (let n = 1; n <= 8; n++) {
+    const s = delTabeller(B(n));
+    assert.equal(s.length, 1);
+    assert.deepEqual([s[0].nett.kol, s[0].nett.rader], Object.values(rutenett(n)));
+    assert.deepEqual(s[0].nett.baner.map(t => t.bane), B(n).map(t => t.bane));
+  }
+  assert.deepEqual([4, 6, 7].map(n => delTabeller(B(n))[0].skala), [1, 1, 0.76]);
+  // Med Americano ved siden av står banene til venstre, fortsatt rad for rad.
+  const med = delTabeller([...B(3), T(9, true)]);
+  assert.deepEqual([med.length, med[0].nett.kol, med[0].skala, med[0].kolonner.length], [1, 2, 1, 1]);
+  for (let n = 1; n <= 10; n++) for (const sosial of [0, 9, 20, 40]) {
+    const s = delTabeller([...B(n), ...(sosial ? [T(sosial, true)] : [])]);
+    assert.deepEqual(s.flatMap(x => x.nett?.baner.map(t => t.bane) ?? []), B(n).map(t => t.bane));
+    assert.equal(s.flatMap(x => x.kolonner.flat()).reduce((t, x) => t + x.rader.length, 0), sosial);
+    assert.ok(s.every(x => x.skala >= 0.7));
   }
 });
 test('de tre beste i Americano fremheves, og lik poengsum på topp gir to vinnere', () => {

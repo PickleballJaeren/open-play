@@ -143,7 +143,7 @@ function tabeller() {
   if (okt.niva?.status === 'ferdig') ut.push({ sone: 'niva', tittel: 'Nivåspill', info: 'ferdig', hoder: ['Rating', '+/−'], rader: (okt.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, { diff: r.til - r.fra, farge: true })) });
   else if (spilles('niva') && runderI('niva').at(-1).kamper.some(k => res(runderI('niva').at(-1), k))) {
     const vei = f => (f?.vei === 'opp' ? `<small class="opp">↑ bane ${f.til}</small>` : f?.vei === 'ned' ? `<small class="ned">↓ bane ${f.til}</small>` : f?.vei === 'venter' ? '<small class="ned">venter</small>' : f?.nytt ? `<small>bane ${f.til}</small>` : '');
-    ut.push(...nivaliste().map(b => ({ sone: 'niva', tittel: `Bane ${b.bane}`, info: b.spilt === b.antall ? 'ferdig' : `${b.spilt} av ${b.antall} kamper`, hoder: ['Seire', '+/−'], ulikt: new Set(b.liste.map(x => x.kamper)).size > 1,
+    ut.push(...nivaliste().map(b => ({ sone: 'niva', bane: b.bane, tittel: `Bane ${b.bane}`, info: b.spilt === b.antall ? 'ferdig' : `${b.spilt} av ${b.antall} kamper`, hoder: ['Seire', '+/−'], ulikt: new Set(b.liste.map(x => x.kamper)).size > 1,
       rader: b.liste.map((x, i) => rad(b.spilt ? i + 1 : '–', x.id, x.seire, { m: vei(x.flytt), diff: x.diff })) })));
   }
   if (okt.sosial && runderI('sosial').length) stillinger(runderI('sosial'), okt).forEach(({ navn: tittel, liste }) => {
@@ -152,10 +152,11 @@ function tabeller() {
   });
   return delTabeller(ut);
 }
-function tabellvisning({ skala, kolonner }) {
-  const plass = kolonner.length > 3 ? 11 : KORT, alle = kolonner.flat();
+function tabellvisning({ skala, kolonner, nett, bredde = 1 }) {
+  const plass = kolonner.length > 3 ? 11 : KORT, alle = [...(nett?.baner ?? []), ...kolonner.flat()];
   const forklar = [alle.some(t => t.rader.some(x => x.m)) ? 'Pilen viser hvem som ligger an til å bytte bane.' : '', alle.some(t => t.ulikt) ? 'Har noen spilt færre kamper enn de andre på banen, går rekkefølgen etter snittet per kamp.' : ''].filter(Boolean).join(' ');
-  return `<div class="tvtabeller" style="--t:${skala}">${kolonner.map(k => `<div>${k.map(t => `<section class="tv-${t.sone} ${t.nivaa >= 0 ? `tv-nivaa${t.nivaa}` : ''}"><h2>${t.tittel}<em>${t.fortsetter ? 'fortsetter' : t.info}</em>${(t.hoder ?? []).map((h, i) => `<em class="tvhode${i}">${h}</em>`).join('')}</h2><ol>${t.rader.map(x => `<li class="${x.kl ?? ''}"><i>${x.plass}</i><span>${n(x.id, x.m ? 10 : x.farge ? 11 : plass)}</span>${x.m ?? ''}<b>${x.tall}</b>${x.diff === undefined ? '' : `<b class="tvdiff ${x.farge ? farge(x.diff) : ''}">${pluss(x.diff)}</b>`}</li>`).join('')}</ol></section>`).join('')}</div>`).join('')}</div>
+  const tabell = t => `<section class="tv-${t.sone} ${t.nivaa >= 0 ? `tv-nivaa${t.nivaa}` : ''}"><h2>${t.tittel}<em>${t.fortsetter ? 'fortsetter' : t.info}</em>${(t.hoder ?? []).map((h, i) => `<em class="tvhode${i}">${h}</em>`).join('')}</h2><ol>${t.rader.map(x => `<li class="${x.kl ?? ''}"><i>${x.plass}</i><span>${n(x.id, x.m ? (skala < 0.8 ? 9 : 10) : x.farge ? 11 : plass)}</span>${x.m ?? ''}<b>${x.tall}</b>${x.diff === undefined ? '' : `<b class="tvdiff ${x.farge ? farge(x.diff) : ''}">${pluss(x.diff)}</b>`}</li>`).join('')}</ol></section>`;
+  return `<div class="tvtabeller" style="--t:${skala}${nett ? `;grid-template-columns:minmax(0,${nett.kol}fr)${` minmax(0,${bredde}fr)`.repeat(kolonner.length)}` : ''}">${nett ? `<div class="tvnett" style="--kol:${nett.kol};--rader:${nett.rader}">${nett.baner.map(tabell).join('')}</div>` : ''}${kolonner.map(k => `<div>${k.map(tabell).join('')}</div>`).join('')}</div>
   <p class="tvforklar">${forklar}</p>`;
 }
 
@@ -172,7 +173,7 @@ function visNaa() {
   return i === null ? null : sider[i];
 }
 /** Endres denne, må skjermen tegnes på nytt. */
-const merke = () => { const x = visNaa(); return `${x ? JSON.stringify(x.kolonner.map(k => k.map(t => [t.tittel, t.fortsetter]))) : 'baner'}/${hoyde().toFixed(1)}`; };
+const merke = () => { const x = visNaa(); return `${x ? JSON.stringify([x.nett?.baner.map(t => t.bane), x.kolonner.map(k => k.map(t => [t.tittel, t.fortsetter]))]) : 'baner'}/${hoyde().toFixed(1)}`; };
 let tegnet = null;
 
 const kolonne = (sone, tittel, info, innhold) => `<section class="tvkolonne tv-${sone}"><header><b>${tittel}</b><span>${info}</span></header>${innhold}</section>`;
