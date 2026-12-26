@@ -1,16 +1,18 @@
-// Admin: rette navn, sette startnivå, nullstille rating, og fjerne, hente tilbake og slette spillere.
+// Admin: rette navn, sette startnivå, endre og nullstille rating, og fjerne, hente tilbake og slette spillere.
 import { STARTNIVAER } from './konfig.js';
 import { esc, topp, toast, dialog, dialogSlett, lagre, ikon, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { ratingTil } from './nivaspill.js';
+import { KATEGORIER } from './pamelding.js';
+import { lesRatinger, MINST_RATING, STORST_RATING } from './teknikk.js';
 import { navnefeil, ryddNavn, navnTilId } from './navn.js';
 
 export function spillere() {
   const { spillere: alle, admin } = tilstand;
   if (!admin) return `${topp('Spillere', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
   return `${topp('Spillere', `${alle?.length ?? 0} registrert`)}
-  <p class="dempet liten">Trykk på en spiller for å rette navnet eller sette startnivå.</p>
+  <p class="dempet liten">Trykk på en spiller for å rette navnet, endre rating eller sette startnivå.</p>
   <ul class="liste">${(alle ?? []).map(s => `<li><button class="valg" data-gjor="rediger" data-id="${esc(s.id)}"><span class="vokser" style="flex:1">${esc(s.navn)}</span><span class="dempet">${ratingTil(s)}</span></button></li>`).join('') || '<li class="dempet">Ingen er registrert ennå.</li>'}</ul>
   <div class="bunn"><button class="knapp hoved" data-gjor="leggtil">Legg til spiller</button>
     <a class="valg" href="#fjernede"><span class="vokser">Fjernede spillere</span>${ikon('videre')}</a>
@@ -26,9 +28,9 @@ export function fjernede() {
   <ul class="liste">${liste.map(s => `<li class="kort stabel"><strong>${esc(s.navn)}</strong><div class="tolag"><button class="knapp" data-gjor="hentTilbake" data-id="${esc(s.id)}">Hent tilbake</button><button class="knapp fare" data-gjor="slettSpiller" data-id="${esc(s.id)}">Slett for godt</button></div></li>`).join('') || '<li class="dempet">Ingen er fjernet.</li>'}</ul>`;
 }
 
-/** Rating kan ikke nullstilles mens en kveld er åpen, for den settes tilbake hvis admin åpner kvelden igjen. */
-function krevIngenKveld() {
-  if (tilstand.okt?.niva || tilstand.okt?.teknikk) throw brukerfeil('Avslutt treningen under Endre treningen først. Ellers kan de gamle ratingene komme tilbake.');
+/** Rating kan ikke endres eller nullstilles mens en kveld er åpen, for den settes tilbake hvis admin åpner kvelden igjen. */
+function krevIngenKveld(soner = ['niva', 'teknikk']) {
+  if (soner.some(s => tilstand.okt?.[s])) throw brukerfeil('Avslutt treningen under Endre treningen først. Ellers kan de gamle ratingene komme tilbake.');
 }
 const nullstillvalg = `<fieldset class="kort"><legend>Hva skal nullstilles?</legend>
   <label class="kryss"><input type="checkbox" name="soner" value="niva" checked>Rating i Nivåspill</label>
@@ -39,6 +41,23 @@ async function nullstill(id, f) {
   const soner = [...f.querySelectorAll('[name=soner]:checked')].map(x => x.value);
   if (!soner.length) throw brukerfeil('Velg hva som skal nullstilles.');
   await data.nullstillRating(id, soner, f.historikk.checked);
+}
+
+function endreRating(s) {
+  const felter = [{ id: 'niva', navn: 'Nivåspill', v: s.rating }, ...KATEGORIER.map(k => ({ ...k, v: s.teknikk?.rating?.[k.id] }))];
+  const rad = k => `<div class="testrad"><label for="r-${k.id}">${esc(k.navn)}</label><input id="r-${k.id}" data-rating="${k.id}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="–" value="${k.v ?? ''}"></div>`;
+  dialog(`<h2>Rating for ${esc(s.navn)}</h2>
+    ${rad(felter[0])}<h3>Teknikk</h3>${felter.slice(1).map(rad).join('')}
+    <p class="dempet liten">Skriv et tall fra ${MINST_RATING} til ${STORST_RATING}. 1000 er vanlig. La feltet stå tomt der spilleren ikke har rating.</p>
+    <button class="knapp hoved" type="submit">Lagre</button>`, async f => {
+    const { feil, niva, teknikk } = lesRatinger(Object.fromEntries([...f.querySelectorAll('[data-rating]')].map(x => [x.dataset.rating, x.value])), s);
+    if (feil) throw brukerfeil(feil);
+    const soner = [niva !== undefined && 'niva', Object.keys(teknikk).length && 'teknikk'].filter(Boolean);
+    if (!soner.length) return;
+    krevIngenKveld(soner);
+    await data.settRating(s.id, { niva, teknikk });
+    toast('Ratingen er lagret');
+  });
 }
 
 function sjekkNavn(navn, egenId) {
@@ -88,6 +107,7 @@ export const spillereValg = {
         ${STARTNIVAER.map(n => `<button type="button" data-niva="${n.verdi}" aria-pressed="${n.verdi === niva}"><b>${n.verdi}</b>${esc(n.navn)}</button>`).join('')}</div>
         <p class="dempet liten" style="margin-top:8px">Brukes til å fordele baner til spilleren har fått en egen rating.</p></div>`}
       <button class="knapp hoved" type="submit">Lagre</button>
+      <button class="knapp" type="button" data-rediger-rating>Endre rating</button>
       ${s.rating !== undefined || s.teknikk ? '<button class="knapp" type="button" data-nullstill>Nullstill rating</button>' : ''}
       <button class="knapp fare" type="submit" value="fjern">Fjern spilleren</button>`, async (f, knapp) => {
       if (knapp?.value === 'fjern') {
@@ -100,6 +120,7 @@ export const spillereValg = {
       await data.endreSpiller(s.id, { navn: ryddNavn(f.navn.value), startrating: niva });
       toast('Lagret');
     });
+    form.querySelector('[data-rediger-rating]').addEventListener('click', () => endreRating(s));
     form.querySelector('[data-nullstill]')?.addEventListener('click', () => {
       dialog(`<h2>Nullstille ${esc(s.navn)}?</h2>${nullstillvalg}
         <p>Spilleren begynner på startnivået igjen. Dette kan ikke angres.</p>

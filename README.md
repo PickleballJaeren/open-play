@@ -141,7 +141,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - I Ferdighetstest velger admin hvilke tester som er med, og hvor mange hver spiller skal ta (`antallTester`). Paret velger selv hvilke, og appen foreslår dem færrest på banen har tatt.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.
-- Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, eller nullstiller den. Åpnes det igjen, settes ratingen tilbake først.
+- Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, nullstiller den eller skriver inn en ny under **Spillere**. Det siste er sperret mens aktiviteten er startet i en åpen trening. Åpnes det igjen, settes ratingen tilbake først.
 - PIN-koden sjekkes på serveren. Etter 8 forsøk på et kvarter fra samme nett, eller 30 i timen for hele klubben, stopper den.
 
 Skriftene Bebas Neue, DM Sans og DM Mono følger med under SIL Open Font License 1.1.

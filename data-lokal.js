@@ -64,6 +64,13 @@ export async function slettSpiller(id) {
   delete spillere[id];
   lagre();
 }
+export async function settRating(id, { niva, teknikk = {} }) {
+  krevAdmin();
+  const s = spillere[id];
+  if (niva !== undefined) s.rating = niva;
+  if (Object.keys(teknikk).length) s.teknikk = { rating: { ...s.teknikk?.rating, ...teknikk }, antall: { ...s.teknikk?.antall } };
+  lagre();
+}
 export async function nullstillRating(id, soner, medHistorikk) {
   krevAdmin();
   if (medHistorikk) skriv('historikk', Object.fromEntries(Object.entries(les('historikk')).filter(([, r]) => !soner.includes(r.sone) || (id && r.spiller !== id))));

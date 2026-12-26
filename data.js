@@ -25,6 +25,7 @@
 //   gjenapneSone(oktId, sone)       bare admin. Setter ratingen tilbake
 //   avbrytSone(oktId, sone, ider)   bare admin
 //   slettSpiller(id)                bare admin. For godt, og anonym i de andres kamper
+//   settRating(id, { niva, teknikk })  bare admin. niva er et tall, og teknikk er { kategori: tall }. Bare det som skal endres
 //   nullstillRating(id | null, soner, historikk)  bare admin. null = alle
 //   hentArkiv() / hentRunder(oktId) / slettTrening(oktId)  avsluttede treninger
 //   hentTester(spillerId)           -> [resultat] med id, og min: true når denne telefonen la det inn. Se tester.js

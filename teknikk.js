@@ -21,6 +21,23 @@ export function allroundDouble(spiller) {
   const { singles, ...rating } = spiller?.teknikk?.rating ?? {};
   return allround({ teknikk: { rating } });
 }
+export const MINST_RATING = 500, STORST_RATING = 2000;
+/**
+ * Leser ratingene admin har skrevet inn. felt er { niva: '1080', drop: '' ... } med id-ene til kategoriene i Teknikk.
+ * Gir { niva, teknikk } med bare det som er endret, eller { feil }. Et tomt felt er greit når spilleren ikke har rating der.
+ */
+export function lesRatinger(felt, spiller) {
+  const ut = { teknikk: {} };
+  for (const [id, tekst] of Object.entries(felt)) {
+    const navn = id === 'niva' ? 'Nivåspill' : kategorinavn(id), foer = id === 'niva' ? spiller.rating : spiller.teknikk?.rating?.[id], t = tekst.trim();
+    if (t === String(foer ?? '')) continue;
+    if (!t) return { feil: `${navn} kan ikke stå tomt. Bruk Nullstill rating for å fjerne ratingen.` };
+    const v = Number(t);
+    if (!/^\d+$/.test(t) || v < MINST_RATING || v > STORST_RATING) return { feil: `${navn} må være et helt tall fra ${MINST_RATING} til ${STORST_RATING}.` };
+    if (id === 'niva') ut.niva = v; else ut.teknikk[id] = v;
+  }
+  return ut;
+}
 export const kategori = ovelse => finn(OVELSER, ovelse).kat;
 export const kategorinavn = kat => finn(KATEGORIER, kat).navn;
 

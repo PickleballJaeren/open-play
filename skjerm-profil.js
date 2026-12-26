@@ -52,8 +52,8 @@ const kortdato = d => datotekst(d).split(' ').slice(1).join(' ');
 
 export const profil = (id = hentMeg(), ny) => side(id, ny, 'niva', (s, historikk) => {
   const p = nivaprofil(historikk);
-  if (!p) return '<p class="kort">Ingen kamper i Nivåspill ennå. Profilen fylles ut etter første kveld.</p>';
   const plass = s.rating === undefined ? null : tilstand.spillere.filter(x => x.rating > s.rating).length + 1;
+  if (!p) return `${plass ? `<section class="plakat niva ratingplakat"><div><strong>Rating i Nivåspill</strong><b>${s.rating}</b></div><p>Nr. ${plass} i klubben</p></section>` : ''}<p class="kort">Ingen kamper i Nivåspill ennå. Profilen fylles ut etter første kveld.</p>`;
   return `<section class="plakat niva ratingplakat"><div><strong>Rating i Nivåspill</strong><b>${ratingTil(s)}</b></div>
     <p>${plass ? `Nr. ${plass} i klubben<br>${pluss(p.endring)} siste økt` : 'Startnivå'}</p></section>
   <section class="kort stabel" style="--farge:var(--niva)"><h3>${p.okter.length > 10 ? 'De ti siste øktene' : 'Utvikling'}</h3>${graf(punkter(p.okter), 'Rating i Nivåspill')}</section>

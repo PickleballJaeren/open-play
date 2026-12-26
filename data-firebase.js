@@ -109,6 +109,17 @@ export async function slettSpiller(id) {
   await skrivAlle([...jobber, b => b.delete(spillerRef(id))]);
 }
 
+/** Admin skriver inn ny rating. Kategoriene som ikke er med, og antall ganger spilt, blir stående. */
+export async function settRating(id, { niva, teknikk = {} }) {
+  await runTransaction(db, async tx => {
+    const s = (await tx.get(spillerRef(id))).data(), felter = {};
+    if (!s) throw brukerfeil('Spilleren finnes ikke lenger.');
+    if (niva !== undefined) felter.rating = niva;
+    if (Object.keys(teknikk).length) felter.teknikk = { rating: { ...s.teknikk?.rating, ...teknikk }, antall: { ...s.teknikk?.antall } };
+    if (Object.keys(felter).length) tx.update(spillerRef(id), felter);
+  });
+}
+
 /** soner: ['niva', 'teknikk'] eller én av dem. id er null for alle spillerne, også de som er fjernet. */
 export async function nullstillRating(id, soner, historikk) {
   const alle = (await getDocsFromServer(spillerne)).docs.filter(d => !id || d.id === id), jobber = [];

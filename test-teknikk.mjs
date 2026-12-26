@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { settOpp, oppdater, endret, sluttbaner, resultat, allround, bytt, halve } from './teknikk.js';
+import { settOpp, oppdater, endret, sluttbaner, resultat, allround, bytt, halve, lesRatinger } from './teknikk.js';
 
 const P = (ovelse, ...ider) => ider.map(id => ({ id, ovelse })), R = { a: 1100, b: 1050, c: 1000, d: 950, e: 900 };
 const rating = id => R[id] ?? 1000, start = (...x) => settOpp(x.flat(), [6, 7], rating, () => 0.5);
@@ -70,4 +70,13 @@ test('allround krever tre kategorier', () => {
   assert.equal(allround({ teknikk: { rating: { soft: 1100, power: 1000 } } }), null);
   assert.equal(allround({ teknikk: { rating: { soft: 1100, power: 1000, defense: 951 } } }), 1017);
   assert.equal(allround({}), null);
+});
+test('admin skriver inn rating: bare det som er endret, og bare gyldige tall', () => {
+  const s = { rating: 1080, teknikk: { rating: { drop: 990 } } }, id = 'soft';
+  assert.deepEqual(lesRatinger({ niva: '1080', [id]: '' }, s), { teknikk: {} });
+  assert.deepEqual(lesRatinger({ niva: ' 1200 ', [id]: '1100' }, s), { niva: 1200, teknikk: { [id]: 1100 } });
+  assert.deepEqual(lesRatinger({ niva: '950', [id]: '' }, {}), { niva: 950, teknikk: {} });
+  for (const feil of ['', '499', '2001', '10,5', 'abc', '-900']) assert.ok(lesRatinger({ niva: feil }, s).feil, feil);
+  // En rating utenfor grensene fra før hindrer ikke at en annen endres.
+  assert.deepEqual(lesRatinger({ niva: '2100', [id]: '1000' }, { rating: 2100 }), { teknikk: { [id]: 1000 } });
 });
