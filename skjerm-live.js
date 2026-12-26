@@ -13,7 +13,7 @@ const pluss = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const spilles = sone => tilstand.okt?.[sone]?.status === 'spiller' && runderI(sone).length > 0;
 
 /** Banene i Nivåspill med rekkefølgen nå, og hvor hver spiller er på vei: { vei, til } eller null. */
-function nivaliste() {
+export function nivaliste() {
   const { siste } = tilstand.okt.niva, r = runderI('niva').at(-1), baner = baneneNaa(r), numre = numreI(tilstand.okt).niva;
   // Er runden ferdig, vet vi hvor alle skal. Ellers går den beste opp og den siste ned.
   const neste = !siste && erFerdig(r) && sekunder('niva') !== null ? trekk('niva') : null, flytt = neste && flytting(r, neste);

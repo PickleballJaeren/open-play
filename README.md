@@ -2,7 +2,7 @@
 
 App for Open Play-treningene i Pickleball Jæren. Ferdig til nå: **trinn 1** (spillerregistrering og adminlås), **trinn 2** (påmelding og fordeling av baner), **trinn 3** (Sosial Americano), **trinn 4** (Nivåspill med rating), **trinn 5** (Teknikk med rating), **trinn 6** (spillerprofil), **trinn 7** (storskjerm), todelte treninger, ferdighetstester og arkiv for alle, og sletting og nullstilling for admin.
 
-**Storskjerm i hallen:** åpne `https://open-play-jaeren.web.app/#storskjerm` på TV-en og trykk Fullskjerm. Den trenger ingen innlogging. QR-koden i `qr.svg` peker på `https://open-play-jaeren.web.app`, og må lages på nytt hvis adressen endres.
+**Storskjerm i hallen:** åpne `https://open-play-jaeren.web.app/#storskjerm` på TV-en og trykk Fullskjerm. Den trenger ingen innlogging. Mens noen spiller Nivåspill eller Americano, veksler den mellom banene og livetabellene hvert 20. sekund (`VEKSLE` i `storskjerm.js`). I nedtellingen og det første minuttet av en ny runde vises bare banene. Knappen **Tabeller** slår vekslingen av på den skjermen. QR-koden i `qr.svg` peker på `https://open-play-jaeren.web.app`, og må lages på nytt hvis adressen endres.
 
 Så lenge `konfig.js` er tom, går appen i prøvemodus og lagrer bare på enheten.
 
@@ -115,6 +115,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Tallene i spillerprofilen (testet) | `profil.js` |
 | Gjøre slettede spillere anonyme (testet) | `rydd.js` |
 | Nedtellingen som starter neste runde | `neste-runde.js` |
+| Storskjermen | `skjerm-tv.js` |
+| Storskjermen: vekslingen, skriftstørrelse og fordeling av tabellene (testet) | `storskjerm.js` |
 | Eneste fil som snakker med Firebase | `data-firebase.js` |
 | Prøvemodus uten Firebase | `data-lokal.js` |
 | PIN-sjekk på serveren | `server.js` og `server-pin.js` |

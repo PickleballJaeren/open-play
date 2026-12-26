@@ -41,3 +41,7 @@ export function settTestutkast(id, t) {
   testIMinnet = t ? { ...resten, [id]: t } : resten;
   try { localStorage.setItem(TEST, JSON.stringify(testIMinnet)); } catch { /* bare i minnet */ }
 }
+const TABELLER = `openplay_tvtabeller_${KLUBB.id}`;   // storskjermen: om den veksler til livetabellene
+let tabellerIMinnet = true;
+export function hentTabeller() { try { return localStorage.getItem(TABELLER) !== 'av'; } catch { return tabellerIMinnet; } }
+export function settTabeller(pa) { tabellerIMinnet = pa; try { localStorage.setItem(TABELLER, pa ? 'pa' : 'av'); } catch { /* bare i minnet */ } }
