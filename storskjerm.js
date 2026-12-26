@@ -2,7 +2,7 @@
 // Alle mål er i hundredeler av skjermbredden (--u i styles.css), på en 16:9-skjerm.
 
 export const VEKSLE = 20e3;   // så lenge står banene, og så lenge står en tabell
-export const NY = 60e3;       // så lenge lyser banene i en ny runde
+export const NY = 60e3;       // så lenge står bare banene i en ny runde
 
 /** Hva som vises nå: null er banene, ellers nummeret på tabellsiden. fra er da vekslingen startet. Banene vises mellom hver tabell. */
 export function side(fra, naa, sider) {
@@ -30,14 +30,20 @@ export function rutenett(n) {
   return { kol, rader: Math.max(1, Math.ceil(n / kol)) };
 }
 
-const BREDDE = 95.8, HOYDE = 49.4, MELLOM = 1, TEGN = 0.6;
+const BREDDE = 95.8, MELLOM = 1, TEGN = 0.57;
+export const HOYDE = 49.4;    // under toppen på en 16:9-skjerm. En iPad er høyere, og har mer.
 /**
  * Største skrift der den lengste linjen (tegn) og alle linjene (linjer) får plass i ruten.
- * band er antall meldinger øverst, og fot er true når det er en linje nederst.
+ * band er antall meldinger øverst, og fot er true når det er en linje nederst. ved er true når banenummeret står ved siden av navnene.
  */
-export function skrift({ kol, rader, band = 0, fot = false }, tegn, linjer) {
-  const ved = kol < 4, b = (BREDDE - (kol - 1) * MELLOM) / kol - 2.9 - (ved ? 8 : 0), h = (HOYDE - band * 4.8 - (fot ? 3.4 : 0) - (rader - 1) * MELLOM) / rader - 1.8 - (ved ? 0 : 4.8);
-  return Math.max(0.8, Math.min(4.6, b / (tegn * TEGN), h / linjer));
+export function skrift({ kol, rader, band = 0, fot = false, hoyde = HOYDE, ved = false }, tegn, linjer) {
+  const b = (BREDDE - (kol - 1) * MELLOM) / kol - 2.9 - (ved ? 10 : 0), h = (hoyde - band * 4.8 - (fot ? 3.4 : 0) - (rader - 1) * MELLOM) / rader - 1.8 - (ved ? 0 : 4.8);
+  return Math.max(0.8, Math.min(5.6, b / (tegn * TEGN), h / linjer));
+}
+/** Den største felles skriften til rutene, og om banenummeret da står ved siden av navnene eller over dem. */
+export function storst(nett, ruter) {
+  const s = ved => Math.min(...ruter.map(f => skrift({ ...nett, ved }, f.tegn, f.linjer)));
+  return s(true) > s(false) ? { ved: true, felles: s(true) } : { ved: false, felles: s(false) };
 }
 
 // ---------- Livetabellene ----------
@@ -68,6 +74,34 @@ export function delTabeller(tabeller) {
   const maater = [[1, 3], ...(tabeller.every(t => t.smal) ? [[1, 4]] : []), [0.9, 3], [0.77, 3]];
   for (const [skala, kol] of maater) { const s = pakk(biter, kol, PLASS / skala); if (s.length === 1) return [{ skala, kolonner: s[0] }]; }
   return pakk(biter, 3, PLASS).map(kolonner => ({ skala: 1, kolonner }));
+}
+
+// ---------- Resultatene ----------
+const VEKT = { vinner: 2.1, topp: 1.3 };
+export const vekt = x => VEKT[x.kl === 'vinner' ? 'vinner' : x.kl ? 'topp' : ''] ?? 1;
+/** Hvordan de tre beste i Americano skal se ut. Er det likt på topp, er begge vinnere. Har ingen fått poeng, er det ingen vinner. */
+export const pallen = liste => liste.map(x => ({ ...x, kl: !liste.some(y => y.poeng) ? '' : { 1: 'vinner', 2: 'solv', 3: 'bronse' }[x.plass] ?? '' }));
+/**
+ * Alle spillerne på én skjerm, med så stor skrift som mulig. lister er [[rad]], og hver liste deles i så mange kolonner som trengs.
+ * plass er høyden og bredde er bredden de har til sammen, og em er hvor bred en rad i hver liste er, i skriftstørrelser.
+ * Svaret er { rad: høyden på en linje, skrift, kolonner: [[[rad]]] }.
+ */
+export function fordelResultat(lister, plass, bredde, em) {
+  const hoyde = k => k.reduce((t, x) => t + vekt(x), 0), del = (liste, maks) => {
+    const ut = [[]];
+    for (const x of liste) {
+      if (ut.at(-1).length && hoyde(ut.at(-1)) + vekt(x) > maks + 0.01) ut.push([]);
+      ut.at(-1).push(x);
+    }
+    return ut;
+  };
+  let best = null;
+  for (let maks = 4; maks <= Math.max(4, ...lister.map(hoyde)) + 1; maks++) {
+    const kolonner = lister.map(l => del(l, maks)), alle = kolonner.flat(), rad = Math.min(4, plass / Math.max(...alle.map(hoyde)));
+    const skrift = Math.min(2.5, rad * 0.62, (bredde / alle.length - 2.2) / Math.max(...em));
+    if (!best || skrift > best.skrift + 0.01 || (skrift > best.skrift - 0.01 && alle.length < best.kolonner.flat().length)) best = { rad, skrift, kolonner };
+  }
+  return best;
 }
 
 /** 'Slutt 20.00, 35 min igjen'. Tom når treningen er en annen dag. */

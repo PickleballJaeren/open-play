@@ -26,7 +26,7 @@ export function nivaliste() {
     return { bane: b.bane, spilt, antall: b.kamper.length, liste: liste.map((x, p) => ({ ...x, flytt: vei(x, p) })) };
   });
 }
-const merke = f => (!f ? '' : f.vei === 'opp' ? `<span class="merke opp">↑ Bane ${f.til}</span>` : f.vei === 'ned' ? `<span class="merke ned">↓ Bane ${f.til}</span>` : f.vei === 'venter' ? '<span class="merke ned">Venter</span>' : `<span class="merke">${f.til && f.vei === 'blir' && f.nytt ? `Bane ${f.til}` : 'Blir'}</span>`);
+const merke = f => (!f ? '' : f.vei === 'opp' ? `<span class="merke opp">↑ Bane ${f.til}</span>` : f.vei === 'ned' ? `<span class="merke ned">↓ Bane ${f.til}</span>` : f.vei === 'venter' ? '<span class="merke ned">Venter</span>' : f.nytt ? `<span class="merke">Bane ${f.til}</span>` : '');
 
 /** De som er satt opp i en kamp uten resultat i den siste runden i Americano. */
 function mangler() {
@@ -55,9 +55,10 @@ function niva() {
   const meg = hentMeg(), r = runderI('niva').at(-1), { siste } = tilstand.okt.niva;
   return `<p>${siste ? 'Dette er siste runde, så ingen rykker opp eller ned. Banen og plassen din avgjør resultatet.' : erFerdig(r) ? 'Runden er ferdig. Slik går det videre.' : 'Slik står det nå. Alt kan endre seg til siste kamp på banen har fått resultat.'}</p>
   ${nivaliste().map(b => `<section class="livebane"><div class="rad"><h2 class="vokser nivatekst">Bane ${b.bane}</h2><span class="dempet liten">${b.spilt === b.antall ? 'Ferdig' : b.spilt ? `${b.spilt} av ${b.antall} kamper` : 'Ingen kamper spilt'}</span></div>
-    <ol>${b.liste.map((x, i) => `<li class="${x.id === meg ? 'meg' : ''}"><span class="plass">${b.spilt ? i + 1 : '–'}</span><span class="vokser">${esc(navn(x.id))}</span>${b.spilt ? `<span class="livetall">${x.seire}/${x.kamper}</span><span class="livetall diff">${pluss(x.diff)}</span>` : ''}${merke(x.flytt)}</li>`).join('')}</ol></section>`).join('')}
+    ${b.spilt ? '<p class="livehode dempet liten"><span class="livetall">Seire</span><span class="livetall diff">+/−</span></p>' : ''}
+    <ol>${b.liste.map((x, i) => `<li class="${x.id === meg ? 'meg' : ''}"><span class="plass">${b.spilt ? i + 1 : '–'}</span><span class="vokser">${esc(navn(x.id))}</span>${merke(x.flytt)}${b.spilt ? `<span class="livetall">${x.seire}</span><span class="livetall diff">${pluss(x.diff)}</span>` : ''}</li>`).join('')}</ol></section>`).join('')}
   ${r.hviler.length ? `<p class="dempet">Venter: ${r.hviler.map(id => esc(navn(id))).join(', ')}</p>` : ''}
-  <p class="dempet liten">2/3 betyr to seire på tre kamper. Tallet bak er ${r.format === 'best3' ? 'forskjellen i game' : 'poengforskjellen'}.</p>`;
+  <p class="dempet liten">+/− er ${r.format === 'best3' ? 'forskjellen i game' : 'poengforskjellen'}.${nivaliste().some(b => new Set(b.liste.map(x => x.kamper)).size > 1) ? ' Har noen spilt færre kamper enn de andre på banen, går rekkefølgen etter snittet per kamp.' : ''}</p>`;
 }
 
 function americano() {

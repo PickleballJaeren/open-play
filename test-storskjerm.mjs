@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { side, merkRunder, erNy, rutenett, skrift, delTabeller, sluttid, NY } from './storskjerm.js';
+import { side, merkRunder, erNy, rutenett, skrift, storst, delTabeller, pallen, fordelResultat, vekt, sluttid, NY } from './storskjerm.js';
 
 const T = (antall, smal = false) => ({ smal, rader: Array.from({ length: antall }, (_, i) => i) });
 test('banene kommer tilbake mellom hver tabell, 20 sekunder på hver', () => {
@@ -23,7 +23,11 @@ test('en runde er ny i ett minutt, men ikke når skjermen åpnes midt i den', ()
 test('rutenettet og skriften', () => {
   assert.deepEqual([1, 3, 4, 6, 7, 8, 10, 12].map(n => Object.values(rutenett(n)).join('x')), ['1x1', '3x1', '2x2', '3x2', '4x2', '4x2', '5x2', '4x3']);
   const s = (n, mer = {}) => skrift({ ...rutenett(n), ...mer }, 14, 5.3);
-  assert.ok(s(6) > 2.4 && s(7) > 2.3 && s(7, { band: 1 }) <= s(7) && s(12) < s(6));
+  assert.ok(s(6) > 3 && s(7) > 2.3 && s(7, { band: 1 }) <= s(7) && s(12) < s(6));
+  // Med fire baner er det bredt nok til at nummeret står ved siden av navnene. Med seks blir navnene større under det.
+  const st = (n, mer) => storst({ ...rutenett(n), ...mer }, [{ tegn: 13, linjer: 5.3 }]);
+  assert.deepEqual([4, 6, 7].map(n => st(n).ved), [true, false, false]);
+  assert.ok(st(4, { hoyde: 60 }).felles > st(4).felles);
 });
 test('alle spillerne får plass i tabellene, på så få sider som mulig', () => {
   const sider = l => delTabeller(l), ant = l => sider(l).map(s => s.kolonner.map(k => k.map(t => t.rader.length)));
@@ -36,6 +40,20 @@ test('alle spillerne får plass i tabellene, på så få sider som mulig', () =>
     const l = [...Array.from({ length: baner }, () => T(5)), ...(sosial ? [T(sosial, true)] : [])], s = sider(l);
     assert.equal(s.flatMap(x => x.kolonner.flat(2)).reduce((t, x) => t + x.rader.length, 0), baner * 5 + sosial);
     assert.ok(s.every(x => x.kolonner.length <= 4 && x.skala >= 0.77));
+  }
+});
+test('de tre beste i Americano fremheves, og lik poengsum på topp gir to vinnere', () => {
+  const kl = l => pallen(l.map(([plass, poeng]) => ({ plass, poeng }))).map(x => x.kl);
+  assert.deepEqual(kl([[1, 9], [2, 8], [3, 7], [4, 6]]), ['vinner', 'solv', 'bronse', '']);
+  assert.deepEqual(kl([[1, 9], [1, 9], [3, 7], [4, 6]]), ['vinner', 'vinner', 'bronse', '']);
+  assert.deepEqual(kl([[1, 0], [1, 0]]), ['', '']);
+});
+test('alle spillerne er med i resultatene, og får plass i høyden', () => {
+  const liste = (n, pall) => Array.from({ length: n }, (_, i) => ({ nr: i, kl: pall ? ['vinner', 'solv', 'bronse'][i] ?? '' : '' }));
+  for (const lister of [[liste(8)], [liste(40)], [liste(16), liste(20, true)], [9, 9, 8].map(n => liste(n, true)), [liste(20), liste(12, true), liste(8)], [6, 6, 6, 6, 6].map(n => liste(n, true))]) {
+    const { rad, skrift, kolonner } = fordelResultat(lister, 40, 95, lister.map(() => 14));
+    assert.deepEqual(kolonner.map(k => k.flat()), lister);
+    assert.ok(skrift > 0.95 && kolonner.flat().every(k => k.reduce((t, x) => t + vekt(x), 0) * rad <= 40.01));
   }
 });
 test('tiden som er igjen', () => {
