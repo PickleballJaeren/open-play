@@ -7,7 +7,7 @@ import { banetekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { kampliste } from './skjerm-bane.js';
 import { nivabaner } from './skjerm-niva.js';
-import { NAVN, runderI, sekunder, nedtelling, hindring, rating } from './neste-runde.js';
+import { NAVN, runderI, sekunder, nedtelling, hindring, rating, krevAlene } from './neste-runde.js';
 import { erFerdig, avsluttRunde, nokkel, res, kampnr } from './runde.js';
 import { sluttresultat } from './nivaspill.js';
 import { krevRunde } from './skjerm-endre.js';
@@ -111,6 +111,7 @@ function lesStillinger(f, apne) {
 export const styrValg = {
   startSone: el => lagre(el, async () => {
     const sone = el.dataset.id;
+    krevAlene();
     await data.startSone(tilstand.okt.id, krevRunde(sone), laasBaner(tilstand.okt));
     toast(`${NAVN[sone]} er i gang`);
   }),

@@ -2,12 +2,14 @@
 // Alle telefoner som har appen åpen teller ned. Den første lager runden, og databasen stopper resten.
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { sonenavn } from './pamelding.js';
+import { sonenavn, datotekst } from './pamelding.js';
 import { numreI } from './autobaner.js';
 import { erFerdig } from './runde.js';
 import { trekkRunde } from './americano.js';
 import { trekkGrupper, gruppehindring } from './nivagrupper.js';
 import { nesteNiva, ratingTil } from './nivaspill.js';
+import { annenStartet } from './treninger.js';
+import { brukerfeil } from './feil.js';
 
 const VENT = 15000;   // tid til å rette en feil
 const ur = { sosial: { pa: null }, niva: { pa: null } };
@@ -34,6 +36,12 @@ export function trekk(sone, grupper = tilstand.okt?.grupper) {
     ? nesteNiva(med(sone), runderI(sone), baner(sone), { poeng: format.poengNiva, format: format.niva, rating })
     : tilstand.okt.delt ? trekkGrupper(med(sone), runderI(sone), baner(sone), format.poengSosial, grupper)
     : trekkRunde(med(sone), runderI(sone), baner(sone), format.poengSosial);
+}
+
+/** Stopper starten når en annen trening er startet og ikke avsluttet. */
+export function krevAlene() {
+  const { okt, kvelder } = tilstand, annen = annenStartet(kvelder ?? [], okt.kveld ?? okt.id);
+  if (annen) throw brukerfeil(`${datotekst(annen.okt.dato)} er startet, men ikke avsluttet. Avslutt den treningen først, så ratingen blir riktig.`);
 }
 
 /** Sekunder til neste runde, eller null når det ikke telles ned. */

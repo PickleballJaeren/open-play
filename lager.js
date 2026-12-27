@@ -17,20 +17,31 @@ export function settRekker(okt, rekker) {
   rekkerIMinnet = { okt, rekker };
   try { localStorage.setItem(REKKER, JSON.stringify(rekkerIMinnet)); } catch { /* bare i minnet */ }
 }
-const MAKKER = `openplay_makker_${KLUBB.id}`;    // hvem spilleren var satt opp med sist, for å si fra når det er endret
-let makkerIMinnet = null;
-export function hentMakker() { try { return JSON.parse(localStorage.getItem(MAKKER)); } catch { return makkerIMinnet; } }
-export function settMakker(m) {
-  makkerIMinnet = m;
-  try { m ? localStorage.setItem(MAKKER, JSON.stringify(m)) : localStorage.removeItem(MAKKER); } catch { /* bare i minnet */ }
+/** Et lite kart per trening, der bare de siste beholdes. Brukes når spilleren er med på flere treninger samtidig. */
+function kartlager(nokkel) {
+  let minne = {};
+  const alle = () => { try { return JSON.parse(localStorage.getItem(nokkel)) ?? minne; } catch { return minne; } };
+  return {
+    hent: id => alle()[id] ?? null,
+    sett(id, v) {
+      const { [id]: _, ...resten } = alle();
+      minne = Object.fromEntries(Object.entries(v ? { ...resten, [id]: v } : resten).slice(-12));
+      try { localStorage.setItem(nokkel, JSON.stringify(minne)); } catch { /* bare i minnet */ }
+    },
+  };
 }
-const PLAN = `openplay_plan_${KLUBB.id}`;        // planen for kvelden slik spilleren så den sist
-let planIMinnet = null;
-export function hentPlan() { try { return JSON.parse(localStorage.getItem(PLAN)); } catch { return planIMinnet; } }
-export function settPlan(p) {
-  planIMinnet = p;
-  try { p ? localStorage.setItem(PLAN, JSON.stringify(p)) : localStorage.removeItem(PLAN); } catch { /* bare i minnet */ }
-}
+// Hvem spilleren var satt opp med sist, for å si fra når det er endret
+export const { hent: hentMakker, sett: settMakker } = kartlager(`openplay_makker_${KLUBB.id}`);
+// Planen for kvelden slik spilleren så den sist
+export const { hent: hentPlan, sett: settPlan } = kartlager(`openplay_plan_${KLUBB.id}`);
+const VALGT = `openplay_valgt_${KLUBB.id}`;      // treningen som er åpnet i dette vinduet, når det er flere
+let valgtIMinnet = null;
+export function hentValgt() { try { return sessionStorage.getItem(VALGT); } catch { return valgtIMinnet; } }
+export function settValgt(id) { valgtIMinnet = id; try { id ? sessionStorage.setItem(VALGT, id) : sessionStorage.removeItem(VALGT); } catch { /* bare i minnet */ } }
+const UKE = `openplay_uke_${KLUBB.id}`;          // admin: uken som er under arbeid, til den er lagt ut
+let ukeIMinnet = null;
+export function hentUke() { try { return JSON.parse(localStorage.getItem(UKE)); } catch { return ukeIMinnet; } }
+export function settUke(u) { ukeIMinnet = u; try { u ? localStorage.setItem(UKE, JSON.stringify(u)) : localStorage.removeItem(UKE); } catch { /* bare i minnet */ } }
 const TEST = `openplay_testutkast_${KLUBB.id}`;  // ferdighetstestene som tas nå, ett utkast per test
 let testIMinnet = {};
 const alleUtkast = () => { try { return JSON.parse(localStorage.getItem(TEST)) ?? testIMinnet; } catch { return testIMinnet; } };

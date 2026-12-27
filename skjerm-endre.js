@@ -6,7 +6,7 @@ import { sonenavn, endringer } from './pamelding.js';
 import { laasBaner, numreI } from './autobaner.js';
 import { taGruppen } from './skjerm-grupper.js';
 import { navn, og, velgSpiller } from './skjerm-pamelding.js';
-import { NAVN, runderI, trekk, hindring } from './neste-runde.js';
+import { NAVN, runderI, trekk, hindring, krevAlene } from './neste-runde.js';
 import { byttSpillere, lagreBytte, sammeOppsett, apneKamper, byttUt, strykFor, erFerdig, res, alle } from './runde.js';
 import { banerI, baneneNaa, gjenstar, flyttbare, flyttSpiller, byttPlass, byttInn } from './nivaspill.js';
 import { apneGaar, venterNiva } from './skjerm-underveis.js';
@@ -195,7 +195,7 @@ export const endreValg = {
   oppsettNytt: () => { utkast = null; tilstand.tegn(); },
   oppsettStart: async el => {
     const { sone, til } = utkast;
-    if (!await lagre(el, () => data.startSone(tilstand.okt.id, til, laasBaner(tilstand.okt)))) return;
+    if (!await lagre(el, async () => { krevAlene(); await data.startSone(tilstand.okt.id, til, laasBaner(tilstand.okt)); })) return;
     toast(`${NAVN[sone]} er i gang`);
     location.hash = `#styr/${sone}`;
   },

@@ -2,6 +2,7 @@
 // Id-ene lagres på treningen når admin krysser bort en øvelse, så de skal ikke endres.
 import { OVELSER } from './pamelding.js';
 
+const TID = 'Flest poeng når tiden er ute. Trener dere på egen hånd, spiller dere i 5 minutter.';
 const LIKT = 'Står det likt, avgjør neste poeng.';
 const FIRE = 'Start rolig. Ryker ballen før dere har slått fire dinker, spiller dere om igjen.';
 const SPEED = 'Vent på en dink som kommer litt høyt. Sikt mot hofte eller skulder, aldri mot hodet.';
@@ -22,22 +23,22 @@ export const BANK = [
     steg: ['Mater står ved kjøkkenlinjen og slår dypt til deg.', 'Det første slaget ditt må være en drop.', 'Spill ut poenget på halv bane. Begge kan få poeng.', 'Når en av dere har 5 poeng, bytter dere roller og spiller en ny omgang til 5.'],
     vinn: `Du vinner når du tar begge omgangene. ${SAMMEN}`, tips: 'Følg etter en god drop mot nettet. Bli bak hvis droppen er høy.' },
 
-  { id: 'dink-rett', kategori: 'dink', navn: 'Dink rett frem', kort: 'Flest poeng når admin roper stopp',
+  { id: 'dink-rett', kategori: 'dink', navn: 'Dink rett frem', kort: 'Flest poeng når tiden er ute',
     steg: ['Stå rett overfor hverandre ved kjøkkenlinjen.', 'Bare dinker er lov, og ballen skal lande i kjøkkenet.', FIRE, 'Går ballen i nettet, ut eller forbi kjøkkenet, får den andre poenget.'],
-    vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: 'Flytt makkeren litt til sidene. Tålmodighet vinner flere poeng enn harde dinker.' },
-  { id: 'dink-kryss', kategori: 'dink', navn: 'Dink crosscourt', kort: 'Flest poeng når admin roper stopp',
+    vinn: `${TID} ${LIKT}`, tips: 'Flytt makkeren litt til sidene. Tålmodighet vinner flere poeng enn harde dinker.' },
+  { id: 'dink-kryss', kategori: 'dink', navn: 'Dink crosscourt', kort: 'Flest poeng når tiden er ute',
     steg: ['Stå diagonalt overfor hverandre ved kjøkkenlinjen. To par dinker i kryss på samme bane.', 'Bare dinker er lov. Går ballen i nettet eller lander utenfor kjøkkenet, får den andre poenget.', FIRE, 'Treffer ballene hverandre, spiller dere om igjen.'],
-    vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: 'Slå over midten av nettet. Der er det lavest, og du har mest plass diagonalt.' },
-  { id: 'dink-speedup', kategori: 'dink', navn: 'Dink med speed up', kort: 'Flest poeng når admin roper stopp',
+    vinn: `${TID} ${LIKT}`, tips: 'Slå over midten av nettet. Der er det lavest, og du har mest plass diagonalt.' },
+  { id: 'dink-speedup', kategori: 'dink', navn: 'Dink med speed up', kort: 'Flest poeng når tiden er ute',
     steg: ['Stå rett overfor hverandre ved kjøkkenlinjen, og dink rett frem.', FIRE, 'Etterpå kan hvem som helst slå en speed up. Den andre må resette ballen ned i kjøkkenet.', 'Sitter reseten, dinker dere videre til en av dere vinner poenget, på en dink eller en speed up.', 'Går en dink eller reset i nettet eller lander utenfor kjøkkenet, får den andre poenget.'],
-    vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: SPEED },
-  { id: 'dink-fri', kategori: 'dink', navn: 'Fri speed up', kort: 'Flest poeng når admin roper stopp',
+    vinn: `${TID} ${LIKT}`, tips: SPEED },
+  { id: 'dink-fri', kategori: 'dink', navn: 'Fri speed up', kort: 'Flest poeng når tiden er ute',
     steg: ['Stå rett overfor hverandre ved kjøkkenlinjen, og dink rett frem.', FIRE, 'Etterpå kan hvem som helst slå en speed up. Den andre velger selv: resette eller slå hardt tilbake.', 'Spill til en av dere vinner poenget.', 'Går en dink i nettet eller lander utenfor kjøkkenet, får den andre poenget.'],
-    vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: SPEED },
+    vinn: `${TID} ${LIKT}`, tips: SPEED },
 
-  { id: 'volley-rally', kategori: 'volley', navn: 'Volleyrally rett frem', kort: 'Flest poeng når admin roper stopp',
+  { id: 'volley-rally', kategori: 'volley', navn: 'Volleyrally rett frem', kort: 'Flest poeng når tiden er ute',
     steg: ['Stå rett overfor hverandre ved kjøkkenlinjen.', 'Start med to rolige volleyer hver.', 'Etterpå spiller dere ut poenget. Ballen skal ikke sprette.', 'Ryker ballen i de rolige volleyene, spiller dere om igjen.'],
-    vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: 'Hold racketen foran kroppen, og slå korte slag. Aldri mot hodet.' },
+    vinn: `${TID} ${LIKT}`, tips: 'Hold racketen foran kroppen, og slå korte slag. Aldri mot hodet.' },
   { id: 'volley-drive', kategori: 'volley', navn: 'Drive mot volley', kort: 'Til 5 poeng i hver rolle',
     steg: ['Makker driver fra grunnlinjen. Du står ved kjøkkenlinjen og volleyer.', 'Volleyen skal lande i de bakerste 2,2&nbsp;m. Merk gjerne med teip.', 'Treffer du sonen, eller driver makker i nettet eller ut, får du poeng. Ellers får makker poeng.', 'Når en av dere har 5 poeng, bytter dere roller og spiller en ny omgang til 5.'],
     vinn: `Du vinner når du tar begge omgangene. ${SAMMEN}`, tips: 'Bruk farten som alt er i ballen. Et kort slag holder for å nå bakerst.' },
@@ -45,13 +46,13 @@ export const BANK = [
     steg: ['Makker driver kontrollert fra rett bak kjøkkenlinjen. Du står midt i banen.', 'Ta farten av ballen, og legg den ned i kjøkkenet.', 'Når du bommer, bytter dere roller. Bommer makker på driven, tar dere den om igjen.', 'Neste gang teller du videre fra der du slapp.'],
     vinn: '1 poeng per reset i kjøkkenet. Førstemann til 10. Når den som startet, har 10, får den andre en siste tur. Har begge 10, tar dere én tur til hver.', tips: 'Avstanden er kort. Driv lavt og kontrollert, aldri mot hodet.' },
 
-  { id: 'grunnslag-rally', kategori: 'grunnslag', navn: 'Dypt rally', kort: 'Flest poeng når admin roper stopp',
+  { id: 'grunnslag-rally', kategori: 'grunnslag', navn: 'Dypt rally', kort: 'Flest poeng når tiden er ute',
     steg: ['Stå ved hver deres grunnlinje, rett overfor hverandre.', 'Sett ballen rolig i gang, og hold den i spill.', 'Ballen må sprette bak kjøkkenlinjen. Spretter den i kjøkkenet, får den andre poenget.', 'Går ballen i nettet eller ut, får også den andre poenget.'],
-    vinn: `Flest poeng når admin roper stopp. ${LIKT}`, tips: 'Sikt høyt over nettet. Da lander ballen dypere, og du får bedre tid.' },
+    vinn: `${TID} ${LIKT}`, tips: 'Sikt høyt over nettet. Da lander ballen dypere, og du får bedre tid.' },
 
-  { id: 'singles-kamp', kategori: 'singles', navn: 'Skinny Singles', kort: 'Flest poeng når admin roper stopp',
+  { id: 'singles-kamp', kategori: 'singles', navn: 'Skinny Singles', kort: 'Flest poeng når tiden er ute',
     steg: ['Bli enige om rett frem eller crosscourt. Bare de lyse halvdelene er i spill.', 'Serve, retur og tredjeball. Serven og returen må sprette.', 'Spill ut poenget. Vanlige regler gjelder.'],
-    vinn: 'Du får bare poeng på egen serve. Flest poeng når admin roper stopp. Står det likt, avgjør neste poeng, uansett hvem som server.' },
+    vinn: `Du får bare poeng på egen serve. ${TID} Står det likt, avgjør neste poeng, uansett hvem som server.` },
 ];
 
 export const drill = id => BANK.find(x => x.id === id);

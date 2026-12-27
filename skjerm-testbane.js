@@ -7,7 +7,7 @@ import { data } from './data.js';
 import { banetekst, datotekst } from './pamelding.js';
 import { laasBaner, numreI } from './autobaner.js';
 import { navn, og } from './skjerm-pamelding.js';
-import { rating } from './neste-runde.js';
+import { rating, krevAlene } from './neste-runde.js';
 import { TESTER, vis, pluss, testkrav, testplan, sorterTester, omregnet, nivatekst } from './tester.js';
 import { settOppTest, endretTest, oppdaterTest, byttTest, halvdel, banenr, tatt, erFerdigMed, foreslaRekke } from './testbane.js';
 import { minOversikt } from './skjerm-tester.js';
@@ -186,6 +186,7 @@ const endre = felter => data.lagreOkt(tilstand.okt.id, { test: { ...tilstand.okt
 export async function startTestNaa() {
   const plan = settOppTest(pameldte(), baner(), rating);
   if (plan.feil) throw brukerfeil(plan.feil);
+  krevAlene();
   await data.lagreOkt(tilstand.okt.id, { ...laasBaner(tilstand.okt), apen: false, test: { status: 'spiller', siste: false, grupper: plan.grupper } });
 }
 

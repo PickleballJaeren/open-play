@@ -267,3 +267,6 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1);padding:calc(var(-
 .livebane .plass{flex:none;width:22px;color:var(--dempet);font:500 16px var(--tall)}.livetall{flex:none;color:var(--dempet);font:500 15px var(--tall)}.livetall{min-width:38px;text-align:right}.livetall.diff{min-width:36px}.livehode{display:flex;justify-content:flex-end;gap:10px;margin:4px 0 0}.livehode .livetall{font:500 13px 'DM Sans',sans-serif}.livebane .merke{min-width:76px;padding:4px 8px;text-align:center;font-weight:600}.livebane .tall{min-width:30px;text-align:right}
 .autotittel{color:var(--tekst);font-size:18px}.brikke.paa{background:var(--sosial);color:#06121f}
 .anbefaltkort{border:2px solid var(--gul)}.anbefaltkort h3,.kort>.rad>h3.vokser{color:var(--tekst);font-size:18px}
+/* Flere treninger */
+.dagslinje{margin:0 0 -4px;padding:6px 14px;border-radius:12px;background:#15263f;font-size:15px;font-weight:600;text-align:center}
+.minpam{color:#4ade80;font-weight:600}.skille{margin-top:16px;padding-top:16px;border-top:1px solid var(--kant)}

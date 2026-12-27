@@ -5,7 +5,7 @@ import { data } from './data.js';
 import { banetekst } from './pamelding.js';
 import { laasBaner, numreI } from './autobaner.js';
 import { navn, og } from './skjerm-pamelding.js';
-import { NAVN, runderI, trekk, hindring } from './neste-runde.js';
+import { NAVN, runderI, trekk, hindring, krevAlene } from './neste-runde.js';
 import { alle } from './runde.js';
 import { gruppenavn, gruppeAv, utenGruppe, testsnitt, foreslaGrupper, flyttTil, gruppebaner, nivatall, medStyrke, flyttGrense, venter, naerGrensen } from './nivagrupper.js';
 
@@ -130,6 +130,7 @@ export const grupperValg = {
   grupperStart: el => lagre(el, async () => {
     const { okt } = tilstand, g = rensede(), nei = hindring('sosial', g), runde = nei ? null : trekk('sosial', g);
     if (!runde) throw brukerfeil(nei ?? 'Runden kunne ikke settes opp. Sjekk nivåene.');
+    krevAlene();
     await data.startSone(okt.id, runde, { ...laasBaner(okt), grupper: g });
     toast(`${NAVN.sosial} er i gang`);
     location.hash = '#styr/sosial';

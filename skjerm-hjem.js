@@ -1,14 +1,15 @@
 import { KLUBB } from './konfig.js';
-import { esc, ikon } from './ui.js';
+import { esc, ikon, topp } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
-import { SONER, sonenavn, datotekst, klokke, banetekst } from './pamelding.js';
+import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banetekst } from './pamelding.js';
 import { synligeBaner } from './autobaner.js';
 import { livelenke } from './skjerm-live.js';
 import { NAVN } from './neste-runde.js';
-import { valgtekst, makkerkort } from './skjerm-pamelding.js';
+import { valgtekst, makkerkort, og } from './skjerm-pamelding.js';
 import { harPlan, tidslinje, planvarsel } from './skjerm-deler.js';
-import { bestemt } from './deler.js';
+import { bestemt, plantekst, KOMMER } from './deler.js';
+import { erGammel, erIGang, treningsdag } from './treninger.js';
 
 /** Knapp til banen, stillingen eller resultatet når aktiviteten er startet. */
 function status(sone, okt, min) {
@@ -37,13 +38,14 @@ function kveld(meg) {
   </section>`;
 }
 
+const INGEN = admin => `<section class="kort stabel"><h2>Ingen trening er åpnet</h2>
+      <p class="dempet">Når påmeldingen åpner, velger du her hvordan du vil spille.</p>
+      ${admin ? '<a class="knapp hoved" href="#uke">Legg ut uken</a><a class="knapp" href="#ny">Legg ut én trening</a>' : ''}</section>`;
 function trening(meg) {
   const { okt, pameldte, admin, feil } = tilstand;
   if (okt === undefined) return `<section class="kort"><p class="dempet">${feil ? esc(feil) : 'Henter treningen …'}</p></section>`;
   if (!okt) {
-    return `<section class="kort stabel"><h2>Ingen trening er åpnet</h2>
-      <p class="dempet">Når påmeldingen åpner, velger du her hvordan du vil spille.</p>
-      ${admin ? '<a class="knapp hoved" href="#trening">Åpne påmelding</a>' : ''}</section>`;
+    return INGEN(admin);
   }
   if (harPlan()) return kveld(meg);
   const min = meg && pameldte?.find(p => p.id === meg.id);
@@ -57,25 +59,63 @@ function trening(meg) {
   </section>`;
 }
 
+// ---------- Flere treninger ----------
+const tid = o => `${klokke(o.fra)}–${klokke(o.til)}`;
+const flere = () => (tilstand.kvelder?.length ?? 0) > 1;
+const idag = () => treningsdag(new Date());
+
+/** Det spilleren er påmeldt til, i én linje. Bygger på treningen i raden, ikke på den som er valgt. */
+function minLinje(okt, p) {
+  if (p.sone === KOMMER) return 'Du er påmeldt';
+  const navn = id => tilstand.alle?.find(s => s.id === id)?.navn ?? 'ukjent';
+  return `Du er påmeldt: ${sonenavn(p.sone, okt)}${p.sone === 'teknikk' && p.ovelse ? `, ${finn(OVELSER, p.ovelse).navn}` : ''}${p.med?.length ? ` med ${esc(og(p.med.map(navn)))}` : ''}`;
+}
+function rad({ id, okt, okt2, pameldte }, meg) {
+  const min = meg && pameldte?.find(p => p.id === meg.id), plan = bestemt(okt) ? plantekst(okt) : SONER.filter(s => okt.soner.includes(s.id)).map(s => sonenavn(s.id, okt)).join(', ');
+  return `<a class="valg dagrad" href="#dag/${encodeURIComponent(id)}"><span class="vokser"><strong>${esc(datotekst(okt.dato))}</strong><br><span class="dempet liten">${tid(okt)} · ${pameldte ? `${pameldte.length} kommer` : 'henter …'}${okt.apen ? '' : ' · påmeldingen er stengt'}<br>${okt2 ? `To deler: ${plan}, så ${plantekst(okt2).toLowerCase()}` : plan}</span>
+    ${min ? `<br><span class="liten minpam">✓ ${minLinje(okt, min)}</span>` : ''}</span>${ikon('videre')}</a>`;
+}
+/** Linjen øverst på sidene til en trening, så ingen tar feil av dagen. */
+export const dagslinje = navn => (flere() && tilstand.okt && !['aktivitet', 'meld'].includes(navn) ? `<p class="dagslinje">${esc(datotekst(tilstand.okt.dato))}, ${tid(tilstand.okt)}</p>` : '');
+
+const lenke = (href, tekst) => `<a class="valg" href="${href}"><span class="vokser">${tekst}</span>${ikon('videre')}</a>`;
+const styring = () => `${lenke('#styr', 'Styr treningen')}${lenke('#pameldte', 'Påmeldte')}${lenke('#baner', 'Fordel baner')}${lenke('#trening', 'Endre treningen')}`;
+/** Til admin når en trening har vært, men ikke er avsluttet. */
+const paminnelse = () => (tilstand.kvelder ?? []).filter(k => erGammel(k, idag())).map(k => `<section class="kort stabel varselkort"><div><h3>${esc(datotekst(k.okt.dato))} er ikke avsluttet</h3>
+    <p class="liten">${erIGang(k.okt) ? 'Avslutt den, så resultatene lagres og du kan starte neste trening.' : 'Den ble aldri startet. Avslutt den, så den forsvinner fra listen.'}</p></div><a class="knapp" href="#dag/${encodeURIComponent(k.id)}">Se treningen</a></section>`).join('');
+
+/** #dag/id: én av treningene, slik forsiden viser den når det bare er én. */
+export function dag(id) {
+  const { spillere, admin, kvelder } = tilstand, k = kvelder?.find(x => x.id === id), meg = spillere?.find(s => s.id === hentMeg());
+  if (kvelder && !k) return `${topp('Trening', '')}<p>Treningen er avsluttet.</p><a class="knapp" href="#arkiv">Tidligere treninger</a>`;
+  if (!k || !tilstand.okt) return `${topp('Trening', '')}<p class="laster">Henter …</p>`;
+  return `${topp(datotekst(k.okt.dato), tid(k.okt))}
+  ${meg ? '' : '<section class="kort stabel"><h2>Hvem er du?</h2><p>Finn navnet ditt i listen, eller legg det inn første gang.</p><a class="knapp hoved" href="#hvem">Velg deg selv</a></section>'}
+  ${trening(meg).replace(/<h2>[^<]*<\/h2>/, '')}
+  ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>${styring()}${erGammel(k, idag()) ? '<button class="knapp fare" data-gjor="avsluttTrening">Avslutt treningen</button>' : ''}</nav>` : ''}`;
+}
+
 export function hjem() {
-  const { spillere, admin, okt } = tilstand;
+  const { spillere, admin, okt, kvelder } = tilstand;
   const meg = spillere?.find(s => s.id === hentMeg());
+  // En trening som er i gang, vises med banene og livetabellen. De andre står som en liste.
+  const naa = kvelder?.find(k => k.okt.id === okt?.id), gammel = naa && erGammel(naa, idag()), iGang = okt && !gammel && erIGang(okt);
+  const liste = (kvelder ?? []).filter(k => !erGammel(k, idag()) && !(iGang && k === naa));
+  const treningene = !flere() ? (gammel && !admin ? INGEN(admin) : trening(meg))
+    : `${iGang ? trening(meg) : ''}${liste.length ? `<section class="stabel"><h2>${iGang ? 'Neste treninger' : 'Treninger'}</h2>${liste.map(k => rad(k, meg)).join('')}</section>` : iGang ? '' : INGEN(admin)}`;
   return `
   <header class="rad"><div class="vokser"><h1 class="stor">Open Play</h1><div class="dempet liten">${esc(KLUBB.navn)}</div></div>
     <button class="ikon ring ${admin ? 'apen' : ''}" data-gjor="${admin ? 'laas' : 'pin'}" aria-label="${admin ? 'Lås admin' : 'Lås opp admin'}">${ikon(admin ? 'apen' : 'laas')}</button></header>
   ${meg ? `<div class="kort rad"><div class="vokser"><span class="dempet">Du er</span> <strong>${esc(meg.navn)}</strong></div>
     <a class="knapp smal" href="#hvem">Bytt</a></div>`
     : `<section class="kort stabel"><h2>Hvem er du?</h2><p>Finn navnet ditt i listen, eller legg det inn første gang.</p><a class="knapp hoved" href="#hvem">Velg deg selv</a></section>`}
-  ${trening(meg)}
-  ${meg ? `<a class="valg" href="#profil/${encodeURIComponent(meg.id)}"><span class="vokser">Min utvikling</span>${ikon('videre')}</a>` : ''}
-  ${spillere?.some(s => s.rating !== undefined || s.teknikk) ? `<a class="valg" href="#rating"><span class="vokser">Ratinglister</span>${ikon('videre')}</a>` : ''}
-  <a class="valg" href="#arkiv"><span class="vokser">Tidligere treninger</span>${ikon('videre')}</a>
+  ${admin ? paminnelse() : ''}${treningene}
+  ${meg ? lenke(`#profil/${encodeURIComponent(meg.id)}`, 'Min utvikling') : ''}
+  ${lenke('#egentrening', 'Øvelser')}
+  ${spillere?.some(s => s.rating !== undefined || s.teknikk) ? lenke('#rating', 'Ratinglister') : ''}
+  ${lenke('#arkiv', 'Tidligere treninger')}
   ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>
-    ${okt ? `<a class="valg" href="#styr"><span class="vokser">Styr treningen</span>${ikon('videre')}</a>
-    <a class="valg" href="#pameldte"><span class="vokser">Påmeldte</span>${ikon('videre')}</a>
-    <a class="valg" href="#baner"><span class="vokser">Fordel baner</span>${ikon('videre')}</a>
-    <a class="valg" href="#trening"><span class="vokser">Endre treningen</span>${ikon('videre')}</a>` : ''}
-    <a class="valg" href="#testkveld"><span class="vokser">Registrer tester</span>${ikon('videre')}</a>
-    <a class="valg" href="#storskjerm"><span class="vokser">Storskjerm</span>${ikon('videre')}</a>
-    <a class="valg" href="#spillere"><span class="vokser">Spillere</span>${ikon('videre')}</a></nav>` : ''}`;
+    ${okt && (!flere() || iGang) ? styring() : ''}
+    ${lenke('#uke', 'Legg ut uken')}${okt ? lenke('#ny', 'Legg ut én trening') : ''}
+    ${lenke('#testkveld', 'Registrer tester')}${lenke('#storskjerm', 'Storskjerm')}${lenke('#spillere', 'Spillere')}</nav>` : ''}`;
 }

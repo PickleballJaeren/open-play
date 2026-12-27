@@ -2,13 +2,14 @@
 import { data, PROVEMODUS } from './data.js';
 import { tilstand } from './tilstand.js';
 import { dialog, toast, feiltekst, brukerfeil, esc } from './ui.js';
-import { hjem } from './skjerm-hjem.js';
+import { hjem, dag, dagslinje } from './skjerm-hjem.js';
 import { hvem, treff, hvemValg } from './skjerm-hvem.js';
 import { spillere, fjernede, spillereValg } from './skjerm-spillere.js';
 import { arkiv, arkivValg } from './skjerm-arkiv.js';
 import { aktivitet, sosial, teknikk, meldtest, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
 import { meldflere, oppdaterFlere, sokFlere, flereValg } from './skjerm-flere.js';
-import { trening, baner, treningValg } from './skjerm-trening.js';
+import { trening, ny, ukedag, baner, treningValg } from './skjerm-trening.js';
+import { uke, folgUke, ukeValg } from './skjerm-uke.js';
 import { bane, stilling } from './skjerm-bane.js';
 import { nivabane, nivaresultat } from './skjerm-niva.js';
 import { teknikkbane, teknikkslutt, teknikkbytt, teknikkValg } from './skjerm-teknikk.js';
@@ -20,21 +21,23 @@ import { profiltester, testhistorikk, tatest, testregler, testfor, testresultat,
 import { poeng, poengValg } from './skjerm-poeng.js';
 import { styr, styrValg } from './skjerm-styr.js';
 import { bytt, oppsett, endreValg } from './skjerm-endre.js';
-import { ovelser, ovelse, velgovelser, ovelserValg } from './skjerm-ovelser.js';
+import { ovelser, ovelse, egentrening, velgovelser, ovelserValg } from './skjerm-ovelser.js';
 import { gaar, flytt, underveisValg } from './skjerm-underveis.js';
 import { live } from './skjerm-live.js';
 import { medAutoBaner } from './autobaner.js';
 import { grupper, grupperValg } from './skjerm-grupper.js';
 import { folgMed } from './neste-runde.js';
 import { ryddPameldte, dagens, dagensKart } from './pamelding.js';
+import { samleKvelder, velgKveld, treningsdag } from './treninger.js';
+import { hentValgt, settValgt } from './lager.js';
 import { fordelt, del2, fase } from './deler.js';
 import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, styr, bytt, oppsett };
+const skjermer = { hjem, dag, uke, ukedag, ny, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, styr, bytt, oppsett };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg, ...underveisValg,
+  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...ukeValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg, ...underveisValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -55,11 +58,14 @@ function gjeldende() {
   if (!Object.hasOwn(skjermer, navn)) return ['hjem'];
   try { return [navn, id && decodeURIComponent(id)]; } catch { return [navn]; }
 }
+// Sidene som gjelder én trening. Er flere lagt ut, går Tilbake til den treningen i stedet for forsiden.
+const DAGSIDER = new Set(['aktivitet', 'sosial', 'teknikk', 'meld', 'del2', 'fordel', 'pameldt', 'pameldte', 'meldflere', 'trening', 'baner', 'grupper', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'teknikkslutt', 'teknikkbytt', 'velgovelser', 'meldtest', 'testbane', 'testbytt', 'live', 'gaar', 'flytt', 'poeng', 'styr', 'bytt', 'oppsett']);
 let sist = null, skjemaFor = null;
 
 function tegn() {
   folgMed();
   folgFase(gjeldende()[0]);
+  folgUke(gjeldende()[0]);
   folgTester(...gjeldende());
   const [navn, id] = gjeldende(), sted = `${navn}/${id ?? ''}`;
   document.body.classList.toggle('tv', navn === 'storskjerm');
@@ -76,14 +82,15 @@ function tegn() {
   if (['testkveld', 'testgrenser'].includes(navn) && sist === sted && skriverTester()) return;
   if (navn === 'meldflere' && sist === sted && oppdaterFlere()) return;
   // Det samme gjelder treningsskjemaet. Det tegnes på nytt bare når det gjelder en annen trening.
-  const skjema = navn === 'trening' ? `${tilstand.admin}/${tilstand.okt === undefined}/${tilstand.okt?.id}` : null;
+  const skjema = ['trening', 'ny', 'ukedag'].includes(navn) ? `${tilstand.admin}/${tilstand.okt === undefined}/${navn === 'trening' ? tilstand.okt?.id : sted}` : null;
   if (skjema && skjema === skjemaFor && sist === sted) return;
   skjemaFor = skjema;
 
   const f = document.activeElement?.closest?.('#app [data-gjor]')?.dataset;
   // Åpnede runder i stillingen forblir åpne.
   const apne = sist === sted ? [...app.querySelectorAll('details')].map(d => d.open) : null;
-  app.innerHTML = pauselinje(navn) + skjermer[navn](id, sist !== sted);
+  const her = DAGSIDER.has(navn), side = pauselinje(navn) + (her ? dagslinje(navn) : '') + skjermer[navn](id, sist !== sted);
+  app.innerHTML = her && hentValgt() ? side.replaceAll('href="#hjem"', `href="#dag/${encodeURIComponent(hentValgt())}"`) : side;
   if (apne) app.querySelectorAll('details').forEach((d, i, alle) => { const f = i - (alle.length - apne.length); if (f >= 0) d.open = apne[f]; });
   if (sist !== null && sist !== sted) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
   // Samme knapp beholder fokus når skjermen tegnes på nytt.
@@ -102,7 +109,7 @@ app.addEventListener('input', e => {
   if (e.target.id === 'sok') document.getElementById('treff').innerHTML = treff(e.target.value);
 });
 app.addEventListener('submit', e => e.preventDefault());
-addEventListener('hashchange', () => { document.getElementById('dialog').close(); tegn(); });
+addEventListener('hashchange', () => { document.getElementById('dialog').close(); velgFraAdressen(); });
 
 const visNett = () => { document.getElementById('nettlinje').hidden = PROVEMODUS || navigator.onLine; };
 addEventListener('online', visNett);
@@ -110,45 +117,60 @@ addEventListener('offline', visNett);
 visNett();
 document.getElementById('provelinje').hidden = !PROVEMODUS;
 
-tegn();
 let lagret;   // treningen slik den ligger i databasen, uten de automatiske banene
+const karter = new Map(), lyttere = new Map();   // påmeldingene til hver åpne trening, og det som følger dem
+let avlytt = null;
 const rydd = () => {
-  const { okt2, kart, kart2, spillere: alle } = tilstand, t = tilstand, okt = lagret;
-  t.pameldte = okt && kart && alle ? ryddPameldte(fordelt(okt, kart), alle, okt.delt) : null;
+  const { spillere: alle } = tilstand, t = tilstand, okt = lagret;
+  t.kart = karter.get(okt?.id) ?? null;
+  t.kart2 = karter.get(t.okt2?.id) ?? null;
+  t.pameldte = okt && t.kart && alle ? ryddPameldte(fordelt(okt, t.kart), alle, okt.delt) : null;
   t.okt = medAutoBaner(lagret, t.pameldte);
-  t.pameldte2 = okt2 && kart2 && t.pameldte ? ryddPameldte(del2(okt, okt2, t.pameldte, kart2), alle, okt2.delt) : null;
-  t.fase = fase(t.okt, okt2, t.pameldte ?? []);
+  t.pameldte2 = t.okt2 && t.kart2 && t.pameldte ? ryddPameldte(del2(okt, t.okt2, t.pameldte, t.kart2), alle, t.okt2.delt) : null;
+  t.fase = fase(t.okt, t.okt2, t.pameldte ?? []);
+  for (const k of t.kvelder ?? []) k.pameldte = karter.has(k.okt.id) && alle ? ryddPameldte(fordelt(k.okt, karter.get(k.okt.id)), alle, k.okt.delt) : null;
   tegn();
 };
-let avlytt = [], avlytt2 = null;
-function nyOkt(...begge) {
-  const [okt, okt2] = begge.map(dagens);
+/** Setter treningen skjermene gjelder. Rundene hentes bare for den. */
+function brukValgt() {
+  if (!tilstand.kvelder) return tegn();
+  const k = velgKveld(tilstand.kvelder, hentValgt(), treningsdag(new Date())), okt = k?.okt ?? null;
+  if (hentValgt() && k?.id !== hentValgt()) settValgt(null);   // den er avsluttet
+  tilstand.okt2 = k?.okt2 ?? null;
   const bytte = okt?.id !== tilstand.okt?.id;
-  if (okt2?.id !== tilstand.okt2?.id) {
-    avlytt2?.();
-    tilstand.kart2 = null;
-    tilstand.okt2 = okt2;
-    avlytt2 = okt2 ? data.lyttPameldinger(okt2.id, kart => { tilstand.kart2 = dagensKart(kart); rydd(); }, feilet) : null;
-  }
-  tilstand.okt2 = okt2;
   tilstand.okt = lagret = okt;
   if (bytte) {
-    avlytt.forEach(av => av());
-    tilstand.kart = tilstand.pameldte = tilstand.runder = null;
-    avlytt = okt ? [
-      data.lyttPameldinger(okt.id, kart => { tilstand.kart = dagensKart(kart); rydd(); }, feilet),
-      data.lyttRunder(okt.id, runder => {
-        tilstand.runder = { sosial: runder.filter(r => r.sone === 'sosial'), niva: runder.filter(r => r.sone === 'niva') };
-        tegn();
-      }, feilet),
-    ] : [];
+    avlytt?.();
+    tilstand.runder = null;
+    avlytt = okt ? data.lyttRunder(okt.id, runder => {
+      tilstand.runder = { sosial: runder.filter(r => r.sone === 'sosial'), niva: runder.filter(r => r.sone === 'niva') };
+      tegn();
+    }, feilet) : null;
   }
   rydd();
 }
+/** #dag/id velger en trening. Forsiden og storskjermen gjelder alltid den som er i gang, eller den neste. */
+function velgFraAdressen() {
+  const [navn, id] = gjeldende();
+  if (navn === 'dag') settValgt(id ?? null);
+  if (navn === 'hjem' || navn === 'storskjerm') settValgt(null);
+  brukValgt();
+}
+function nyeOkter(okter) {
+  const ider = new Set(okter.map(o => o.id));
+  for (const [id, av] of lyttere) if (!ider.has(id)) { av(); lyttere.delete(id); karter.delete(id); }
+  tilstand.kvelder = samleKvelder(okter.map(dagens));
+  brukValgt();
+  for (const id of ider) if (!lyttere.has(id)) {
+    lyttere.set(id, () => {});
+    lyttere.set(id, data.lyttPameldinger(id, kart => { karter.set(id, dagensKart(kart)); rydd(); }, feilet));
+  }
+}
 const feilet = e => { tilstand.feil = feiltekst(e); tegn(); };
+velgFraAdressen();
 try {
   await data.start();
   data.lyttAdmin(admin => { if (admin !== tilstand.admin) { tilstand.admin = admin; tegn(); } });
   data.lyttSpillere(liste => { tilstand.alle = liste; tilstand.spillere = liste.filter(s => s.aktiv); tilstand.feil = null; rydd(); }, feilet);
-  data.lyttOkt(nyOkt, feilet);
+  data.lyttOkter(nyeOkter, feilet);
 } catch (e) { feilet(e); }

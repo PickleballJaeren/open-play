@@ -4,7 +4,7 @@ import { esc, topp, toast, dialog, dialogSlett, lagre, ikon, brukerfeil } from '
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { ratingTil } from './nivaspill.js';
-import { KATEGORIER } from './pamelding.js';
+import { KATEGORIER, datotekst } from './pamelding.js';
 import { lesRatinger, MINST_RATING, STORST_RATING } from './teknikk.js';
 import { navnefeil, ryddNavn, navnTilId } from './navn.js';
 
@@ -30,7 +30,7 @@ export function fjernede() {
 
 /** Rating kan ikke endres eller nullstilles mens en kveld er åpen, for den settes tilbake hvis admin åpner kvelden igjen. */
 function krevIngenKveld(soner = ['niva', 'teknikk']) {
-  if (soner.some(s => tilstand.okt?.[s])) throw brukerfeil('Avslutt treningen under Endre treningen først. Ellers kan de gamle ratingene komme tilbake.');
+  if (tilstand.kvelder?.some(k => soner.some(s => k.okt[s]))) throw brukerfeil('En trening er startet, men ikke avsluttet. Avslutt den under Endre treningen først. Ellers kan de gamle ratingene komme tilbake.');
 }
 const nullstillvalg = `<fieldset class="kort"><legend>Hva skal nullstilles?</legend>
   <label class="kryss"><input type="checkbox" name="soner" value="niva" checked>Rating i Nivåspill</label>
@@ -84,8 +84,8 @@ export const spillereValg = {
     dialogSlett(`<h2>Slette ${esc(s.navn)} for godt?</h2>
       <p>Navn, rating og historikk slettes. I de andres kamper og i gamle treninger står det «Slettet spiller» i stedet.</p>`, 'Slett for godt', async () => {
       // Den åpne treningen skriver spillerne fortløpende, så der må han være ute først.
-      const { okt, kart, runder } = tilstand;
-      if (okt && (kart?.[s.id] || JSON.stringify([runder, okt]).includes(`"${s.id}"`))) throw brukerfeil('Spilleren er med i treningen som er åpen. Avslutt den først.');
+      const med = tilstand.kvelder?.find(k => k.pameldte?.some(p => p.id === s.id || p.med?.includes(s.id)) || JSON.stringify([k.okt, k.okt2]).includes(`"${s.id}"`));
+      if (med || JSON.stringify(tilstand.runder ?? {}).includes(`"${s.id}"`)) throw brukerfeil(`Spilleren er med ${datotekst((med ?? tilstand).okt.dato).toLowerCase()}. Avslutt den treningen først, eller meld spilleren av.`);
       await data.slettSpiller(s.id);
       toast('Spilleren er slettet for godt');
     });

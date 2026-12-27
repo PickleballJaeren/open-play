@@ -37,12 +37,12 @@ let selv = 0;   // når spilleren sist valgte bort de andre på denne telefonen
 
 /** Er spilleren blitt Miks meg fordi noen andre ombestemte seg? */
 function mistetMakker(okt, min) {
-  const sist = hentMakker(), samme = sist?.okt === okt.id && sist.id === min.id;
+  const samme = hentMakker(okt.id) === min.id;
   if (min.med.length) {
-    if (!samme) settMakker({ okt: okt.id, id: min.id });
+    if (!samme) settMakker(okt.id, min.id);
     return false;
   }
-  if (samme && (!medMakker(min.sone) || Date.now() - selv < 15000)) { settMakker(null); return false; }
+  if (samme && (!medMakker(min.sone) || Date.now() - selv < 15000)) { settMakker(okt.id, null); return false; }
   return samme;
 }
 
@@ -287,7 +287,7 @@ export const pameldingValg = {
       tilstand.tegn();
     });
   },
-  makkerSett: () => { settMakker(null); tilstand.tegn(); },
+  makkerSett: () => { settMakker(tilstand.okt.id, null); tilstand.tegn(); },
   spillMedAndre: () => {
     const id = hentMeg(), min = pamelding(id), med = min?.med ?? [];
     if (min?.sone === 'test') { location.hash = `#${meldside() === 'meld' ? 'meld' : 'meldtest'}`; return; }

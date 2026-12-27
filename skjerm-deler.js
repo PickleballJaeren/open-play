@@ -102,8 +102,8 @@ export function tidslinje(min) {
 export function planvarsel(min) {
   const { okt, okt2, fase, kart2 } = tilstand, kveld = okt.kveld ?? okt.id;
   const naa = { kveld, spiller: min.id, 1: planmerke(okt.del === 2 ? { valg: 'fri' } : okt), 2: okt.del === 2 ? planmerke(okt) : okt2 ? planmerke(okt2) : null };
-  const sist = hentPlan();
-  if (sist?.kveld !== kveld || sist.spiller !== min.id || okt.del === 2 || fase === 'pause') { if (JSON.stringify(sist) !== JSON.stringify(naa)) settPlan(naa); return ''; }
+  const sist = hentPlan(kveld);
+  if (sist?.kveld !== kveld || sist.spiller !== min.id || okt.del === 2 || fase === 'pause') { if (JSON.stringify(sist) !== JSON.stringify(naa)) settPlan(kveld, naa); return ''; }
   const endret = [[1, okt], [2, okt2]].filter(([d]) => sist[d] !== naa[d] && !(d === 1 && erStartet(okt)));
   if (!endret.length) return '';
   const linje = ([d, o]) => {
@@ -303,7 +303,7 @@ export const delerValg = {
     toast(min ? 'Lagret' : id === hentMeg() ? 'Du er påmeldt' : `${navn(id)} er påmeldt`);
     location.hash = id === hentMeg() ? '#pameldt' : '#pameldte';
   }),
-  planSett: () => { settPlan(null); tilstand.tegn(); },
+  planSett: () => { settPlan(tilstand.okt.kveld ?? tilstand.okt.id, null); tilstand.tegn(); },
   fordelFlytt: el => {
     const { okt: o, pameldte } = gjelder(Number(el.dataset.del)), id = el.dataset.id, soner = SONER.map(s => s.id).filter(s => o.soner.includes(s));
     const naa = utkast.valg[id] ?? pameldte.find(p => p.id === id).sone;

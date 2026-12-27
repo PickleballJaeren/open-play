@@ -149,13 +149,9 @@ export async function slettTrening(oktId) {
   await skrivAlle([...[...res.docs, ...runder.docs, ...pameldte.docs].map(slett), b => b.delete(doc(okter, oktId))]);
 }
 
-/** Treningen som er åpnet, og del 2 av den. Finnes det flere, gjelder den første på datoen. */
-export function lyttOkt(cb, feil) {
-  return onSnapshot(query(okter, where('aktiv', '==', true)), snap => {
-    const nokkel = o => `${o.dato}${o.fra}${o.kveld ?? o.id}${o.del ?? 1}`;
-    const [okt = null, ...flere] = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (nokkel(a) < nokkel(b) ? -1 : 1));
-    cb(okt, flere.find(o => o.del === 2 && o.kveld === okt.kveld) ?? null);
-  }, feil);
+/** Alle treningene som er lagt ut, og ikke avsluttet. */
+export function lyttOkter(cb, feil) {
+  return onSnapshot(query(okter, where('aktiv', '==', true)), snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), feil);
 }
 
 export function lyttPameldinger(oktId, cb, feil) {

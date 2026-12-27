@@ -1,6 +1,7 @@
 // Teknikk: spillerens bane og resultat, og admins oppsett, ombytting og registrering av sluttrekkefølge.
 import { esc, topp, toast, dialog, ikon, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
+import { krevAlene } from './neste-runde.js';
 import { hentMeg, hentRekker, settRekker } from './lager.js';
 import { data } from './data.js';
 import { OVELSER, finn, banetekst } from './pamelding.js';
@@ -155,6 +156,7 @@ const lagreTeknikk = felter => data.lagreOkt(tilstand.okt.id, { teknikk: { ...ti
 export async function startTeknikkNaa() {
   const plan = settOpp(pameldte(), baner(), rating);
   if (plan.feil) throw brukerfeil(plan.feil);
+  krevAlene();
   await data.lagreOkt(tilstand.okt.id, { ...laasBaner(tilstand.okt), apen: false, teknikk: { status: 'spiller', siste: false, grupper: plan.grupper } });
 }
 

@@ -21,9 +21,10 @@ async function hent(hva, jobb) {
   underveis.delete(hva);
   tilstand.tegn();
 }
+const ute = () => tilstand.kvelder?.map(k => k.okt.id).join();
 const hentListe = () => hent('liste', async () => {
   liste = (await data.hentArkiv()).sort((a, b) => (a.dato + a.fra < b.dato + b.fra ? 1 : -1));
-  hentet = { tid: Date.now(), okt: tilstand.okt?.id };
+  hentet = { tid: Date.now(), okt: ute() };
 });
 
 const dag = o => `${datotekst(o.dato)} ${o.dato.slice(0, 4)}`;
@@ -41,7 +42,7 @@ export function arkiv(id, ny) {
   const tilbake = id ? '#arkiv' : '#hjem';
   if (ny) feil = null;
   // Er en trening avsluttet siden sist, hentes listen på nytt med en gang. Admin får alltid en fersk liste.
-  if (ny && !id && (tilstand.admin || Date.now() - hentet.tid > VARER || hentet.okt !== tilstand.okt?.id)) liste = null;
+  if (ny && !id && (tilstand.admin || Date.now() - hentet.tid > VARER || hentet.okt !== ute())) liste = null;
   // Spillerlisten kommer først når telefonen er logget inn. Før det gir databasen ikke tilgang.
   if (tilstand.alle && !liste && !feil) hentListe();
   if (feil) return `${topp('Tidligere treninger', '', tilbake)}<p class="varsel">${esc(feil)}</p><button class="knapp" data-gjor="arkivIgjen">Prøv igjen</button>`;
@@ -55,7 +56,7 @@ export function arkiv(id, ny) {
 function detaljer(id) {
   const kveld = kvelder().find(x => x.id === id);
   if (!kveld) return `${topp('Tidligere treninger', '', '#arkiv')}<p>Fant ikke treningen. Den kan være slettet.</p>`;
-  const spilte = kveld.deler.filter(o => spilt(o).length), pagar = tilstand.okt?.kveld === id;
+  const spilte = kveld.deler.filter(o => spilt(o).length), pagar = !!tilstand.kvelder?.some(k => k.id === id);
   return `${topp(dag(kveld), `${klokke(kveld.fra)}–${klokke(kveld.til)}`, '#arkiv')}
   ${spilte.map(o => `${kveld.deler.length > 1 || pagar ? `<h2 class="deltittel">Del ${o.del ?? 1}</h2>` : ''}${resultater(o)}`).join('') || '<p>Ingen aktivitet ble startet.</p>'}
   ${pagar ? '<p class="dempet">Del 2 pågår. Resultatene kommer her når kvelden er ferdig.</p>' : ''}

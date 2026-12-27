@@ -5,6 +5,8 @@ import { data } from './data.js';
 import { OVELSER, finn } from './pamelding.js';
 import { drill, iKategori, medIKveld, valgbare, lagUtelatt, plass } from './ovelsesbank.js';
 import { ovelsestegninger } from './ovelsestegning.js';
+import { hentMeg } from './lager.js';
+import { minTest } from './skjerm-tester.js';
 
 // Tilbake går dit spilleren kom fra: banen, påmeldingen eller Min utvikling.
 let fraKort = null, fraListe = null;
@@ -37,10 +39,20 @@ export function ovelser(id) {
   return `${topp(en ? en.navn : 'Øvelser i Teknikk', 'Tegning og regler', fraListe ?? '#hjem')}${kategorier.map(innhold).join('')}`;
 }
 
+/** #egentrening: alle øvelsene for alle, uten påmelding. Det spilleren bør øve på etter testene, står øverst. */
+export function egentrening() {
+  const meg = tilstand.spillere?.some(s => s.id === hentMeg()), anbefalt = meg ? OVELSER.filter(k => minTest(k.id)?.anbefalt) : [];
+  const gruppe = k => `<section class="stabel"><h2 class="teknikktekst">${k.navn}</h2>${rader(iKategori(k.id), false)}</section>`;
+  const resten = OVELSER.filter(k => !anbefalt.includes(k));
+  return `${topp('Øvelser', 'Tegning og regler')}<p>Øvelser for to, til egentrening når det passer for dere.</p>
+  ${anbefalt.length ? `<section class="kort varselkort"><h3>Anbefalt for deg</h3><p class="liten">Etter ferdighetstestene dine bør du øve mest på ${anbefalt.map(k => k.navn).join(' og ')}.</p></section>${anbefalt.map(gruppe).join('')}<h2 class="skille">Alle de andre</h2>` : ''}
+  ${resten.map(gruppe).join('')}`;
+}
+
 export function ovelse(id) {
   const x = drill(id);
   if (!x) return ovelser();
-  const { nr, antall, neste } = plass(id, tilstand.okt), til = fraKort ?? `#ovelser/${x.kategori}`;
+  const { nr, antall, neste } = plass(id, fraKort === '#egentrening' ? null : tilstand.okt), til = fraKort ?? `#ovelser/${x.kategori}`;
   return `${topp(x.navn, antall > 1 ? `${finn(OVELSER, x.kategori).navn}, øvelse ${nr} av ${antall}` : x.kategori === 'singles' ? 'Kamp på halv bane' : finn(OVELSER, x.kategori).navn, til)}
   ${ovelsestegninger[id]()}
   <ol class="kort regler">${x.steg.map(s => `<li>${s}</li>`).join('')}</ol>

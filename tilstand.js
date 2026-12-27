@@ -2,7 +2,8 @@
 export const tilstand = {
   spillere: null,      // [{ id, navn, startrating, rating, teknikk }]
   alle: null,          // også spillere admin har fjernet, til navn i historikken
-  okt: undefined,      // undefined = henter, null = ingen trening
+  kvelder: undefined,  // alle åpne treninger: [{ id, okt, okt2, pameldte }]. Se treninger.js
+  okt: undefined,      // den av dem skjermene gjelder. undefined = henter, null = ingen trening
   okt2: null,          // del 2 av treningen, så lenge del 1 pågår. Se deler.js
   kart: null,          // rå påmeldinger fra databasen
   pameldte: null,      // ryddet liste, se ryddPameldte i pamelding.js
