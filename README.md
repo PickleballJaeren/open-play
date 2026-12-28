@@ -150,4 +150,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, nullstiller den eller skriver inn en ny under **Spillere**. Det siste er sperret mens aktiviteten er startet i en åpen trening. Åpnes det igjen, settes ratingen tilbake først.
 - PIN-koden sjekkes på serveren. Etter 8 forsøk på et kvarter fra samme nett, eller 30 i timen for hele klubben, stopper den.
 
-Skriftene Bebas Neue, DM Sans og DM Mono følger med under SIL Open Font License 1.1.
+## Rettigheter
+© 2026 Bjarne H Braut. Alle rettigheter forbeholdt. Koden, tekstene og tegningene kan ikke kopieres, endres, distribueres eller brukes uten skriftlig tillatelse.
+
+Unntaket er skriftene. Skriftene Bebas Neue, DM Sans og DM Mono følger med under SIL Open Font License 1.1.

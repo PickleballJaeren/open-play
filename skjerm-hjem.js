@@ -121,5 +121,6 @@ export function hjem() {
   ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>
     ${okt && (!flere() || iGang) ? styring() : ''}
     ${lenke('#leggut', 'Legg ut treninger', 'Én, eller flere på en gang')}
-    ${lenke('#spillere', 'Spillere', 'Navn, rating og tester')}</nav>` : ''}`;
+    ${lenke('#spillere', 'Spillere', 'Navn, rating og tester')}</nav>` : ''}
+  <footer class="laget">Laget av Bjarne H Braut · © 2026</footer>`;
 }

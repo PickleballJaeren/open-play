@@ -1,3 +1,4 @@
+// Open Play. © 2026 Bjarne H Braut. Alle rettigheter forbeholdt. Kan ikke kopieres eller brukes uten skriftlig tillatelse.
 // Oppstart, navigasjon og kobling mellom data og skjermer.
 import { data, PROVEMODUS } from './data.js';
 import { tilstand } from './tilstand.js';
