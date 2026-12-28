@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { samleKvelder, velgKveld, annenStartet, treningsdag, plussDager, ukedag, mandagI, ukenummer, foreslaUke, ukeforslag, ledigDag } from './treninger.js';
+import { samleKvelder, velgKveld, annenStartet, treningsdag, plussDager, kopier, ledigDag } from './treninger.js';
 
 const o = (id, dato, mer = {}) => ({ id, dato, fra: '18:00', til: '20:00', baner: 7, soner: ['niva'], ovelser: [], aktiv: true, ...mer });
 const spiller = { status: 'spiller', siste: false };
@@ -33,28 +33,34 @@ test('en kveld varer til klokken seks om morgenen', () => {
   assert.equal(treningsdag(new Date(2027, 0, 6, 0, 30)), '2027-01-05');
   assert.equal(treningsdag(new Date(2027, 0, 6, 6, 30)), '2027-01-06');
 });
-test('ukene regnes riktig over nyttår og sommertid', () => {
-  assert.deepEqual(['2026-12-28', '2027-01-03', '2027-01-04', '2026-01-01', '2027-03-29'].map(ukenummer), [53, 53, 1, 1, 13]);
-  assert.deepEqual([ukedag('2027-01-04'), ukedag('2027-01-10'), mandagI('2027-01-10')], [0, 6, '2027-01-04']);
-  assert.equal(plussDager('2027-03-27', 7), '2027-04-03');
+test('datoene regnes riktig over nyttår og sommertid', () => {
+  assert.deepEqual([plussDager('2027-03-27', 7), plussDager('2026-12-31', 1)], ['2027-04-03', '2027-01-01']);
 });
-test('uken som foreslås: neste uke mot helgen, eller når denne alt er lagt ut', () => {
-  assert.equal(foreslaUke('2027-01-10', []), '2027-01-11');
-  assert.equal(foreslaUke('2027-01-05', []), '2027-01-04');
-  assert.equal(foreslaUke('2027-01-05', [o('a', '2027-01-07')]), '2027-01-11');
+const forrige = [o('m', '2026-12-21', { aktiv: false, baner: 4 }), o('t', '2026-12-22', { aktiv: false, soner: ['niva', 'teknikk'], ovelser: ['reset', 'dink'] }), o('w', '2026-12-23', { aktiv: false, fra: '17:30', kveld: 'w', del: 1 }),
+  o('w2', '2026-12-23', { aktiv: false, fra: '17:30', kveld: 'w', del: 2, valg: 'admin', soner: ['sosial'], delt: true }), o('s', '2026-12-27', { aktiv: false, fra: '10:00', soner: ['test'], tester: ['drop'] })];
+const kort = l => l.map(d => [d.kopiAv, d.dato]);
+test('kopiene kommer med den siste først, og får neste dato på samme ukedag', () => {
+  const k = kopier([...forrige, o('gml', '2026-12-14', { aktiv: false })], '2026-12-28');
+  assert.deepEqual(kort(k), [['2026-12-27', '2027-01-03'], ['2026-12-23', '2026-12-30'], ['2026-12-22', '2026-12-29'], ['2026-12-21', '2026-12-28']]);
+  // Aktivitetene følger med, med dagens navn, og begge delene av en kveld.
+  assert.deepEqual(k[2].en, { valg: 'fri', soner: ['niva', 'teknikk'], delt: false, ovelser: ['volley', 'dink'], tester: [] });
+  assert.deepEqual([k[1].to, k[1].tto.valg, k[1].tto.delt, k[3].baner, k[0].en.antallTester], [true, 'admin', true, 4, 4]);
+  // Ingenting er undefined, for det tar ikke databasen imot.
+  for (const d of k) for (const p of [d.en, d.tto].filter(Boolean)) assert.ok(Object.values(p).every(v => v !== undefined));
 });
-test('forslaget tar dager, tider og baner fra den siste uken, men ikke aktivitetene', () => {
-  const okter = [o('x', '2026-12-15', { aktiv: false }), o('m', '2026-12-28', { aktiv: false, baner: 4 }), o('t', '2026-12-31', { fra: '17:30', kveld: 't', del: 1, soner: ['niva'] }), o('t2', '2026-12-31', { fra: '17:30', kveld: 't', del: 2, soner: ['sosial'], delt: true })];
-  const u = ukeforslag(okter, '2027-01-04', '2027-01-03');
-  assert.deepEqual(u.map(d => [d.dato, d.fra, d.baner, d.to, d.sist]), [['2027-01-04', '18:00', 4, false, 'Nivåspill'], ['2027-01-07', '17:30', 7, true, 'Nivåspill, Nivå Americano']]);
-  assert.ok(u.every(d => d.urort && !d.en.soner.length && d.en.valg === 'admin'));
-  // Dager som har vært, og dager som alt ligger ute, er ikke med. Er en uke hoppet over, brukes den forrige.
-  assert.deepEqual(ukeforslag(okter, '2027-01-04', '2027-01-05').map(d => d.dato), ['2027-01-07']);
-  assert.deepEqual(ukeforslag([...okter, o('ny', '2027-01-04')], '2027-01-04', '2027-01-03').map(d => d.dato), ['2027-01-07']);
-  assert.equal(ukeforslag(okter, '2027-01-18', '2027-01-03').length, 2);
-  assert.deepEqual(ukeforslag([], '2027-01-04', '2027-01-03'), []);
+test('det som ligger ute, foreslås sist og aldri på en dato som er i bruk', () => {
+  const ute = [o('ny', '2026-12-29'), o('ny2', '2027-01-03', { fra: '10:00' })];
+  assert.deepEqual(kort(kopier([...forrige, ...ute], '2026-12-28')), [['2026-12-23', '2026-12-30'], ['2026-12-21', '2026-12-28'], ['2026-12-27', '2027-01-10'], ['2026-12-22', '2027-01-05']]);
+  // Er bare framtidige treninger lagt ut, kan de kopieres.
+  assert.deepEqual(kort(kopier(ute, '2026-12-28')), [['2027-01-03', '2027-01-10'], ['2026-12-29', '2027-01-05']]);
+  assert.deepEqual(kopier([], '2026-12-28'), []);
+});
+test('det som alt står i listen, hentes ikke igjen', () => {
+  const alle = kopier(forrige, '2026-12-28'), liste = alle.slice(0, 3);
+  assert.deepEqual(kort(kopier(forrige, '2026-12-28', liste)), [['2026-12-21', '2026-12-28']]);
+  // Har admin flyttet en dag dit kopien skulle, går kopien til uken etter.
+  assert.deepEqual(kort(kopier(forrige, '2026-12-28', [...liste.slice(0, 2), { ...liste[2], dato: '2026-12-28', fra: '18:00' }])), [['2026-12-21', '2027-01-04']]);
 });
 test('en ny dag får den første ledige datoen', () => {
-  assert.equal(ledigDag('2027-01-04', '2027-01-05', ['2027-01-05']), '2027-01-06');
-  assert.equal(ledigDag('2027-01-04', '2027-01-10', ['2027-01-10']), '2027-01-10');
+  assert.equal(ledigDag('2027-01-04', ['2027-01-04', '2027-01-05']), '2027-01-06');
 });

@@ -1,5 +1,6 @@
-// Ren logikk for flere treninger samtidig, og for å legge ut en uke. Ingen DOM og ingen database.
-import { SONER, lokalDato, sonenavn } from './pamelding.js';
+// Ren logikk for flere treninger samtidig, og for å kopiere tidligere treninger. Ingen DOM og ingen database.
+import { lokalDato, nesteDato, dagens } from './pamelding.js';
+import { TESTER } from './tester.js';
 import { erStartet } from './deler.js';
 
 /** Datoen i dag. En trening som varer over midnatt, hører til kvelden før, så dagen skifter klokken seks. */
@@ -30,41 +31,33 @@ export const erGammel = (k, idag) => k.okt.dato < idag;
 /** En annen trening som er startet, men ikke avsluttet. Så lenge den er det, kan ingen ny startes, for ratingene bygger på hverandre. */
 export const annenStartet = (kvelder, id) => kvelder.find(k => k.id !== id && erIGang(k.okt)) ?? null;
 
-// ---------- Uken ----------
+// ---------- Kopiere tidligere treninger ----------
 const tilDato = d => { const [a, m, dag] = d.split('-').map(Number); return new Date(a, m - 1, dag, 12); };
 export const plussDager = (dato, n) => { const d = tilDato(dato); d.setDate(d.getDate() + n); return lokalDato(d); };
-/** 0 er mandag. */
-export const ukedag = dato => (tilDato(dato).getDay() + 6) % 7;
-export const mandagI = dato => plussDager(dato, -ukedag(dato));
-export function ukenummer(dato) {
-  const torsdag = tilDato(plussDager(mandagI(dato), 3)), forste = new Date(torsdag.getFullYear(), 0, 1, 12);
-  return 1 + Math.floor(Math.round((torsdag - forste) / 864e5) / 7);
-}
-/** Uken admin sannsynligvis vil legge ut: neste uke fra fredag av, eller når det alt ligger treninger ute denne uken. */
-export function foreslaUke(idag, ute) {
-  const denne = mandagI(idag), neste = plussDager(denne, 7);
-  return ukedag(idag) >= 4 || ute.some(o => o.dato >= idag && mandagI(o.dato) === denne) ? neste : denne;
-}
-
-const aktiviteter = o => SONER.filter(s => o[s.id] || o.soner?.includes(s.id)).map(s => sonenavn(s.id, o));
 /** Ingen aktivitet er valgt. Da melder spillerne seg på med «Jeg kommer». */
 export const tomPlan = () => ({ valg: 'admin', soner: [], delt: false, ovelser: [], tester: [] });
+/** Det admin har valgt for en del, uten det som hører til kvelden den ble spilt. */
+const planAv = o => ({
+  valg: o.valg ?? 'fri', soner: o.soner, delt: !!o.delt && o.soner.includes('sosial'), ovelser: o.soner.includes('teknikk') ? o.ovelser : [],
+  tester: o.soner.includes('test') ? o.tester ?? [] : [], ...(o.soner.includes('test') ? { antallTester: o.antallTester ?? TESTER.length } : {}),
+});
 
 /**
- * Forslag til en uke: samme ukedager, tider og baner som den siste uken før den med treninger.
- * okter er alle treningene, både åpne og avsluttede. Dager som har vært, eller som alt ligger ute, er ikke med.
+ * Kopier av de siste treningene, den siste først, klare til å legges ut. okter er alle treningene, både åpne og avsluttede.
+ * Hver ukedag og hvert klokkeslett er med én gang, og kopien får neste ledige dato på samme ukedag.
+ * Er neste gang alt lagt ut, kommer den etter de andre. dager er det som alt står i listen, og foreslås ikke på nytt.
  */
-export function ukeforslag(okter, mandag, idag) {
-  const kvelder = samleKvelder(okter.filter(o => mandagI(o.dato) < mandag));
-  const siste = kvelder.map(k => mandagI(k.okt.dato)).sort().at(-1);
-  return kvelder.filter(k => mandagI(k.okt.dato) === siste).map(({ okt, okt2 }) => ({
-    dato: plussDager(mandag, ukedag(okt.dato)), fra: okt.fra, til: okt.til, baner: okt.baner, to: !!okt2,
-    en: tomPlan(), tto: okt2 ? tomPlan() : null, urort: true, valgSist: okt.valg ?? 'fri',
-    sist: [...new Set([okt, okt2].filter(Boolean).flatMap(aktiviteter))].join(', '),
-  })).filter(d => d.dato >= idag && !okter.some(o => o.aktiv && o.dato === d.dato && o.fra === d.fra));
+export function kopier(okter, idag, dager = []) {
+  const opptatt = new Set([...okter, ...dager].map(o => o.dato + o.fra)), plasser = new Map(), iListen = new Set(dager.filter(d => d.kopiAv).map(d => d.kopiAv + d.kopiFra));
+  const tid = o => ((tilDato(o.dato).getDay() + 6) % 7) + o.fra;
+  // Det som er spilt, går foran det som ligger ute, men ikke har vært ennå.
+  const rekke = samleKvelder(okter.map(dagens)).reverse().sort((a, b) => (b.okt.dato <= idag) - (a.okt.dato <= idag));
+  for (const k of rekke) if (!plasser.has(tid(k.okt))) plasser.set(tid(k.okt), k);
+  return [...plasser.values()].filter(({ okt }) => !iListen.has(okt.dato + okt.fra)).map(({ okt, okt2 }) => {
+    let dato = nesteDato(okt.dato, idag), utsatt = false;
+    while (opptatt.has(dato + okt.fra)) { dato = plussDager(dato, 7); utsatt = true; }
+    return { utsatt, d: { dato, fra: okt.fra, til: okt.til, baner: okt.baner, to: !!okt2, en: planAv(okt), tto: okt2 ? planAv(okt2) : null, valgSist: okt.valg ?? 'fri', kopiAv: okt.dato, kopiFra: okt.fra, med: true } };
+  }).sort((a, b) => a.utsatt - b.utsatt).map(x => x.d);
 }
-/** Første dag i uken som ikke har vært og ikke er i bruk, ellers den siste. */
-export function ledigDag(mandag, idag, brukt) {
-  const dager = Array.from({ length: 7 }, (_, i) => plussDager(mandag, i)).filter(d => d >= idag);
-  return dager.find(d => !brukt.includes(d)) ?? dager.at(-1) ?? idag;
-}
+/** Første dag fra i dag som ikke er i bruk. */
+export function ledigDag(idag, brukt) { let d = idag; while (brukt.includes(d)) d = plussDager(d, 1); return d; }

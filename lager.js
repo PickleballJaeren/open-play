@@ -38,7 +38,7 @@ const VALGT = `openplay_valgt_${KLUBB.id}`;      // treningen som er åpnet i de
 let valgtIMinnet = null;
 export function hentValgt() { try { return sessionStorage.getItem(VALGT); } catch { return valgtIMinnet; } }
 export function settValgt(id) { valgtIMinnet = id; try { id ? sessionStorage.setItem(VALGT, id) : sessionStorage.removeItem(VALGT); } catch { /* bare i minnet */ } }
-const UKE = `openplay_uke_${KLUBB.id}`;          // admin: uken som er under arbeid, til den er lagt ut
+const UKE = `openplay_uke_${KLUBB.id}`;          // admin: dagene som er under arbeid, til de er lagt ut
 let ukeIMinnet = null;
 export function hentUke() { try { return JSON.parse(localStorage.getItem(UKE)); } catch { return ukeIMinnet; } }
 export function settUke(u) { ukeIMinnet = u; try { u ? localStorage.setItem(UKE, JSON.stringify(u)) : localStorage.removeItem(UKE); } catch { /* bare i minnet */ } }

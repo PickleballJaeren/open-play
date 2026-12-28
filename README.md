@@ -92,8 +92,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Regler for påmelding og baner (testet) | `pamelding.js` |
 | Føre, rette, avslutte, bytte om og bytte ut, felles (testet) | `runde.js` |
 | Endre banene: bytte ut, bytte plass, flytte, og justere runde 1 før start | `skjerm-endre.js` |
-| Flere treninger samtidig, og forslaget til neste uke (testet) | `treninger.js` |
-| Legge ut treninger | `skjerm-uke.js` |
+| Flere treninger samtidig, og kopier av tidligere treninger (testet) | `treninger.js` |
+| Legge ut én eller flere treninger | `skjerm-uke.js` |
 | Styr treningen: alt admin gjør med én trening | `skjerm-styr.js` |
 | Før poeng: alle kampene samlet for admin | `skjerm-kamper.js` |
 | Regler for todelte treninger (testet) | `deler.js` |
@@ -134,7 +134,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Spillere logger ikke inn, så hvem som helst med adressen kan se navnene og legge inn et navn. Bare admin kan endre og fjerne spillere.
 - Mens påmeldingen er åpen, kan alle også melde på og av andre. Det trengs for at en venn eller gruppe skal bli med samtidig. Når den er stengt, kan bare admin.
 - Den som velger en venn eller en fast gruppe, melder på alle samtidig. Alle i paret kan gå over til Miks meg med én knapp, og da gjør de andre det også. Har noen alt valgt Miks meg, kan bare admin sette dem i et par.
-- Flere treninger kan ligge ute samtidig. Skjermene gjelder den som er åpnet med `#dag/id`, ellers den som er i gang, ellers den neste. Bare én kan være startet om gangen, for ratingene bygger på hverandre. En uke under arbeid ligger bare på enheten til admin, til den legges ut.
+- Flere treninger kan ligge ute samtidig. Skjermene gjelder den som er åpnet med `#dag/id`, ellers den som er i gang, ellers den neste. Bare én kan være startet om gangen, for ratingene bygger på hverandre. Når admin legger ut, hentes de tre siste treningene som kopier med ny dato (`ANTALL_KOPIER` i `skjerm-uke.js`). Listen ligger bare på enheten til admin, til dagene legges ut.
 - I en todelt trening er hver del en egen trening i databasen, koblet med feltet `kveld`. For del 2 lagres bare det spillerne velger selv. Resten regnes ut fra del 1, og skrives når admin starter del 2.
 - Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. I databasen ligger det som ble ført. Appen regner om til poeng når resultatet vises (`TRINN` i `tester.js`), så 4, 6, 7 og 8 poeng er omtrent nivå 3.0, 3.5, 4.0 og 4.5 i alle testene. Endres trinnene, følger gamle resultater med. Nivået er et anslag, ikke en offisiell rating. De styrer bare hvilke kategorier i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
 - Testresultater fra før versjon 14 ligger fortsatt i databasen, men vises ikke, for de kan ikke sammenlignes med de nye. Gamle treninger med Volley Reset og Volley Drive vises med de gamle navnene.

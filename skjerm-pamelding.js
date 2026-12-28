@@ -88,7 +88,7 @@ export function aktivitet(id = hentMeg()) {
 }
 
 // ---------- Sosial Americano ----------
-let utkast = { maate: 'venn', med: [] };
+let utkast = { maate: 'miks', med: [] };
 
 export function sosial(id = hentMeg(), ny) {
   const nei = stopp(id, 'Sosial Americano');
@@ -99,7 +99,7 @@ export function sosial(id = hentMeg(), ny) {
   }
   if (ny || utkast.id !== id || utkast.sone) {
     const min = pamelding(id);
-    utkast = min?.sone === 'sosial' ? { id, maate: min.maate, med: [...min.med] } : { id, maate: 'venn', med: [] };
+    utkast = min?.sone === 'sosial' ? { id, maate: min.maate, med: [...min.med] } : { id, maate: 'miks', med: [] };
   }
   const { andre } = finn(MAATER, utkast.maate);
   return `${topp('Sosial Americano', forHvem(id, 'Hvordan vil du spille?'), lenke('aktivitet', id))}

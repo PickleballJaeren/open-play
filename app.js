@@ -8,8 +8,8 @@ import { spillere, fjernede, spillereValg } from './skjerm-spillere.js';
 import { arkiv, arkivValg } from './skjerm-arkiv.js';
 import { aktivitet, sosial, teknikk, meldtest, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
 import { meldflere, oppdaterFlere, sokFlere, flereValg } from './skjerm-flere.js';
-import { trening, ny, ukedag, baner, treningValg } from './skjerm-trening.js';
-import { uke, folgUke, ukeValg } from './skjerm-uke.js';
+import { trening, baner, treningValg } from './skjerm-trening.js';
+import { leggut, ny, flere, ukedag, folgUke, ukeValg } from './skjerm-uke.js';
 import { bane, stilling } from './skjerm-bane.js';
 import { nivabane, nivaresultat } from './skjerm-niva.js';
 import { teknikkbane, teknikkslutt, teknikkbytt, teknikkValg } from './skjerm-teknikk.js';
@@ -35,7 +35,7 @@ import { fordelt, del2, fase } from './deler.js';
 import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, dag, uke, ukedag, ny, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, kamper, styr, bytt, oppsett };
+const skjermer = { hjem, dag, leggut, ny, flere, ukedag, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, kamper, styr, bytt, oppsett };
 
 const valg = {
   ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...ukeValg, ...poengValg, ...kamperValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg, ...underveisValg,

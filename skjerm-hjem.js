@@ -38,9 +38,8 @@ function kveld(meg) {
   </section>`;
 }
 
-const INGEN = admin => `<section class="kort stabel"><h2>Ingen trening er åpnet</h2>
-      <p class="dempet">Når påmeldingen åpner, velger du her hvordan du vil spille.</p>
-      ${admin ? '<a class="knapp hoved" href="#uke">Legg ut treninger</a>' : ''}</section>`;
+const INGEN = admin => `<section class="kort stabel"><h2>Ingen trening er lagt ut</h2>
+      <p class="dempet">${admin ? 'Trykk på Legg ut treninger i admin-menyen nederst.' : 'Når påmeldingen åpner, velger du her hvordan du vil spille.'}</p></section>`;
 function trening(meg) {
   const { okt, pameldte, admin, feil } = tilstand;
   if (okt === undefined) return `<section class="kort"><p class="dempet">${feil ? esc(feil) : 'Henter treningen …'}</p></section>`;
@@ -121,6 +120,6 @@ export function hjem() {
   ${lenke('#arkiv', 'Tidligere treninger')}
   ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>
     ${okt && (!flere() || iGang) ? styring() : ''}
-    ${lenke('#uke', 'Legg ut treninger', 'Hele uken, eller bare én')}
+    ${lenke('#leggut', 'Legg ut treninger', 'Én, eller flere på en gang')}
     ${lenke('#spillere', 'Spillere', 'Navn, rating og tester')}</nav>` : ''}`;
 }

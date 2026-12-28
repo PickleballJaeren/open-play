@@ -21,8 +21,8 @@ export const sonetekst = (sone, okt) => (sone === 'sosial' && okt?.delt ? 'Ameri
 /** Aktivitetene der du kan velge hvem du er sammen med. */
 export const medMakker = sone => sone === 'sosial' || sone === 'test';
 export const MAATER = [
-  { id: 'venn', navn: 'Spill med en venn', tekst: 'Dere er faste partnere og møter nye motstandere.', andre: 1 },
   { id: 'miks', navn: 'Miks meg', tekst: 'Ny partner og nye motstandere i hver kamp.', andre: 0 },
+  { id: 'venn', navn: 'Spill med en venn', tekst: 'Dere er faste partnere og møter nye motstandere.', andre: 1 },
   { id: 'fire', navn: 'Spill fast med fire', tekst: 'Dere fire har samme bane hele økten.', andre: 3 },
 ];
 // Kategoriene i Teknikk. Øvelsene i hver kategori ligger i ovelsesbank.js. Testen som måler ferdigheten, har sitt eget navn (tester.js).
