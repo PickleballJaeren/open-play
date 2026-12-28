@@ -212,7 +212,7 @@ body.tv main{max-width:none;min-height:0;gap:calc(var(--u)*1);padding:calc(var(-
 .tvnavn>div{display:flex;justify-content:space-between;align-items:center;gap:.4em}.tvnavn div>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tvnavn em{font-style:normal;font-weight:400;font-size:.56em;line-height:1.25;color:var(--dempet)}.tvnavn .tvunder{margin-top:.25em;overflow:hidden;text-overflow:ellipsis}.tvfarge,.tvnavn .tvfarge,.tvinfo .tvfarge{color:var(--c)}
 .tvnavn i{font:500 .9em var(--tall);color:var(--dempet)}.tvnavn small{flex:none;padding:.05em .4em;border-radius:.4em;font-size:.6em;font-weight:700}.tvnavn .opp{background:#14532d;color:#bbf7d0}.tvnavn .ned{background:#5b1f29;color:#fecaca}
-.tvres{font:500 .78em/1 var(--tall);color:var(--tekst)}.tvferdig .tvnavn{color:var(--dempet)}
+.tvres{font:500 .78em/1 var(--tall);color:var(--tekst)}.tvferdig .tvnavn{color:var(--dempet)}.tvferdig .tvvant{color:var(--gul)}.tvferdig .tvtapte{opacity:.7}
 .tvsone{font:400 1.1em/1 var(--tittel);color:var(--c)}
 .tv-ledig{border-style:dashed}
 .tvtabeller{--v:calc(var(--u)*var(--t));flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(var(--u)*1.1)}.tvtabeller>div{display:flex;flex-direction:column;gap:var(--v);min-width:0}

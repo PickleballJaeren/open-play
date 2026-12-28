@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { side, merkRunder, erNy, rutenett, skrift, storst, delTabeller, pallen, fordelResultat, vekt, sluttid, NY } from './storskjerm.js';
+import { side, merkRunder, erNy, rutenett, skrift, storst, delTabeller, pallen, fordelResultat, vekt, sluttid, NY, utfall } from './storskjerm.js';
 
 const T = (antall, smal = false) => ({ smal, rader: Array.from({ length: antall }, (_, i) => i) });
 test('banene kommer tilbake mellom hver tabell, 20 sekunder på hver', () => {
@@ -72,4 +72,9 @@ test('alle spillerne er med i resultatene, og får plass i høyden', () => {
 test('tiden som er igjen', () => {
   const o = { dato: '2027-01-07', til: '20:00' }, t = (h, m, d = 7) => sluttid(o, new Date(2027, 0, d, h, m));
   assert.deepEqual([t(19, 25), t(18, 0), t(18, 30), t(20, 5), t(19, 0, 8)], ['Slutt 20.00, 35 min igjen', 'Slutt 20.00, 2 t igjen', 'Slutt 20.00, 1 t 30 min igjen', 'Slutt 20.00', '']);
+});
+test('vinnerne løftes fram på ferdige baner, men ikke ved uavgjort eller strøket kamp', () => {
+  assert.deepEqual(utfall({ a: 9, b: 6 }), { a: 'tvvant', b: 'tvtapte' });
+  assert.deepEqual(utfall({ a: 4, b: 11 }), { a: 'tvtapte', b: 'tvvant' });
+  for (const x of [{ a: 8, b: 8 }, { strok: true }, undefined]) assert.deepEqual(utfall(x), { a: '', b: '' });
 });

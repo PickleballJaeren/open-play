@@ -15,9 +15,9 @@ import { navn } from './skjerm-pamelding.js';
 import { KOMMER, bestemt, plantekst } from './deler.js';
 import { testnavn, testkrav } from './tester.js';
 import { banenr } from './testbane.js';
-import { nivaliste } from './skjerm-live.js';
+import { nivaliste, forrigeliste } from './skjerm-live.js';
 import { hentTabeller, settTabeller } from './lager.js';
-import { VEKSLE, side as tabellside, merkRunder, erNy, HOYDE, rutenett, skrift, storst, delTabeller, pallen, fordelResultat, sluttid } from './storskjerm.js';
+import { VEKSLE, side as tabellside, merkRunder, erNy, HOYDE, rutenett, skrift, storst, delTabeller, utfall, pallen, fordelResultat, sluttid } from './storskjerm.js';
 
 /** Fullt navn når det er plass, ellers fornavn og etternavn, og til slutt fornavn og forbokstav. */
 export function kortnavn(navn, plass = 19) {
@@ -34,8 +34,8 @@ const liten = (tekst, kl = '') => `<em class="${kl}">${tekst}</em>`;
 const rute = (sone, nr, info, inne, { linjer, tegn, kl = '', nivaa = -1 }) => ({ sone, nr, info, inne, linjer, tegn, kl, nivaa });
 
 function kampflis(sone, bane, info, k, x, { under = '', ...mer } = {}) {
-  const alle = [...k.a, ...k.b], ferdig = x && !x.strok, l = ider => ider.map(id => `<div>${n(id, KORT)}</div>`).join('');
-  return rute(sone, bane, info, `${l(k.a)}${ferdig ? `<strong class="tvres">${resultattekst(x)}</strong>` : liten(x ? 'strøket' : 'mot')}${l(k.b)}${under ? liten(under, 'tvunder') : ''}`,
+  const alle = [...k.a, ...k.b], ferdig = x && !x.strok, u = utfall(x), l = s => k[s].map(id => `<div class="${u[s]}">${n(id, KORT)}</div>`).join('');
+  return rute(sone, bane, info, `${l('a')}${ferdig ? `<strong class="tvres">${resultattekst(x)}</strong>` : liten(x ? 'strøket' : 'mot')}${l('b')}${under ? liten(under, 'tvunder') : ''}`,
     { linjer: 4 * LINJE + 0.8 + (under ? SMAL + 0.2 : 0), tegn: Math.max(...alle.map(id => lengde(id)), 9), kl: x ? 'tvferdig' : '', ...mer });
 }
 /** Hvem som skal til banen i neste runde. vei(id) er 'opp', 'ned' eller noe annet. */
@@ -141,9 +141,11 @@ const farge = d => (d > 0 ? 'opp' : d < 0 ? 'ned' : 'dempet');
 function tabeller() {
   const { okt } = tilstand, ut = [], rad = (plass, id, tall, mer = {}) => ({ plass, id, tall, ...mer });
   if (okt.niva?.status === 'ferdig') ut.push({ sone: 'niva', tittel: 'Nivåspill', info: 'ferdig', hoder: ['Rating', '+/−'], rader: (okt.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, { diff: r.til - r.fra, farge: true })) });
-  else if (spilles('niva') && runderI('niva').at(-1).kamper.some(k => res(runderI('niva').at(-1), k))) {
+  else if (spilles('niva')) {
+    // Til den første kampen i runden er ført, står resultatet fra forrige runde. I runde 1 er det ingenting å vise.
+    const forrige = !runderI('niva').at(-1).kamper.some(k => res(runderI('niva').at(-1), k));
     const vei = f => (f?.vei === 'opp' ? `<small class="opp">↑ bane ${f.til}</small>` : f?.vei === 'ned' ? `<small class="ned">↓ bane ${f.til}</small>` : f?.vei === 'venter' ? '<small class="ned">venter</small>' : f?.nytt ? `<small>bane ${f.til}</small>` : '');
-    ut.push(...nivaliste().map(b => ({ sone: 'niva', bane: b.bane, tittel: `Bane ${b.bane}`, info: b.spilt === b.antall ? 'ferdig' : `${b.spilt} av ${b.antall} kamper`, hoder: ['Seire', '+/−'], ulikt: new Set(b.liste.map(x => x.kamper)).size > 1,
+    ut.push(...(forrige ? forrigeliste() : nivaliste()).map(b => ({ sone: 'niva', forrige, bane: b.bane, tittel: `Bane ${b.bane}`, info: forrige ? 'forrige runde' : b.spilt === b.antall ? 'ferdig' : `${b.spilt} av ${b.antall} kamper`, hoder: ['Seire', '+/−'], ulikt: new Set(b.liste.map(x => x.kamper)).size > 1,
       rader: b.liste.map((x, i) => rad(b.spilt ? i + 1 : '–', x.id, x.seire, { m: vei(x.flytt), diff: x.diff })) })));
   }
   if (okt.sosial && runderI('sosial').length) stillinger(runderI('sosial'), okt).forEach(({ navn: tittel, liste }) => {
@@ -154,7 +156,7 @@ function tabeller() {
 }
 function tabellvisning({ skala, kolonner, nett, bredde = 1 }) {
   const plass = kolonner.length > 3 ? 11 : KORT, alle = [...(nett?.baner ?? []), ...kolonner.flat()];
-  const forklar = [alle.some(t => t.rader.some(x => x.m)) ? 'Pilen viser hvem som ligger an til å bytte bane.' : '', alle.some(t => t.ulikt) ? 'Har noen spilt færre kamper enn de andre på banen, går rekkefølgen etter snittet per kamp.' : ''].filter(Boolean).join(' ');
+  const forklar = [alle.some(t => t.rader.some(x => x.m)) ? (alle.some(t => t.forrige) ? 'Pilen viser hvem som byttet bane.' : 'Pilen viser hvem som ligger an til å bytte bane.') : '', alle.some(t => t.ulikt) ? 'Har noen spilt færre kamper enn de andre på banen, går rekkefølgen etter snittet per kamp.' : ''].filter(Boolean).join(' ');
   const tabell = t => `<section class="tv-${t.sone} ${t.nivaa >= 0 ? `tv-nivaa${t.nivaa}` : ''}"><h2>${t.tittel}<em>${t.fortsetter ? 'fortsetter' : t.info}</em>${(t.hoder ?? []).map((h, i) => `<em class="tvhode${i}">${h}</em>`).join('')}</h2><ol>${t.rader.map(x => `<li class="${x.kl ?? ''}"><i>${x.plass}</i><span>${n(x.id, x.m ? (skala < 0.8 ? 9 : 10) : x.farge ? 11 : plass)}</span>${x.m ?? ''}<b>${x.tall}</b>${x.diff === undefined ? '' : `<b class="tvdiff ${x.farge ? farge(x.diff) : ''}">${pluss(x.diff)}</b>`}</li>`).join('')}</ol></section>`;
   return `<div class="tvtabeller" style="--t:${skala}${nett ? `;grid-template-columns:minmax(0,${nett.kol}fr)${` minmax(0,${bredde}fr)`.repeat(kolonner.length)}` : ''}">${nett ? `<div class="tvnett" style="--kol:${nett.kol};--rader:${nett.rader}">${nett.baner.map(tabell).join('')}</div>` : ''}${kolonner.map(k => `<div>${k.map(tabell).join('')}</div>`).join('')}</div>
   <p class="tvforklar">${forklar}</p>`;
@@ -246,6 +248,7 @@ export function storskjerm() {
   // I nedtellingen står det øverst når neste runde starter.
   const teller = klar && !tabell ? ['niva', 'sosial'].filter(s => gang.includes(s) && sekunder(s) !== null) : [];
   const info = teller.length ? teller.map(s => `<strong class="tv-${s} tvfarge">${gang.length > 1 ? `${NAVN[s]}, runde` : 'Runde'} ${runderI(s).at(-1).nr + 1} om ${nedtelling(s)} sek</strong>`).join(' ')
+    : tabell && gang.length === 1 && tabell.nett?.baner[0].forrige ? `<strong>Forrige runde</strong> ${NAVN.niva}`
     : tabell ? `<strong>Livetabell${gang.length > 1 ? 'er' : ''}</strong>${gang.length === 1 ? ` ${NAVN[gang[0]]}, runde ${r?.nr}` : ''}`
     : gang.length === 1 ? `<strong>${NAVN[gang[0]]}</strong>${r ? ` ${okt.del === 2 ? 'del 2, ' : ''}runde ${r.nr}${erFerdig(r) ? ' ferdig' : gang[0] === 'sosial' ? `, til ${r.poeng}` : ''}` : ''}` : gang.length ? `<strong>${['', '', 'To', 'Tre', 'Fire'][gang.length]} aktiviteter i gang</strong>` : '';
   const topp = `<header class="tvtopp"><h1>Open Play</h1><span class="tvinfo">${info}</span><span class="tvinfo" id="tvslutt">${gang.length && !teller.length ? sluttid(okt, new Date()) : ''}</span>${gang.some(s => s === 'niva' || s === 'sosial') ? `<button class="tvknapp" data-gjor="tvTabeller">Tabeller: ${hentTabeller() ? 'på' : 'av'}</button>` : ''}<button class="tvknapp" data-gjor="tvFull">Fullskjerm</button><a class="tvknapp" href="#hjem">Lukk</a><time id="tvklokke">${naa()}</time></header>`;

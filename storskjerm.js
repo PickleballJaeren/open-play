@@ -2,7 +2,7 @@
 // Alle mål er i hundredeler av skjermbredden (--u i styles.css), på en 16:9-skjerm.
 
 export const VEKSLE = 20e3;   // så lenge står banene, og så lenge står en tabell
-export const NY = 60e3;       // så lenge står bare banene i en ny runde
+export const NY = 30e3;       // så lenge står bare banene i en ny runde
 
 /** Hva som vises nå: null er banene, ellers nummeret på tabellsiden. fra er da vekslingen startet. Banene vises mellom hver tabell. */
 export function side(fra, naa, sider) {
@@ -45,6 +45,9 @@ export function storst(nett, ruter) {
   const s = ved => Math.min(...ruter.map(f => skrift({ ...nett, ved }, f.tegn, f.linjer)));
   return s(true) > s(false) ? { ved: true, felles: s(true) } : { ved: false, felles: s(false) };
 }
+
+/** Klassene på de to lagene når en kamp er ferdig: vinnerne løftes fram og taperne dimmes. Uavgjort og strøket gir ingen. */
+export const utfall = x => (!x || x.strok || x.a === x.b ? { a: '', b: '' } : x.a > x.b ? { a: 'tvvant', b: 'tvtapte' } : { a: 'tvtapte', b: 'tvvant' });
 
 // ---------- Livetabellene ----------
 const RAD = 3.5, HODE = 5.4, PLASS = 47, FLEST = 12;

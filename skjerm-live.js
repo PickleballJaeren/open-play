@@ -26,6 +26,13 @@ export function nivaliste() {
     return { bane: b.bane, spilt, antall: b.kamper.length, liste: liste.map((x, p) => ({ ...x, flytt: vei(x, p) })) };
   });
 }
+/** Forrige runde i Nivåspill slik den endte, og hvor hver spiller gikk. Tom i runde 1. */
+export function forrigeliste() {
+  const [r, naa] = runderI('niva').slice(-2);
+  if (!naa || !r.kamper.some(k => res(r, k) && !res(r, k).strok)) return [];
+  const flytt = flytting(r, naa);
+  return baneneNaa(r).map(b => ({ bane: b.bane, spilt: b.kamper.length, antall: b.kamper.length, liste: rangering(r, b, rating).map(x => ({ ...x, flytt: flytt[x.id] ?? null })) }));
+}
 const merke = f => (!f ? '' : f.vei === 'opp' ? `<span class="merke opp">↑ Bane ${f.til}</span>` : f.vei === 'ned' ? `<span class="merke ned">↓ Bane ${f.til}</span>` : f.vei === 'venter' ? '<span class="merke ned">Venter</span>' : f.nytt ? `<span class="merke">Bane ${f.til}</span>` : '');
 
 /** De som er satt opp i en kamp uten resultat i den siste runden i Americano. */
