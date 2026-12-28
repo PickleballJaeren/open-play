@@ -88,7 +88,7 @@ export function teknikkkort() {
       ${plan.feil ? `<p class="varsel">${plan.feil}</p>` : plan.uten.length ? `<p class="varsel">${lag(plan.uten)} mangler motspiller, og får ikke bane.</p>` : ''}
       <button class="knapp hoved" data-gjor="startTeknikk" ${plan.feil ? 'disabled' : ''}>Start Teknikk</button>${ovelseslenke(okt)}`);
   }
-  if (t.status === 'ferdig') return ramme('<p>Avsluttet.</p><a class="knapp hoved" href="#teknikkbane">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="teknikk">Åpne igjen for å rette</button>');
+  if (t.status === 'ferdig') return ramme('<p>Avsluttet.</p><a class="knapp" href="#teknikkbane">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="teknikk">Åpne igjen for å rette</button>');
   const n = t.grupper.flatMap(g => g.baner.flatMap(b => b.spillere)).length;
   return ramme(`<p>${n} spillere på ${t.grupper.length} ${t.grupper.length === 1 ? 'kategori' : 'kategorier'}: ${og(t.grupper.map(g => ovelse(g.ovelse)))}.</p>
     <a class="knapp" href="#teknikkslutt">Avslutt og registrer</a><a class="knapp" href="#styr/teknikk">Rediger</a>`);

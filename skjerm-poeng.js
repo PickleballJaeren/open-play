@@ -1,18 +1,22 @@
 // Føre eller rette en kamp, i Sosial Americano og Nivåspill. Adressen er #poeng/sone-runde-nøkkel.
-import { topp, toast, lagre } from './ui.js';
+// Kampen lagres idet poengene er valgt. I best av 3 er det flere tall å fylle inn, så der er det en egen knapp.
+import { topp, toast, lagre, apnetFra } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
 import { NAVN, runderI } from './neste-runde.js';
-import { nokkel, forKamp, kampsum, kampnr, vinnerpoeng, best3 } from './runde.js';
+import { nokkel, forKamp, kampsum, kampnr, vinnerpoeng, best3, resultattekst } from './runde.js';
 import { lag } from './skjerm-bane.js';
+import { husk } from './skjerm-kamper.js';
 
 let utkast = null;
 const annet = l => (l === 'a' ? 'b' : 'a');
 const erMin = k => [...k.a, ...k.b, k.hviler].includes(hentMeg());
 
-/** Dit spilleren eller admin kom fra. */
+const apnet = apnetFra(/^#poeng\b/, /^#(kamper|styr|bane|stilling|nivabane|nivaresultat)\b/, null);
+/** Dit spilleren eller admin kom fra. Er siden lastet på nytt, vet vi det ikke, og da er det banen eller listen over kampene. */
 function tilbake(sone, k) {
+  if (apnet()) return apnet();
   if (erMin(k)) return sone === 'niva' ? '#nivabane' : '#bane';
   return tilstand.admin ? `#styr/${sone}` : sone === 'niva' ? '#nivaresultat' : '#stilling';
 }
@@ -27,6 +31,7 @@ export function poeng(id, ny) {
   if (okt[sone].status !== 'spiller' && (sone === 'niva' || !admin)) {
     return side(sone === 'niva' ? 'Nivåspill er avsluttet og ratingen er lagret. Admin må åpne det igjen under Styr treningen for å rette noe.' : `${NAVN.sosial} er avsluttet. Snakk med admin hvis noe må rettes.`);
   }
+  if (ny) husk(id);
   if (ny || utkast?.id !== id) {
     const forrige = r.resultat[nokkel(k)], sum = kampsum(r, k);
     // Ditt eget lag står alltid til venstre.
@@ -34,7 +39,7 @@ export function poeng(id, ny) {
     utkast = {
       id, sone, runde: r.id, kamp: k, sum, forrige, venstre, lag: venstre,
       a: forrige && !forrige.strok && forrige.a + forrige.b === sum ? forrige.a : null,
-      games: [0, 1, 2].map(i => forrige?.games?.[i] ?? null), game: 0,
+      games: [0, 1, 2].map(i => forrige?.games?.[i] ?? null), game: 0, lagrer: false,
     };
   }
   const under = `Bane ${k.bane}, runde ${r.nr}${k.nr ? `, kamp ${kampnr(r, k)} av ${r.kamper.filter(x => x.bane === k.bane).length}` : ''}`;
@@ -43,13 +48,13 @@ export function poeng(id, ny) {
 }
 
 function enkel(k) {
-  const { a, lag: valgt, venstre, sum } = utkast, verdi = l => (a === null ? null : l === 'a' ? a : sum - a);
+  const { a, lag: valgt, venstre, sum, lagrer, forrige } = utkast, verdi = l => (a === null ? null : l === 'a' ? a : sum - a);
   const boks = l => `<button class="lagboks" data-gjor="velgLag" data-id="${l}" aria-pressed="${l === valgt}"><span>${lag(k[l])}</span><b>${verdi(l) ?? '–'}</b></button>`;
   return `<div class="tolag">${boks(venstre)}${boks(annet(venstre))}</div>
   <h3>Velg poengene til ${lag(k[valgt])}</h3>
-  <div class="tallknapper">${Array.from({ length: sum + 1 }, (_, n) => `<button data-gjor="velgPoeng" data-id="${n}" aria-pressed="${verdi(valgt) === n}">${n}</button>`).join('')}</div>
-  <p class="dempet liten">Det andre laget fylles ut selv, for summen er alltid ${sum}. Trykk på et lag for å føre for det.</p>
-  <button class="knapp hoved" data-gjor="lagrePoeng" ${a === null ? 'disabled' : ''}>Lagre</button>`;
+  <div class="tallknapper">${Array.from({ length: sum + 1 }, (_, n) => `<button data-gjor="velgPoeng" data-id="${n}" aria-pressed="${verdi(valgt) === n}" ${lagrer ? 'disabled' : ''}>${n}</button>`).join('')}</div>
+  <p class="midt" aria-live="polite">${lagrer ? 'Lagrer …' : forrige ? 'Velg et nytt tall for å rette. Det lagres med en gang.' : 'Kampen lagres når du trykker på et tall.'}</p>
+  <p class="dempet liten">Det andre laget fylles ut selv, for summen er alltid ${sum}. Trykk på et lag for å føre for det.</p>`;
 }
 
 // ---------- Best av 3 ----------
@@ -80,12 +85,27 @@ const settGame = (vinner, taperpoeng) => {
   utkast.games = g;
 };
 
+async function lagreKampen(el) {
+  const { id, sone, runde, kamp, forrige, a, sum, games } = utkast;
+  if (!await lagre(el, () => data.endreRunde(tilstand.okt.id, runde, r => forKamp(r, kamp, { a, b: sum - a, games }, forrige)))) return false;
+  toast(`${resultattekst(games.some(Boolean) ? best3(games) : { a, b: sum - a })} er lagret`);
+  husk(id, true);
+  // Har han alt gått videre til en annen side, skal han ikke flyttes tilbake.
+  if (location.hash.startsWith('#poeng')) location.hash = tilbake(sone, kamp);
+  return true;
+}
+
 export const poengValg = {
   velgLag: el => { utkast.lag = el.dataset.id; tilstand.tegn(); },
-  velgPoeng: el => {
-    const n = Number(el.dataset.id);
-    utkast.a = utkast.lag === 'a' ? n : utkast.sum - n;
+  velgPoeng: async el => {
+    if (utkast.lagrer) return;
+    const u = utkast, n = Number(el.dataset.id), foer = u.a;
+    Object.assign(u, { a: u.lag === 'a' ? n : u.sum - n, lagrer: true });
     tilstand.tegn();
+    // Gikk det ikke, står det gamle tallet igjen, så ingen tror at det nye er lagret.
+    if (!await lagreKampen(el)) u.a = foer;
+    u.lagrer = false;
+    if (utkast === u && location.hash.startsWith('#poeng')) tilstand.tegn();
   },
   velgGame: el => { utkast.game = Number(el.dataset.id); tilstand.tegn(); },
   velgVinner: el => {
@@ -101,10 +121,5 @@ export const poengValg = {
     if (neste >= 0) utkast.game = neste;
     tilstand.tegn();
   },
-  lagrePoeng: async el => {
-    const { sone, runde, kamp, forrige, a, sum, games } = utkast;
-    if (!await lagre(el, () => data.endreRunde(tilstand.okt.id, runde, r => forKamp(r, kamp, { a, b: sum - a, games }, forrige)))) return;
-    toast('Poengene er lagret');
-    location.hash = tilbake(sone, kamp);
-  },
+  lagrePoeng: el => lagreKampen(el),
 };

@@ -1,5 +1,5 @@
 // Ferdighetstestene: scorekortet i Min utvikling, fokus i Teknikk, ta en test, og admins registrering og grenser.
-import { esc, topp, toast, dialog, ikon, lagre, brukerfeil, feiltekst } from './ui.js';
+import { esc, topp, toast, dialog, ikon, lagre, brukerfeil, feiltekst, apnetFra } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg, hentTestutkast, settTestutkast } from './lager.js';
 import { data } from './data.js';
@@ -175,6 +175,7 @@ export function testresultat(id, ny) {
 }
 
 // ---------- Admin ----------
+const kveldFra = apnetFra(/^#testkveld\b/, /^#(styr|spillere)\b/, '#spillere');
 let valgtTest = TESTER[0].id, sok = '';
 const felter = new Map();   // 'drop/spiller-id' -> det admin har skrevet
 const fylt = () => [...felter].filter(([, v]) => v.trim());
@@ -192,7 +193,7 @@ export function testkveld(_, ny) {
   if (!tilstand.spillere) return laster('Registrer tester');
   if (ny) sok = '';
   const t = test(valgtTest);
-  return `${topp('Registrer tester', 'Admin')}
+  return `${topp('Registrer tester', 'Admin', kveldFra())}
   <div class="velger to" role="group" aria-label="Test">${TESTER.map(x => `<button data-gjor="testkveldVelg" data-id="${x.id}" aria-pressed="${x.id === valgtTest}">${x.navn}</button>`).join('')}</div>
   <p class="dempet liten">${t.id === 'crosscourt' ? `Skriv snittet av antall dinker, fra 0 til ${DINKER}. Appen regner om til poeng.` : `Skriv snittet av seriene, fra 0 til ${MAKS}, for eksempel 6,4.${t.id === 'block' ? ' Appen regner om til poeng.' : ''}`} Tomme felt lagres ikke.</p>
   <div><label for="testsok">Søk etter navn</label><input id="testsok" type="search" autocomplete="off" value="${esc(sok)}"></div>

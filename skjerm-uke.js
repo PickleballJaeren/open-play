@@ -40,13 +40,13 @@ function dagrad(d, i) {
 }
 
 export function uke() {
-  if (!tilstand.admin) return `${topp('Legg ut uken', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
+  if (!tilstand.admin) return `${topp('Legg ut treninger', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
   const u = hentUke();
-  if (feil) return `${topp('Legg ut uken', 'Admin')}<p class="varsel">${esc(feil)}</p><button class="knapp" data-gjor="ukeIgjen">Prøv igjen</button>`;
-  if (!u || !tilstand.kvelder || plussDager(u.mandag, 6) < idag()) return `${topp('Legg ut uken', 'Admin')}<p class="laster">Henter …</p>`;
+  if (feil) return `${topp('Legg ut treninger', 'Admin')}<p class="varsel">${esc(feil)}</p><button class="knapp" data-gjor="ukeIgjen">Prøv igjen</button>`;
+  if (!u || !tilstand.kvelder || plussDager(u.mandag, 6) < idag()) return `${topp('Legg ut treninger', 'Admin')}<p class="laster">Henter …</p>`;
   const slutt = plussDager(u.mandag, 6), dag = d => datotekst(d).split(' ').slice(1).join(' '), finnes = (tilstand.kvelder ?? []).filter(k => mandagI(k.okt.dato) === u.mandag);
   const uten = u.dager.filter(d => !d.en.soner.length).length, n = u.dager.length;
-  return `${topp('Legg ut uken', 'Spillerne ser ingenting før du legger ut')}
+  return `${topp('Legg ut treninger', 'Spillerne ser ingenting før du legger ut')}
   <div class="kort rad"><button class="steg" data-gjor="ukeSteg" data-id="uke" data-steg="-1" aria-label="Uken før" ${mandagI(idag()) >= u.mandag ? 'disabled' : ''}>−</button>
     <div class="vokser midt"><strong>Uke ${ukenummer(u.mandag)}</strong><div class="dempet liten">${dag(u.mandag)} til ${dag(slutt)}</div></div>
     <button class="steg" data-gjor="ukeSteg" data-id="uke" data-steg="1" aria-label="Uken etter">+</button></div>
@@ -54,7 +54,8 @@ export function uke() {
   ${n ? `<p class="dempet liten">Dager, tider og baner er hentet fra forrige uke. Trykk på en dag for å velge aktiviteter eller endre den.</p>${u.dager.map(dagrad).join('')}` : `<p class="kort">${finnes.length ? 'Det er ingen flere dager å legge ut.' : 'Det finnes ingen tidligere uke å hente dagene fra.'} Legg til dagene dere skal trene.</p>`}
   <button class="knapp" data-gjor="nyUkedag">Legg til en dag</button>
   <div class="bunn">${uten ? `<p class="dempet liten midt">${uten === 1 ? 'Én dag' : `${uten} dager`} mangler aktivitet. Du kan legge ut likevel. Da melder spillerne seg på med «Jeg kommer», og du velger aktivitet senere.</p>` : ''}
-    <button class="knapp hoved" data-gjor="leggUtUken" ${n ? '' : 'disabled'}>${n > 1 ? `Legg ut alle ${n}` : 'Legg ut'}</button></div>`;
+    <button class="knapp hoved" data-gjor="leggUtUken" ${n ? '' : 'disabled'}>${n > 1 ? `Legg ut alle ${n}` : 'Legg ut'}</button>
+    <a class="knapp" href="#ny">Legg ut bare én trening</a></div>`;
 }
 
 export const ukeValg = {

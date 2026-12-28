@@ -19,6 +19,7 @@ import { storskjerm, tvValg } from './skjerm-tv.js';
 import { profil, profilteknikk, profilValg } from './skjerm-profil.js';
 import { profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, skriverTester, testInn, testValg } from './skjerm-tester.js';
 import { poeng, poengValg } from './skjerm-poeng.js';
+import { kamper, visSist, kamperValg } from './skjerm-kamper.js';
 import { styr, styrValg } from './skjerm-styr.js';
 import { bytt, oppsett, endreValg } from './skjerm-endre.js';
 import { ovelser, ovelse, egentrening, velgovelser, ovelserValg } from './skjerm-ovelser.js';
@@ -34,10 +35,10 @@ import { fordelt, del2, fase } from './deler.js';
 import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, dag, uke, ukedag, ny, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, styr, bytt, oppsett };
+const skjermer = { hjem, dag, uke, ukedag, ny, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, kamper, styr, bytt, oppsett };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...ukeValg, ...poengValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg, ...underveisValg,
+  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...ukeValg, ...poengValg, ...kamperValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg, ...underveisValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -59,7 +60,7 @@ function gjeldende() {
   try { return [navn, id && decodeURIComponent(id)]; } catch { return [navn]; }
 }
 // Sidene som gjelder én trening. Er flere lagt ut, går Tilbake til den treningen i stedet for forsiden.
-const DAGSIDER = new Set(['aktivitet', 'sosial', 'teknikk', 'meld', 'del2', 'fordel', 'pameldt', 'pameldte', 'meldflere', 'trening', 'baner', 'grupper', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'teknikkslutt', 'teknikkbytt', 'velgovelser', 'meldtest', 'testbane', 'testbytt', 'live', 'gaar', 'flytt', 'poeng', 'styr', 'bytt', 'oppsett']);
+const DAGSIDER = new Set(['aktivitet', 'sosial', 'teknikk', 'meld', 'del2', 'fordel', 'pameldt', 'pameldte', 'meldflere', 'trening', 'baner', 'grupper', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'teknikkslutt', 'teknikkbytt', 'velgovelser', 'meldtest', 'testbane', 'testbytt', 'live', 'gaar', 'flytt', 'poeng', 'kamper', 'styr', 'bytt', 'oppsett']);
 let sist = null, skjemaFor = null;
 
 function tegn() {
@@ -92,7 +93,7 @@ function tegn() {
   const her = DAGSIDER.has(navn), side = pauselinje(navn) + (her ? dagslinje(navn) : '') + skjermer[navn](id, sist !== sted);
   app.innerHTML = her && hentValgt() ? side.replaceAll('href="#hjem"', `href="#dag/${encodeURIComponent(hentValgt())}"`) : side;
   if (apne) app.querySelectorAll('details').forEach((d, i, alle) => { const f = i - (alle.length - apne.length); if (f >= 0) d.open = apne[f]; });
-  if (sist !== null && sist !== sted) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
+  if (sist !== null && sist !== sted) { if (navn !== 'kamper' || !visSist()) scrollTo(0, 0); app.focus({ preventScroll: true }); }
   // Samme knapp beholder fokus når skjermen tegnes på nytt.
   else if (f) [...app.querySelectorAll('[data-gjor]')].find(k => k.dataset.gjor === f.gjor && k.dataset.id === f.id && k.dataset.steg === f.steg)?.focus({ preventScroll: true });
   sist = sted;

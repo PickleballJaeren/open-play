@@ -40,7 +40,7 @@ function kveld(meg) {
 
 const INGEN = admin => `<section class="kort stabel"><h2>Ingen trening er åpnet</h2>
       <p class="dempet">Når påmeldingen åpner, velger du her hvordan du vil spille.</p>
-      ${admin ? '<a class="knapp hoved" href="#uke">Legg ut uken</a><a class="knapp" href="#ny">Legg ut én trening</a>' : ''}</section>`;
+      ${admin ? '<a class="knapp hoved" href="#uke">Legg ut treninger</a>' : ''}</section>`;
 function trening(meg) {
   const { okt, pameldte, admin, feil } = tilstand;
   if (okt === undefined) return `<section class="kort"><p class="dempet">${feil ? esc(feil) : 'Henter treningen …'}</p></section>`;
@@ -78,8 +78,13 @@ function rad({ id, okt, okt2, pameldte }, meg) {
 /** Linjen øverst på sidene til en trening, så ingen tar feil av dagen. */
 export const dagslinje = navn => (flere() && tilstand.okt && !['aktivitet', 'meld'].includes(navn) ? `<p class="dagslinje">${esc(datotekst(tilstand.okt.dato))}, ${tid(tilstand.okt)}</p>` : '');
 
-const lenke = (href, tekst) => `<a class="valg" href="${href}"><span class="vokser">${tekst}</span>${ikon('videre')}</a>`;
-const styring = () => `${lenke('#styr', 'Styr treningen')}${lenke('#pameldte', 'Påmeldte')}${lenke('#baner', 'Fordel baner')}${lenke('#trening', 'Endre treningen')}`;
+const lenke = (href, tekst, under = '') => `<a class="valg" href="${href}"><span class="vokser">${under ? `<strong>${tekst}</strong><br><span class="dempet liten">${under}</span>` : tekst}</span>${ikon('videre')}</a>`;
+/** Alt som gjelder én trening, ligger på siden Styr treningen. */
+const styring = () => {
+  const { okt, okt2, pameldte } = tilstand, gang = ['niva', 'sosial', 'teknikk', 'test'].filter(s => okt[s]?.status === 'spiller');
+  const under = gang.length ? `${og(gang.map(s => NAVN[s]))} pågår` : erIGang(okt) ? (okt2 || okt.del === 2 ? 'Del 2 er ikke startet' : 'Ingen aktivitet pågår') : `${pameldte ? `${pameldte.length} påmeldt, ` : ''}påmeldingen er ${okt.apen ? 'åpen' : 'stengt'}`;
+  return lenke('#styr', 'Styr treningen', under);
+};
 /** Til admin når en trening har vært, men ikke er avsluttet. */
 const paminnelse = () => (tilstand.kvelder ?? []).filter(k => erGammel(k, idag())).map(k => `<section class="kort stabel varselkort"><div><h3>${esc(datotekst(k.okt.dato))} er ikke avsluttet</h3>
     <p class="liten">${erIGang(k.okt) ? 'Avslutt den, så resultatene lagres og du kan starte neste trening.' : 'Den ble aldri startet. Avslutt den, så den forsvinner fra listen.'}</p></div><a class="knapp" href="#dag/${encodeURIComponent(k.id)}">Se treningen</a></section>`).join('');
@@ -92,7 +97,7 @@ export function dag(id) {
   return `${topp(datotekst(k.okt.dato), tid(k.okt))}
   ${meg ? '' : '<section class="kort stabel"><h2>Hvem er du?</h2><p>Finn navnet ditt i listen, eller legg det inn første gang.</p><a class="knapp hoved" href="#hvem">Velg deg selv</a></section>'}
   ${trening(meg).replace(/<h2>[^<]*<\/h2>/, '')}
-  ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>${styring()}${erGammel(k, idag()) ? '<button class="knapp fare" data-gjor="avsluttTrening">Avslutt treningen</button>' : ''}</nav>` : ''}`;
+  ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>${styring()}</nav>` : ''}`;
 }
 
 export function hjem() {
@@ -116,6 +121,6 @@ export function hjem() {
   ${lenke('#arkiv', 'Tidligere treninger')}
   ${admin ? `<nav class="stabel" aria-label="Admin"><h2>Admin</h2>
     ${okt && (!flere() || iGang) ? styring() : ''}
-    ${lenke('#uke', 'Legg ut uken')}${okt ? lenke('#ny', 'Legg ut én trening') : ''}
-    ${lenke('#testkveld', 'Registrer tester')}${lenke('#storskjerm', 'Storskjerm')}${lenke('#spillere', 'Spillere')}</nav>` : ''}`;
+    ${lenke('#uke', 'Legg ut treninger', 'Hele uken, eller bare én')}
+    ${lenke('#spillere', 'Spillere', 'Navn, rating og tester')}</nav>` : ''}`;
 }

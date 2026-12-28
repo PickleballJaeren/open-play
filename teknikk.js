@@ -59,7 +59,7 @@ function fordel(ider, baner) {
  */
 export function settOpp(pameldte, baner, rating, tilfeldig = Math.random) {
   const alle = halve(baner);
-  if (!alle.length) return { feil: 'Teknikk har ingen baner. Gå til Fordel baner.' };
+  if (!alle.length) return { feil: 'Teknikk har ingen baner. Gå til Baner og poeng.' };
   const per = OVELSER.map(o => ({ ovelse: o.id, ider: pameldte.filter(p => p.ovelse === o.id).map(p => p.id) }));
   const med = per.filter(g => g.ider.length > 1), uten = per.filter(g => g.ider.length === 1).flatMap(g => g.ider);
   if (!med.length) return { feil: 'Det må være minst to spillere i samme kategori.' };

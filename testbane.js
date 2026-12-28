@@ -38,7 +38,7 @@ export function lagPar(pameldte, rating) {
 /** { grupper } eller { feil }. */
 export function settOppTest(pameldte, baner, rating) {
   const plasser = halve(baner);
-  if (!plasser.length) return { feil: 'Ferdighetstest har ingen baner. Gå til Fordel baner.' };
+  if (!plasser.length) return { feil: 'Ferdighetstest har ingen baner. Gå til Baner og poeng.' };
   if (pameldte.length < 2) return { feil: 'Det må være minst to spillere.' };
   // Rekkefølgen på banene følger navnet, så den ikke sier noe om nivå.
   const par = lagPar(pameldte, rating).map(g => g.sort()).sort((a, b) => (a[0] < b[0] ? -1 : 1));

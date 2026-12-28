@@ -54,9 +54,9 @@ export function grupper(_, ny) {
   if (!admin) return `${topp('Nivåene', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
   if (okt === null) return side('Ingen trening er åpnet.');
   if (!okt || !tilstand.pameldte || !spillere || !runder) return `${topp('Nivåene', '', '#styr')}<p class="laster">Henter …</p>`;
-  if (!okt.delt) return side('Americano er ikke delt i nivåer i dag. Du kan endre det under Endre treningen.');
+  if (!okt.delt) return side('Americano er ikke delt i nivåer i dag. Du kan endre det under Dag, tid og aktiviteter.');
   if (okt.sosial?.status === 'ferdig') return side('Nivå Americano er avsluttet.');
-  if (!okt.grupper?.length) return `${side('Velg først hvor mange baner hvert nivå skal ha.')}<a class="knapp hoved" href="#baner">Fordel baner</a>`;
+  if (!okt.grupper?.length) return `${side('Velg først hvor mange baner hvert nivå skal ha.')}<a class="knapp hoved" href="#baner">Baner og poeng</a>`;
   if (ny) feil = null;
   if (!klargjor(ny)) return `${topp('Nivåene', 'Nivå Americano', tilbake)}<p class="laster">Henter testene …</p>`;
   const med = pameldte(), g = utkast.grupper, uten = utenGruppe(g, med), i_gang = !!okt.sosial, numre = gruppebaner(numreI(okt).sosial, g), tall = tallene(), jevne = naerGrensen(g, tall);

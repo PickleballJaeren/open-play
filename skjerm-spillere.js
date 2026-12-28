@@ -12,6 +12,7 @@ export function spillere() {
   const { spillere: alle, admin } = tilstand;
   if (!admin) return `${topp('Spillere', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
   return `${topp('Spillere', `${alle?.length ?? 0} registrert`)}
+  <a class="valg" href="#testkveld"><span class="vokser"><strong>Registrer tester</strong><br><span class="dempet liten">Før resultater for flere spillere</span></span>${ikon('videre')}</a>
   <p class="dempet liten">Trykk på en spiller for å rette navnet, endre rating eller sette startnivå.</p>
   <ul class="liste">${(alle ?? []).map(s => `<li><button class="valg" data-gjor="rediger" data-id="${esc(s.id)}"><span class="vokser" style="flex:1">${esc(s.navn)}</span><span class="dempet">${ratingTil(s)}</span></button></li>`).join('') || '<li class="dempet">Ingen er registrert ennå.</li>'}</ul>
   <div class="bunn"><button class="knapp hoved" data-gjor="leggtil">Legg til spiller</button>
@@ -30,7 +31,7 @@ export function fjernede() {
 
 /** Rating kan ikke endres eller nullstilles mens en kveld er åpen, for den settes tilbake hvis admin åpner kvelden igjen. */
 function krevIngenKveld(soner = ['niva', 'teknikk']) {
-  if (tilstand.kvelder?.some(k => soner.some(s => k.okt[s]))) throw brukerfeil('En trening er startet, men ikke avsluttet. Avslutt den under Endre treningen først. Ellers kan de gamle ratingene komme tilbake.');
+  if (tilstand.kvelder?.some(k => soner.some(s => k.okt[s]))) throw brukerfeil('En trening er startet, men ikke avsluttet. Avslutt den under Styr treningen først. Ellers kan de gamle ratingene komme tilbake.');
 }
 const nullstillvalg = `<fieldset class="kort"><legend>Hva skal nullstilles?</legend>
   <label class="kryss"><input type="checkbox" name="soner" value="niva" checked>Rating i Nivåspill</label>

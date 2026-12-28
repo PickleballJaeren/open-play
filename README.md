@@ -93,7 +93,9 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Føre, rette, avslutte, bytte om og bytte ut, felles (testet) | `runde.js` |
 | Endre banene: bytte ut, bytte plass, flytte, og justere runde 1 før start | `skjerm-endre.js` |
 | Flere treninger samtidig, og forslaget til neste uke (testet) | `treninger.js` |
-| Legge ut uken | `skjerm-uke.js` |
+| Legge ut treninger | `skjerm-uke.js` |
+| Styr treningen: alt admin gjør med én trening | `skjerm-styr.js` |
+| Før poeng: alle kampene samlet for admin | `skjerm-kamper.js` |
 | Regler for todelte treninger (testet) | `deler.js` |
 | Todelt trening: påmelding, pausen, fordeling og start av del 2 | `skjerm-deler.js` |
 | Ferdighetstester: regler, poeng, scorekort og fokus (testet) | `tester.js` |
@@ -142,7 +144,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Endringer midt i en runde gjelder med en gang. En kamp er enten spilt og har resultat, eller ikke spilt. Spilte kamper blir alltid stående, og resten på banen lages på nytt (`settBaner` i `nivaspill.js`). Er en bane stoppet, ligger de spilte kampene der fortsatt i runden og teller i ratingen.
 - Endrer admin antall baner etter start, lagres banenumrene i `banenr` på treningen, så ingen bane i bruk bytter nummer.
 - I Ferdighetstest velger admin hvilke tester som er med, og hvor mange hver spiller skal ta (`antallTester`). Paret velger selv hvilke, og appen foreslår dem færrest på banen har tatt.
-- Mens en aktivitet pågår, kan alle føre og rette poeng. Når den er avsluttet, kan bare admin.
+- Mens en aktivitet pågår, kan alle føre og rette poeng. Kampen lagres når poengene er valgt, og rettes ved å velge på nytt. I best av 3 må du trykke Lagre. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.
 - Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, nullstiller den eller skriver inn en ny under **Spillere**. Det siste er sperret mens aktiviteten er startet i en åpen trening. Åpnes det igjen, settes ratingen tilbake først.
 - PIN-koden sjekkes på serveren. Etter 8 forsøk på et kvarter fra samme nett, eller 30 i timen for hele klubben, stopper den.

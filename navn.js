@@ -21,6 +21,12 @@ export function navnTilId(navn) {
   return ryddNavn(navn).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 }
 
+/** Fornavnene, til steder med liten plass: Map navn -> kort. Deler noen fornavn, får de med forbokstaven i etternavnet, eller hele navnet. */
+export function kortenavn(navnene) {
+  const alle = [...new Set(navnene)], maater = [n => n.split(' ')[0], n => { const d = n.split(' '); return d.length > 1 ? `${d[0]} ${d.at(-1)[0]}.` : n; }];
+  return new Map(alle.map(n => [n, maater.map(f => f(n)).find((k, i) => alle.filter(x => maater[i](x) === k).length === 1) ?? n]));
+}
+
 export function sorterSpillere(spillere) {
   return [...spillere].sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
 }

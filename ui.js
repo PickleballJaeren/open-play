@@ -17,6 +17,19 @@ export const topp = (tittel, under, til = '#hjem') => `
   <header class="topp"><a class="ikon" href="${til}" aria-label="Tilbake">${ikon('tilbake')}</a>
   <div><h1>${esc(tittel)}</h1><div class="dempet liten">${esc(under)}</div></div></header>`;
 
+/**
+ * Husker hvor en side ble åpnet fra, når Tilbake skal gå dit. kilder er sidene som teller, så turen innom undersider ikke gjør det.
+ * Gir en funksjon med adressen, eller ellers når ingen av dem er brukt.
+ */
+export function apnetFra(side, kilder, ellers) {
+  let til = ellers;
+  addEventListener('hashchange', e => {
+    const fra = new URL(e.oldURL).hash || '#hjem';
+    if (side.test(new URL(e.newURL).hash) && kilder.test(fra)) til = fra;
+  });
+  return () => til;
+}
+
 let toastTid;
 export function toast(tekst) {
   const el = document.getElementById('toast');

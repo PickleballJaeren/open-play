@@ -25,7 +25,7 @@ const baner = sone => numreI(tilstand.okt)[sone];
 /** Hvorfor det ikke kan settes opp en runde, eller null. grupper gjelder Nivå Americano, og kan være et utkast. */
 export function hindring(sone, grupper = tilstand.okt?.grupper) {
   if (med(sone).length < 4) return 'Det må være minst fire spillere.';
-  if (!baner(sone).length) return `${NAVN[sone]} har ingen baner. Gå til Fordel baner.`;
+  if (!baner(sone).length) return `${NAVN[sone]} har ingen baner. Gå til Baner og poeng.`;
   return sone === 'sosial' && tilstand.okt.delt ? gruppehindring(grupper, med(sone), !!tilstand.okt.sosial) : null;
 }
 /** Neste runde slik den blir med spillerne og banene akkurat nå, eller null. */

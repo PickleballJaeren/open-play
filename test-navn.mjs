@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ryddNavn, navnefeil, navnTilId, sokSpillere, lignendeSpillere, sorterSpillere } from './navn.js';
+import { ryddNavn, navnefeil, navnTilId, sokSpillere, kortenavn, lignendeSpillere, sorterSpillere } from './navn.js';
 
 const S = ['Åse Ovedal', 'Dina Hagen', 'Johan Berg', 'Kari Moen', 'Anne-Lise Dahl'].map(navn => ({ id: navnTilId(navn), navn }));
 
@@ -19,6 +19,11 @@ test('søk treffer starten av hvert navn', () => {
   assert.deepEqual(sokSpillere(S, 'ha').map(s => s.navn), ['Dina Hagen']);
   assert.deepEqual(sokSpillere(S, 'lise').map(s => s.navn), ['Anne-Lise Dahl']);
   assert.equal(sokSpillere(S, '').length, S.length);
+});
+test('korte navn er alltid ulike', () => {
+  const k = kortenavn(['Dina Hagen', 'Kari Moen', 'Kari Berg', 'Ola Dahl', 'Ola Dale', 'Ola Nes', 'Per']);
+  assert.deepEqual([...k.values()], ['Dina', 'Kari M.', 'Kari B.', 'Ola Dahl', 'Ola Dale', 'Ola N.', 'Per']);
+  assert.equal(kortenavn(['Kari Moen', 'Kari Moen']).get('Kari Moen'), 'Kari');
 });
 test('like fornavn og norsk sortering', () => {
   assert.deepEqual(lignendeSpillere(S, 'kari').map(s => s.navn), ['Kari Moen']);

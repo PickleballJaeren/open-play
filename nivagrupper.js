@@ -109,7 +109,7 @@ export function gruppebaner(baner, grupper) {
 
 /** Hvorfor det ikke kan settes opp en runde, eller null. Før start må alle ha gruppe, og ingen gruppe kan være for liten. */
 export function gruppehindring(grupper, pameldte, startet) {
-  if (!grupper?.length) return 'Nivåene er ikke satt opp. Gå til Fordel baner.';
+  if (!grupper?.length) return 'Nivåene er ikke satt opp. Gå til Baner og poeng.';
   const med = new Set(pameldte.map(p => p.id)), antall = grupper.map(g => g.spillere.filter(id => med.has(id)).length);
   if (!antall.some(Boolean)) return 'Spillerne er ikke delt i nivåer ennå. Gå til Nivåene.';
   if (startet) return antall.some(n => n > 3) ? null : 'Ingen av nivåene har fire spillere.';

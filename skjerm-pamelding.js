@@ -1,6 +1,6 @@
 // Velge aktivitet, melde seg på og av, og se hvem som kommer.
 // Skjermene gjelder deg selv, eller spilleren i adressen når admin hjelper noen.
-import { esc, topp, toast, dialog, lagre, feiltekst } from './ui.js';
+import { esc, topp, toast, dialog, lagre, feiltekst, apnetFra } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg, hentMakker, settMakker } from './lager.js';
 import { data } from './data.js';
@@ -219,6 +219,7 @@ export function pameldt() {
 }
 
 // ---------- Hvem kommer ----------
+const listeFra = apnetFra(/^#pameldte\b/, /^#(hjem|dag|styr|pameldt)\b/, '#hjem');
 export function pameldte(del) {
   const { okt2, fase, admin } = tilstand, to = okt2 && (del ? del === '2' : fase === 'pause');
   const okt = to ? okt2 : tilstand.okt, alle = to ? tilstand.pameldte2 : tilstand.pameldte;
@@ -229,7 +230,7 @@ export function pameldte(del) {
     return `<li>${admin ? `<button class="valg" data-gjor="endrePameldt" data-id="${esc(p.id)}">${inne}</button>` : `<div class="valg">${inne}</div>`}</li>`;
   };
   const kommer = alle.filter(p => p.sone === KOMMER);
-  return `${topp('Påmeldte', `${alle.length} til ${datotekst(okt.dato).toLowerCase()}`)}
+  return `${topp('Påmeldte', `${alle.length} til ${datotekst(okt.dato).toLowerCase()}`, listeFra())}
   ${okt2 ? `<nav class="faner to" aria-label="Del"><a class="delfane" href="#pameldte/1" ${to ? '' : 'aria-current="page"'}>Del 1</a><a class="delfane" href="#pameldte/2" ${to ? 'aria-current="page"' : ''}>Del 2</a></nav>` : ''}
   ${admin ? `<p class="dempet liten">Trykk på en spiller for å bytte aktivitet eller melde av.${[okt.sosial, okt.niva, okt.teknikk, okt.test].some(x => x?.status === 'spiller') ? ' I Nivåspill går nye spillere rett inn der det er plass. I Americano er de med fra neste runde. I Teknikk og Ferdighetstest må du også oppdatere banene under Styr treningen.' : ''}</p>` : ''}
   ${SONER.filter(s => okt.soner.includes(s.id)).map(s => {

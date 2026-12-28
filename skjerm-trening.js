@@ -38,28 +38,26 @@ export function trening() {
   if (okt === undefined) return `${topp('Trening', 'Admin')}<p class="laster">Henter …</p>`;
   if (!okt) return ny();
   const okt2 = tilstand.okt2 ?? null, f = hentForrige();
-  return `${topp('Endre treningen', 'Admin')}
+  return `${topp('Dag, tid og aktiviteter', datotekst(okt.dato), '#styr')}
   ${treningsskjema(okt, okt2 ?? { valg: 'admin', antallTester: ANTALL, ...f.del2, ...TOMT }, { deler: okt2 ? 2 : 1, laast: erStartet(okt), sistDel: okt.del === 2 })}
-  <div class="bunn"><button class="knapp hoved" data-gjor="lagreTrening">Lagre</button>
-  <button class="knapp" data-gjor="stengApne">${okt.apen ? 'Steng påmeldingen' : 'Åpne påmeldingen igjen'}</button>
-    <button class="knapp fare" data-gjor="avsluttTrening">Avslutt treningen</button></div>`;
+  <div class="bunn"><button class="knapp hoved" data-gjor="lagreTrening">Lagre</button></div>`;
 }
 /** Én ny trening. Klokkeslett, baner og valgene fra sist huskes, men aktivitetene velges på nytt hver gang. */
 export function ny() {
   if (!tilstand.admin) return bareAdmin('Trening');
   const f = hentForrige(), t = { fra: '18:00', til: '20:00', baner: 7, antallTester: ANTALL, ...f, ...TOMT, dato: nesteDato(f.dato, lokalDato(new Date())) };
-  return `${topp('Åpne påmelding', 'Admin')}
+  return `${topp('Legg ut én trening', 'Påmeldingen åpner med en gang', '#uke')}
   ${treningsskjema(t, { valg: 'admin', antallTester: ANTALL, ...f.del2, ...TOMT }, { deler: f.deler ?? 1 })}
   <div class="bunn"><button class="knapp hoved" data-gjor="lagreTrening">Åpne påmelding</button></div>`;
 }
 /** Én dag i uken som er under arbeid. Ingenting er synlig for spillerne før uken legges ut. */
 export function ukedag(nr) {
   const d = hentUke()?.dager[nr];
-  if (!tilstand.admin) return bareAdmin('Legg ut uken');
-  if (!d) return `${topp('Legg ut uken', '', '#uke')}<p>Fant ikke dagen.</p>`;
+  if (!tilstand.admin) return bareAdmin('Legg ut treninger');
+  if (!d) return `${topp('Legg ut treninger', '', '#uke')}<p>Fant ikke dagen.</p>`;
   // Før admin har valgt noe, står det samme som sist på Valgfri eller Admin bestemmer.
   const plan = p => ({ antallTester: ANTALL, ...(d.urort ? { ...TOMT, valg: d.valgSist } : { ...p, ovelser: p?.ovelser.length ? p.ovelser : TOMT.ovelser, tester: p?.tester.length ? p.tester : TOMT.tester }) });
-  return `${topp(datotekst(d.dato), 'Legg ut uken', '#uke')}
+  return `${topp(datotekst(d.dato), 'Legg ut treninger', '#uke')}
   ${d.sist ? `<p class="kort liten">Forrige uke: ${esc(d.sist)}</p>` : ''}
   ${treningsskjema({ ...d, ...plan(d.en) }, d.tto ? plan(d.tto) : { valg: 'admin', antallTester: ANTALL, ...TOMT }, { deler: d.to ? 2 : 1 })}
   <div class="bunn"><button class="knapp hoved" data-gjor="lagreUkedag" data-id="${esc(nr)}">Ferdig</button>
@@ -118,7 +116,7 @@ function nivaformat(antall, baner, format) {
 let utkast = null;
 const startet = okt => SONER.some(s => okt[s.id]);
 
-/** Linjen under Fordel baner på styringssiden. */
+/** Linjen under Baner og poeng på styringssiden. */
 export function banelinje() {
   const { okt, pameldte } = tilstand;
   if (startet(okt)) return 'Baner og poeng per kamp';
@@ -128,8 +126,8 @@ export function banelinje() {
 
 export function baner(_, ny) {
   const { admin, okt, pameldte } = tilstand;
-  if (!admin) return bareAdmin('Fordel baner');
-  if (!okt || !pameldte) return `${topp('Fordel baner', 'Admin')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
+  if (!admin) return bareAdmin('Baner og poeng');
+  if (!okt || !pameldte) return `${topp('Baner og poeng', 'Admin', '#styr')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   const n = tell(pameldte);
   if (ny || utkast?.okt !== okt.id || utkast.fra !== !!okt.auto) utkast = { okt: okt.id, fra: !!okt.auto, auto: !!okt.auto, f: { test: 0, ...(okt.fordeling ?? foreslaBaner(n, okt.baner)) }, format: { ...FORMAT, ...okt.format } };
   const delt = !!okt.delt && okt.soner.includes('sosial'), i_gang = startet(okt);
@@ -152,7 +150,7 @@ export function baner(_, ny) {
       ${g.map((b, i) => `<div class="kort rad"><i class="gruppefarge g${i}"></i><div class="vokser"><strong>${gruppenavn(i)}</strong><div class="dempet liten">${antall[i]} spillere, ${banetekst(nr[i]).toLowerCase()}</div></div>${steg('gruppebaner', i, b, `baner til ${gruppenavn(i)}`, 1, b + ledig)}</div>`).join('')}
       ${g.length > 1 && g.includes(1) ? '<p class="varsel liten">Med bare én bane møter de fire de samme hele tiden. To baner gir mer variasjon.</p>' : ''}</div>`;
   };
-  return `${topp('Fordel baner', `${pameldte.length} påmeldt · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}`)}
+  return `${topp('Baner og poeng', `${pameldte.length} påmeldt · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}`, '#styr')}
   ${i_gang ? '' : utkast.auto ? '<section class="kort"><div class="rad"><h3 class="vokser autotittel">Fordeles automatisk</h3><span class="brikke paa">På</span></div><p class="dempet liten">Endres av seg selv når noen melder seg på eller av. Låses når du starter den første aktiviteten. Trykk på + eller − hvis du vil bestemme selv.</p></section>'
     : '<section class="kort varselkort stabel"><div><h3>Du har bestemt banene selv</h3><p class="liten">Appen endrer dem ikke når påmeldingen endrer seg.</p></div><button class="knapp" data-gjor="autoBaner">Tilbake til automatisk</button></section>'}
   <div class="banekart" role="img" aria-label="${soner.map(s => `${s.navn}: ${f[s.id]}`).join(', ')}. Ledig: ${ledig}">${kart.map((k, i) => `<span class="${k}${k === 'sosial' && delt ? ` g${gruppebaner(numre.sosial, utkast.g.map(b => ({ baner: b }))).findIndex(x => x.includes(i + 1))}` : ''}">${i + 1}</span>`).join('')}</div>
@@ -189,13 +187,12 @@ export const treningValg = {
     const husk = d => ({ ...d, ovelser: d.ovelser.length ? d.ovelser : OVELSER.map(o => o.id), tester: d.tester.length ? d.tester : TESTVALG });
     if (okt?.del !== 2) settForrige({ ...hentForrige(), ...felles, ...husk(en), deler: to ? 2 : 1, ...(tto ? { del2: husk(tto) } : {}) });
     toast(okt ? 'Lagret' : 'Påmeldingen er åpen');
-    location.hash = okt && (okt2 || tto) ? '#styr' : '#hjem';
+    location.hash = okt ? '#styr' : '#hjem';
   },
   stengApne: async el => {
     const { okt } = tilstand;
     if (!await lagre(el, () => data.lagreOkt(okt.id, { apen: !okt.apen }))) return;
     toast(okt.apen ? 'Påmeldingen er stengt' : 'Påmeldingen er åpen igjen');
-    location.hash = '#hjem';
   },
   avsluttTrening: () => dialog(`<h2>Avslutte treningen?</h2>
     <p>Treningen forsvinner fra forsiden for alle, og kan ikke åpnes igjen. Resultatene finner du under Tidligere treninger.${tilstand.okt2 ? ' Del 2 blir ikke spilt.' : ''}</p>

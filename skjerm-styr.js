@@ -1,9 +1,9 @@
-// Admin: starte, styre og avslutte Sosial Americano og Nivåspill.
-// #styr viser begge, #styr/sosial og #styr/niva har alle valgene for én aktivitet.
+// Admin: alt som gjelder én trening, og styringen av Sosial Americano og Nivåspill.
+// #styr viser det som skal gjøres nå øverst, og så resten av treningen. #styr/sosial og #styr/niva har alle valgene for én aktivitet.
 import { esc, topp, toast, dialog, ikon, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { banetekst } from './pamelding.js';
+import { banetekst, datotekst } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { kampliste } from './skjerm-bane.js';
 import { nivabaner } from './skjerm-niva.js';
@@ -19,10 +19,15 @@ import { livelenke } from './skjerm-live.js';
 import { ovelseslenke } from './skjerm-ovelser.js';
 import { testaktivitet, styrTest } from './skjerm-testbane.js';
 import { gruppevarsel } from './skjerm-grupper.js';
+import { medKamper } from './skjerm-kamper.js';
+import { erStartet, ikkeStartet } from './deler.js';
 
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
 const lenke = (href, tekst, under) => `<a class="valg" href="${href}"><span class="vokser"><strong>${tekst}</strong><br><span class="dempet liten">${under}</span></span>${ikon('videre')}</a>`;
 const RESULTAT = { sosial: '#stilling', niva: '#nivaresultat' };
+
+const FOR_POENG = '<a class="knapp hoved" href="#kamper">Før poeng</a>';
+const AVSLUTT = kl => `<button class="knapp ${kl}" data-gjor="avsluttTrening">Avslutt treningen</button>`;
 
 /** Hvor langt runden er kommet, i en setning. */
 function status(sone, r) {
@@ -47,13 +52,13 @@ function kort(sone) {
       const n = pameldte.filter(p => p.sone === sone).length, f = okt.format;
       const format = sone === 'niva' ? (f.niva === 'best3' ? 'best av 3' : `${f.poengNiva} poeng per kamp`) : `${f.poengSosial} poeng per kamp`;
       return `<p>${n} ${n === 1 ? 'spiller' : 'spillere'}${okt.fordeling?.[sone] ? `, ${banetekst(numreI(okt)[sone]).toLowerCase()}` : ''}, ${format}.</p>
-        ${nei ? `<p class="varsel">${nei}</p>` : ''}${delt(sone) ? `<a class="knapp ${nei ? 'hoved' : ''}" href="#${okt.grupper?.length && okt.fordeling?.sosial ? 'grupper' : 'baner'}">${okt.grupper?.length && okt.fordeling?.sosial ? 'Nivåene' : 'Fordel baner'}</a>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}`;
+        ${nei ? `<p class="varsel">${nei}</p>` : ''}${delt(sone) ? `<a class="knapp ${nei ? 'hoved' : ''}" href="#${okt.grupper?.length && okt.fordeling?.sosial ? 'grupper' : 'baner'}">${okt.grupper?.length && okt.fordeling?.sosial ? 'Nivåene' : 'Baner og poeng'}</a>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}`;
     }
     if (okt[sone].status === 'ferdig') {
       return `<p>Avsluttet etter ${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}.</p>
-        <a class="knapp hoved" href="${RESULTAT[sone]}">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="${sone}">Åpne igjen for å rette</button>`;
+        <a class="knapp" href="${RESULTAT[sone]}">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="${sone}">Åpne igjen for å rette</button>`;
     }
-    return `<p>${status(sone, r)}</p>${delt(sone) ? gruppevarsel() : ''}${videre(sone, r)}<a class="knapp" href="#styr/${sone}">Rediger</a>`;
+    return `<p>${status(sone, r)}</p>${delt(sone) ? gruppevarsel() : ''}${medKamper().length > 1 ? '' : FOR_POENG}${videre(sone, r)}<a class="knapp" href="#styr/${sone}">Rediger</a>`;
   };
   return `<section class="kort stabel"><div class="rad"><h2 class="vokser ${sone}tekst">${NAVN[sone]}</h2>${okt[sone]?.status === 'spiller' && r ? `<span>Runde ${r.nr}</span>` : ''}</div>${inne()}</section>`;
 }
@@ -76,11 +81,15 @@ export function styr(sone) {
     // I pausen er det bare det som ble spilt i del 1 som er verdt å vise.
     const kortene = `${en}${soner.filter(s => !pause || okt[s]).map(kort).join('')}${(okt.soner.includes('teknikk') && !pause) || okt.teknikk ? teknikkkort() : ''}${(okt.soner.includes('test') && !pause) || okt.test ? testaktivitet() : ''}`;
     const ovelser2 = tilstand.okt2?.soner.includes('teknikk') ? ovelseslenke(tilstand.okt2, 2) : '';
-    const under = { del1: 'Del 1', pause: 'Pause', klar: 'Del 2', del2: 'Del 2' }[tilstand.fase] ?? 'Admin';
-    if (pause) return `${topp('Styr treningen', under)}${to}${ovelser2}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}<h2>Del 1</h2>${kortene}`;
-    return `${topp('Styr treningen', under)}${kortene}
+    // Er flere treninger lagt ut, står dagen alt øverst på siden (dagslinje i skjerm-hjem.js).
+    const under = [tilstand.kvelder?.length > 1 ? '' : datotekst(okt.dato), { del1: 'Del 1', pause: 'Pause', klar: 'Del 2', del2: 'Del 2' }[tilstand.fase]].filter(Boolean).join(', ') || 'Admin';
+    const alt = erStartet(okt) && !tilstand.okt2 && ['niva', 'sosial', 'teknikk', 'test'].every(s => okt[s]?.status !== 'spiller') && !ikkeStartet(okt, pameldte).length;
+    const resten = `<h2>Treningen</h2>${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${pause ? '' : lenke('#baner', 'Baner og poeng', banelinje())}${lenke('#trening', 'Dag, tid og aktiviteter', tilstand.okt2 ? 'Endre del 1 og del 2' : 'Endre treningen')}${ovelser2}
+    <h2>Annet</h2><button class="knapp" data-gjor="stengApne">${okt.apen ? 'Steng påmeldingen' : 'Åpne påmeldingen igjen'}</button>${lenke('#storskjerm', 'Storskjerm', 'Åpne den på TV-en i hallen')}${alt ? '' : AVSLUTT('fare')}`;
+    if (pause) return `${topp('Styr treningen', under)}<h2>Nå</h2>${to}${resten}<h2>Del 1</h2>${kortene}`;
+    return `${topp('Styr treningen', under)}<h2>Nå</h2>${alt ? `<p>Alle aktivitetene er ferdige.</p>${AVSLUTT('hoved')}` : ''}${medKamper().length > 1 ? FOR_POENG : ''}${kortene}
     ${okt.soner.some(s => !okt[s]) ? '<p class="dempet liten">Når du starter en aktivitet, stenges påmeldingen for alle. Etterpå kan du fortsatt melde på dem som kommer sent.</p>' : ''}
-    ${to}${ovelser2}${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Fordel baner', banelinje())}`;
+    ${to}${resten}`;
   }
   return `${topp(NAVN[sone], `Runde ${r.nr}`, '#styr')}
   <p>${status(sone, r)}</p>${livelenke(sone)}${delt(sone) ? gruppevarsel() : ''}${sone === 'niva' ? nivabaner(r) : kampliste(r)}
@@ -88,7 +97,7 @@ export function styr(sone) {
   <label class="kryss kort"><input type="checkbox" data-gjor="sisteRunde" data-id="${sone}" ${okt[sone].siste ? 'checked' : ''}><span>Dette er siste runde</span></label>
   <div class="stabel">${delt(sone) ? lenke('#grupper', 'Nivåene', 'Flytt spillere, eller plasser dem som kom sent') : ''}${lenke('#pameldte', 'Spillere', sone === 'niva' ? 'Legg til eller ta ut. Gjelder med en gang' : 'Legg til eller ta ut')}
     ${erFerdig(r) ? '' : lenke(`#bytt/${sone}`, 'Endre banene', 'Bytt ut, bytt plass eller flytt spillere i denne runden')}
-    ${lenke('#baner', 'Baner og poeng per kamp', 'Gjelder med en gang')}
+    ${lenke('#baner', 'Baner og poeng', 'Gjelder med en gang')}
     ${lenke(RESULTAT[sone], sone === 'niva' ? 'Tidligere runder' : 'Stillingen og tidligere runder', 'Trykk på en kamp for å rette den')}</div>
   <div class="bunn"><button class="knapp fare" data-gjor="avsluttSone" data-id="${sone}">Avslutt ${NAVN[sone]}</button>
     <button class="knapp fare" data-gjor="avbrytSone" data-id="${sone}">Avbryt uten å lagre</button></div>`;

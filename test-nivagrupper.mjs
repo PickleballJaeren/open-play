@@ -43,8 +43,8 @@ test('forslaget: best først, og plass til dem admin må plassere', () => {
 test('hindringer før start og underveis', () => {
   const g = [{ baner: 1, spillere: ['a', 'b', 'c', 'd'] }, { baner: 1, spillere: ['e', 'f', 'g', 'h'] }], alle = P([...'abcdefgh']);
   assert.equal(gruppehindring(g, alle, false), null);
-  assert.match(gruppehindring([], alle, false), /Fordel baner/);
-  assert.match(gruppehindring(undefined, alle, false), /Fordel baner/);
+  assert.match(gruppehindring([], alle, false), /Baner og poeng/);
+  assert.match(gruppehindring(undefined, alle, false), /Baner og poeng/);
   assert.match(gruppehindring([{ baner: 1, spillere: [] }], alle, false), /ikke delt i nivåer/);
   assert.match(gruppehindring(g, P([...'abcdefghi']), false), /1 spiller er ikke plassert/);
   assert.equal(gruppehindring(g, P([...'abcdefghi']), true), null);
