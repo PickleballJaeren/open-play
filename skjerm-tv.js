@@ -15,6 +15,7 @@ import { navn } from './skjerm-pamelding.js';
 import { KOMMER, bestemt, plantekst } from './deler.js';
 import { testnavn, testkrav } from './tester.js';
 import { banenr } from './testbane.js';
+import { medPlass } from './teknikk.js';
 import { nivaliste, forrigeliste } from './skjerm-live.js';
 import { hentTabeller, settTabeller } from './lager.js';
 import { VEKSLE, side as tabellside, merkRunder, erNy, HOYDE, rutenett, skrift, storst, delTabeller, utfall, pallen, fordelResultat, sluttid } from './storskjerm.js';
@@ -69,16 +70,16 @@ function americanofliser() {
 }
 /** To halvdeler på en bane, under hverandre: [[overskrift, ider]] */
 const halvflis = (sone, nr, info, deler) => rute(sone, nr, info, deler.map(([tittel, ider]) => `${liten(tittel)}${ider.length ? ider.map(id => `<div>${n(id, KORT)}</div>`).join('') : '<div class="dempet">Ledig</div>'}`).join(''),
-  { linjer: deler.reduce((t, [, ider]) => t + SMAL + 0.15 + Math.max(1, ider.length) * LINJE, 0), tegn: Math.max(9, ...deler.flatMap(([, ider]) => ider.map(id => lengde(id)))) });
+  { linjer: deler.reduce((t, [, ider]) => t + SMAL + 0.15 + Math.max(1, ider.length) * LINJE, 0), tegn: Math.max(9, ...deler.map(([tittel]) => tittel.length * 0.46), ...deler.flatMap(([, ider]) => ider.map(id => lengde(id)))) });
 function teknikkfliser() {
   const per = new Map();
   for (const g of tilstand.okt.teknikk.grupper) for (const b of g.baner) {
     const nr = parseInt(b.bane, 10);
-    per.set(nr, [...(per.get(nr) ?? []), { ...b, ovelse: finn(OVELSER, g.ovelse).navn }]);
+    per.set(nr, [...(per.get(nr) ?? []), { ...b, navn: medPlass(g, b.bane), ovelse: finn(OVELSER, g.ovelse).navn }]);
   }
   return [...per].map(([nr, h]) => {
     const like = new Set(h.map(x => x.ovelse)).size === 1;
-    return halvflis('teknikk', nr, like ? medNavn('Teknikk', h[0].ovelse) : 'Teknikk', h.sort((a, b) => (a.bane < b.bane ? -1 : 1)).map(x => [like ? x.bane : `${x.bane} ${x.ovelse}`, x.spillere]));
+    return halvflis('teknikk', nr, like ? medNavn('Teknikk', h[0].ovelse) : 'Teknikk', h.sort((a, b) => (a.bane < b.bane ? -1 : 1)).map(x => [like ? x.navn : `${x.navn} ${x.ovelse}`, x.spillere]));
   });
 }
 /** Bare hvem som er hvor, ingen resultater. */
@@ -229,7 +230,7 @@ function etterSlutt(tittel = 'Takk for i kveld!', band = 0) {
     const delt = liste.filter(x => x.plass === 1).length > 1;
     ut.push({ sone: 'sosial', nivaa: nivaanr(gruppe), tittel: gruppe ?? NAVN.sosial, hoder: ['Poeng'], liste: pallen(liste).map(x => ({ plass: x.plass, id: x.id, tall: x.poeng, kl: x.kl, delt })) });
   }
-  if (okt.teknikk) ut.push({ sone: 'teknikk', tittel: NAVN.teknikk, hoder: ['Bane', 'Rating'], liste: (okt.teknikk.resultat ?? []).map(r => ({ plass: '', id: r.id, tall: r.slutt, diff: r.til - r.fra })) });
+  if (okt.teknikk) ut.push({ sone: 'teknikk', tittel: NAVN.teknikk, hoder: ['Bane', 'Rating'], liste: (okt.teknikk.resultat ?? []).map(r => ({ plass: '', id: r.id, tall: medPlass(okt.teknikk.grupper?.find(g => g.ovelse === r.ovelse), r.slutt), diff: r.til - r.fra })) });
   const med = ut.filter(x => x.liste.length), test = okt.test ? `<p class="tvforklar">${NAVN.test}: Resultatet ditt ligger under Min utvikling i appen.</p>` : '';
   const alene = med.length === 1 && med[0].sone === 'sosial' && med[0].nivaa < 0, topp = alene ? med[0].liste.filter(x => x.kl) : [];
   const hode = `<h2 class="tvtid">${alene ? `<span class="tv-sosial tvfarge">${NAVN.sosial}:</span> ` : ''}${tittel}</h2>`, h = plass - (test ? 2.7 : 0);

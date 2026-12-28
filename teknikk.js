@@ -43,6 +43,14 @@ export const kategorinavn = kat => finn(KATEGORIER, kat).navn;
 
 export const halve = baner => [...baner].sort((a, b) => a - b).flatMap(b => [`${b}A`, `${b}B`]);
 
+/** Hvor høyt banen ligger i kategorien sin: 1 er øverst. null når kategorien har bare én bane, eller banen ikke er med lenger. */
+export function plassen(gruppe, bane) {
+  const i = gruppe?.baner.findIndex(b => b.bane === bane) ?? -1;
+  return i < 0 || gruppe.baner.length < 2 ? null : i + 1;
+}
+/** '4A (1)': banen spilleren skal gå til, og plassen i kategorien. */
+export const medPlass = (gruppe, bane) => { const n = plassen(gruppe, bane); return n ? `${bane} (${n})` : bane; };
+
 /** Spillerne fordelt på banene, best rating øverst. Går det ikke opp, får de nederste banene en ekstra som bytter inn. */
 function fordel(ider, baner) {
   const n = Math.min(baner.length, Math.floor(ider.length / 2)), minst = Math.floor(ider.length / n), ekstra = ider.length % n;

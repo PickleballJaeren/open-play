@@ -18,6 +18,7 @@ import { startTestNaa } from './skjerm-testbane.js';
 import { testplan } from './tester.js';
 import { minTest } from './skjerm-tester.js';
 import { banenr, halvdel } from './testbane.js';
+import { medPlass } from './teknikk.js';
 
 const REKKE = ['sosial', 'niva', 'teknikk', 'test'].map(s => finn(SONER, s));
 const i1 = id => tilstand.pameldte?.find(p => p.id === id);
@@ -176,7 +177,7 @@ function banen(p, bunn) {
     if (g) { bane = `Bane ${banenr(g.bane)}`; med = g.spillere; under = `${halvdel(g.bane)[0].toUpperCase()}${halvdel(g.bane).slice(1)}. ${testplan(okt)}.`; }
   } else {
     const g = okt.teknikk.grupper?.find(x => x.baner.some(b => b.spillere.includes(id))), b = g?.baner.find(x => x.spillere.includes(id));
-    if (b) { bane = `Bane ${b.bane}`; med = b.spillere; under = finn(OVELSER, g.ovelse).navn; }
+    if (b) { bane = `Bane ${medPlass(g, b.bane)}`; med = b.spillere; under = `${finn(OVELSER, g.ovelse).navn}.${g.baner.length > 1 ? ` Tallet i parentes viser plassen, og (1) er øverst.` : ''}`; }
   }
   const ferdig = okt[p.sone].status === 'ferdig';
   return `${topp('Del 2', NAVN[p.sone])}

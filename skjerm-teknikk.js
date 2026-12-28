@@ -10,7 +10,7 @@ import { lag } from './skjerm-bane.js';
 import { pluss } from './skjerm-niva.js';
 import { laasBaner, numreI } from './autobaner.js';
 import { kveldens, ovelseslenke } from './skjerm-ovelser.js';
-import { settOpp, endret, oppdater, bytt, sluttbaner, resultat, ratingI, kategori, kategorinavn } from './teknikk.js';
+import { settOpp, endret, oppdater, bytt, sluttbaner, resultat, ratingI, kategori, kategorinavn, plassen, medPlass } from './teknikk.js';
 
 const ovelse = id => finn(OVELSER, id).navn;
 const pameldte = () => tilstand.pameldte.filter(p => p.sone === 'teknikk');
@@ -27,15 +27,18 @@ const pagar = tittel => (!tilstand.admin ? bareAdmin(tittel) : venter(tittel)
   ?? (tilstand.okt.teknikk.status === 'spiller' ? null : `${topp(tittel, '')}<p>Teknikk er avsluttet.</p><a class="knapp" href="#styr">Styr treningen</a>`));
 
 // ---------- Spilleren ----------
-const baneliste = g => `<ul class="liste">${g.baner.map(b => `<li class="valg ${b.spillere.includes(hentMeg()) ? 'minbane' : ''}"><span class="banenr teknikktekst">${b.bane}</span><span class="vokser">${lag(b.spillere)}</span></li>`).join('')}</ul>`;
+/** Banen med plassen i mindre skrift: 4A (1). */
+const banenavn = (g, bane) => { const n = plassen(g, bane); return `${bane}${n ? ` <small>(${n})</small>` : ''}`; };
+const gruppen = o => tilstand.okt.teknikk.grupper?.find(g => g.ovelse === o);
+const baneliste = g => `<ul class="liste">${g.baner.map(b => `<li class="valg ${b.spillere.includes(hentMeg()) ? 'minbane' : ''}"><span class="banenr teknikktekst">${banenavn(g, b.bane)}</span><span class="vokser">${lag(b.spillere)}</span></li>`).join('')}</ul>`;
 
 /** Pickleballbanen med begge halvdelene, og hvem som er på dem. */
 function tegning(bane) {
-  const nr = parseInt(bane, 10), alle = tilstand.okt.teknikk.grupper.flatMap(g => g.baner.map(b => ({ ...b, ovelse: g.ovelse })));
+  const nr = parseInt(bane, 10), alle = tilstand.okt.teknikk.grupper.flatMap(g => g.baner.map(b => ({ ...b, g })));
   const side = h => {
     const b = alle.find(x => x.bane === `${nr}${h}`), [en, ...andre] = b?.spillere ?? [];
     const n = id => `<span class="${id === hentMeg() ? 'meg' : ''}">${esc(navn(id))}${id === hentMeg() ? ' (deg)' : ''}</span>`;
-    return `<div class="halv ${b?.bane === bane ? '' : 'annen'}"><b>${nr}${h}</b><div>${en ? n(en) : '<span>Ledig</span>'}</div><i></i><div>${andre.map(n).join('')}</div></div>`;
+    return `<div class="halv ${b?.bane === bane ? '' : 'annen'}"><b>${b ? banenavn(b.g, b.bane) : `${nr}${h}`}</b><div>${en ? n(en) : '<span>Ledig</span>'}</div><i></i><div>${andre.map(n).join('')}</div></div>`;
   };
   return `<div class="delt">${side('A')}${side('B')}</div>`;
 }
@@ -53,11 +56,11 @@ export function teknikkbane() {
     const med = pameldte().some(p => p.id === id);
     return `${topp('Teknikk', 'Pågår nå')}${med ? '<p class="kort">Du er påmeldt, men har ikke fått bane ennå. Snakk med admin.</p>' : ''}${alle}${bunn}`;
   }
-  const [forst, sist] = [g.baner[0].bane, g.baner.at(-1).bane], nr = g.baner.length;
-  return `${topp(ovelse(g.ovelse), `Du starter på ${b.bane}`)}
+  const nr = g.baner.length;
+  return `${topp(ovelse(g.ovelse), `Du starter på ${medPlass(g, b.bane)}`)}
   ${tegning(b.bane)}
   ${b.spillere.length > 2 ? `<p class="kort">Dere er ${b.spillere.length} på denne halvdelen, og bytter på å spille.</p>` : ''}
-  <p class="kort">${nr > 1 ? `Når admin roper bytt, går vinneren én bane opp og taperen én bane ned. ${forst} er øverst og ${sist} nederst. Bli stående på banen din når admin avslutter.` : 'Det er bare én bane i denne kategorien, så den gir ikke rating i dag.'}</p>
+  <p class="kort">${nr > 1 ? `Når admin roper bytt, går vinneren én bane opp og taperen én bane ned. Tallet i parentes viser plassen: (1) er øverst og (${nr}) nederst. Bli stående på banen din når admin avslutter.` : 'Det er bare én bane i denne kategorien, så den gir ikke rating i dag.'}</p>
   ${kveldens(g.ovelse)}
   ${nr > 1 ? `<section class="stabel"><h3>Slik starter dere</h3>${baneliste(g)}</section>` : ''}
   ${alle}${bunn}`;
@@ -72,7 +75,7 @@ function ferdig() {
   ${grupper.map(o => {
     const her = liste.filter(r => r.ovelse === o), gir = new Set(her.map(r => r.slutt)).size > 1;
     return `<section class="stabel"><h2 class="teknikktekst">${ovelse(o)}</h2>
-      <ol class="stilling">${her.map(r => `<li><span class="vokser"><span class="${r.id === meg ? 'meg' : ''}">${esc(navn(r.id))}</span><br><span class="dempet liten">${r.start} til ${r.slutt}${r.vei > 0 ? ', opp' : r.vei < 0 ? ', ned' : ''}</span></span>
+      <ol class="stilling">${her.map(r => `<li><span class="vokser"><span class="${r.id === meg ? 'meg' : ''}">${esc(navn(r.id))}</span><br><span class="dempet liten">${medPlass(gruppen(o), r.start)} til ${medPlass(gruppen(o), r.slutt)}${r.vei > 0 ? ', opp' : r.vei < 0 ? ', ned' : ''}</span></span>
         <span class="tall">${gir ? r.til : ''}</span><span class="tall endring ${r.til > r.fra ? 'opp' : r.til < r.fra ? 'ned' : 'dempet'}">${gir ? pluss(r.til - r.fra) : '–'}</span></li>`).join('')}</ol>
       <p class="dempet liten">${gir ? `Rating i ${kategorinavn(kategori(o))}. Den regnes ut fra hvilken bane du endte på, og ratingen til dem på de andre banene.` : 'Bare én bane, så ingen fikk ny rating.'}</p></section>`;
   }).join('') || '<p>Ingen ble registrert.</p>'}
@@ -119,7 +122,7 @@ export function teknikkbytt(_, ny) {
   const { til, valgt } = bytte;
   return `${topp('Bytt om på banene', 'Teknikk', '#styr/teknikk')}
   <p class="dempet">${valgt ? `Trykk på den som skal bytte plass med ${esc(navn(valgt))}.` : 'Trykk på to spillere i samme kategori for å la dem bytte plass.'}</p>
-  ${til.map(g => `<section class="stabel"><h2 class="teknikktekst">${ovelse(g.ovelse)}</h2>${g.baner.map(b => `<h3>${b.bane}</h3><div class="tolag">${b.spillere.map(id => `<button class="valg byttvalg" data-gjor="teknikkVelg" data-id="${esc(id)}" aria-pressed="${id === valgt}">${esc(navn(id))}</button>`).join('')}</div>`).join('')}</section>`).join('')}
+  ${til.map(g => `<section class="stabel"><h2 class="teknikktekst">${ovelse(g.ovelse)}</h2>${g.baner.map(b => `<h3>${medPlass(g, b.bane)}</h3><div class="tolag">${b.spillere.map(id => `<button class="valg byttvalg" data-gjor="teknikkVelg" data-id="${esc(id)}" aria-pressed="${id === valgt}">${esc(navn(id))}</button>`).join('')}</div>`).join('')}</section>`).join('')}
   <div class="bunn"><button class="knapp hoved" data-gjor="teknikkLagreBytte" ${til === fra || JSON.stringify(til) === bytte.fra ? 'disabled' : ''}>Lagre</button></div>`;
 }
 
@@ -137,13 +140,13 @@ export function teknikkslutt() {
   const { grupper } = tilstand.okt.teknikk, r = rekker(), e = endret(grupper, pameldte());
   const halvferdig = grupper.some(g => r[g.ovelse].length && r[g.ovelse].length < antall(g)), noen = grupper.some(g => r[g.ovelse].length);
   return `${topp('Hvor endte de?', 'Teknikk', '#styr/teknikk')}
-  <p>Trykk på spillerne i rekkefølge. Start med dem på den øverste banen, og gå nedover. Hvem du tar først på samme bane, har ingenting å si.</p>
+  <p>Trykk på spillerne i rekkefølge. Start med dem på den øverste banen, (1), og gå nedover. Hvem du tar først på samme bane, har ingenting å si.</p>
   ${e.nye.length + e.borte.length ? `<p class="kort varsel">${endringstekst(e)} Oppdater banene under Rediger før du registrerer.</p>` : ''}
   ${grupper.map(g => {
     const rekke = r[g.ovelse], slutt = sluttbaner(g, rekke), neste = g.baner.flatMap(b => b.spillere.map(() => b.bane))[rekke.length];
     return `<section class="stabel"><div class="rad"><h2 class="vokser teknikktekst">${ovelse(g.ovelse)}</h2><span class="dempet liten">${rekke.length} av ${antall(g)}</span></div>
-      <h3>${neste ? `Hvem endte på ${neste}?` : 'Alle er registrert'}</h3>
-      <div class="stabel">${g.baner.flatMap(b => b.spillere).map(id => `<button class="valg teknikkvalg" data-gjor="teknikkPlasser" data-id="${esc(id)}" data-ovelse="${g.ovelse}" aria-pressed="${slutt.has(id)}"><span class="vokser">${esc(navn(id))}</span><span class="banenr teknikktekst">${slutt.get(id) ?? ''}</span></button>`).join('')}</div>
+      <h3>${neste ? `Hvem endte på ${medPlass(g, neste)}?` : 'Alle er registrert'}</h3>
+      <div class="stabel">${g.baner.flatMap(b => b.spillere).map(id => `<button class="valg teknikkvalg" data-gjor="teknikkPlasser" data-id="${esc(id)}" data-ovelse="${g.ovelse}" aria-pressed="${slutt.has(id)}"><span class="vokser">${esc(navn(id))}</span><span class="banenr teknikktekst">${slutt.has(id) ? banenavn(g, slutt.get(id)) : ''}</span></button>`).join('')}</div>
       ${rekke.length ? `<button class="knapp" data-gjor="teknikkAngre" data-id="${g.ovelse}">Angre siste</button>` : ''}</section>`;
   }).join('')}
   <div class="bunn">${halvferdig ? '<p class="dempet liten midt">Alle i kategorien må registreres før du kan fullføre.</p>' : ''}

@@ -8,6 +8,7 @@ import { navn } from './skjerm-pamelding.js';
 import { testnavn } from './tester.js';
 import { pluss } from './skjerm-niva.js';
 import { stillinger } from './nivagrupper.js';
+import { medPlass } from './teknikk.js';
 
 const VARER = 10 * 60 * 1000;   // spillerne får listen fra minnet så lenge, så databasen leses sjeldnere
 let liste = null, runder = {}, feil = null, hentet = {};
@@ -68,7 +69,7 @@ function resultater(o) {
   const sosiale = runder[id]?.filter(r => r.sone === 'sosial');
   return `${o.niva ? del('niva', 'Nivåspill', (o.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, r.til - r.fra))) : ''}
   ${o.sosial ? (sosiale ? stillinger(sosiale, o).map(({ navn: gruppe, liste: l }) => del('sosial', gruppe ? `${sonenavn('sosial', o)}, ${gruppe.toLowerCase()}` : sonenavn('sosial', o), l.map(x => rad(x.plass, x.id, x.poeng)))).join('') : '<p class="laster">Henter …</p>') : ''}
-  ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, r.slutt, r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}
+  ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, medPlass(o.teknikk.grupper?.find(g => g.ovelse === ov), r.slutt), r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}
   ${o.test ? `<section class="stabel"><h2 class="testtekst">Ferdighetstest</h2><p class="dempet">${testnavn(o.tester)}. Resultatene ligger i profilen til hver spiller.</p>
     <ul class="stilling">${(o.test.grupper ?? []).flatMap(g => g.spillere).sort((a, b) => navn(a).localeCompare(navn(b), 'nb')).map(x => `<li>${tilstand.spillere.some(s => s.id === x) ? `<a class="lenketekst" href="#profiltester/${encodeURIComponent(x)}">${esc(navn(x))}</a>` : esc(navn(x))}</li>`).join('')}</ul></section>` : ''}`;
 }

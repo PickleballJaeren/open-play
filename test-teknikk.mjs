@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { settOpp, oppdater, endret, sluttbaner, resultat, allround, bytt, halve, lesRatinger } from './teknikk.js';
+import { settOpp, oppdater, endret, sluttbaner, resultat, allround, bytt, halve, lesRatinger, medPlass } from './teknikk.js';
 
 const P = (ovelse, ...ider) => ider.map(id => ({ id, ovelse })), R = { a: 1100, b: 1050, c: 1000, d: 950, e: 900 };
 const rating = id => R[id] ?? 1000, start = (...x) => settOpp(x.flat(), [6, 7], rating, () => 0.5);
@@ -19,6 +19,12 @@ test('flere øvelser deler banene, og en alene står uten motspiller', () => {
   assert.match(settOpp(P('dink', 'a', 'b'), [], rating).feil, /ingen baner/);
   const mange = ['dink', 'volley', 'drop'].flatMap((o, i) => P(o, `${i}x`, `${i}y`));
   assert.match(settOpp(mange, [6], rating).feil, /3 kategorier/);
+});
+test('plassen står etter banen, og hver kategori begynner på 1', () => {
+  const [dink, singles, alene] = start(P('dink', 'a', 'b', 'c', 'd'), P('singles', 'g', 'h', 'i', 'j')).grupper.concat({ ovelse: 'drop', baner: [{ bane: '8A', spillere: ['x', 'y'] }] });
+  assert.deepEqual([dink, singles].map(g => g.baner.map(b => medPlass(g, b.bane))), [['6A (1)', '6B (2)'], ['7A (1)', '7B (2)']]);
+  // Har kategorien bare én bane, eller er den borte, står banen alene.
+  assert.deepEqual([medPlass(alene, '8A'), medPlass(dink, '9A'), medPlass(undefined, '6A')], ['8A', '9A', '6A']);
 });
 test('ingen forsvinner, og for få baner gir flere per bane', () => {
   for (let n = 2; n <= 28; n++) for (const baner of [[1], [1, 2], [1, 2, 3, 4, 5, 6, 7]]) {
