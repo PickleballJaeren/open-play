@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { foreslaGruppebaner, storrelser, testsnitt, foreslaGrupper, flyttTil, gruppebaner, gruppehindring, trekkGrupper, gruppestilling, stillinger, gruppeAv, utenGruppe, nivatall, medStyrke, flyttGrense, venter, naerGrensen } from './nivagrupper.js';
+import { foreslaGruppebaner, storrelser, testsnitt, foreslaGrupper, flyttTil, gruppebaner, gruppehindring, trekkGrupper, gruppestilling, stillinger, gruppeAv, utenGruppe, nivatall, medStyrke, flyttGrense, venter, naerGrensen, deltabell, tabelltall } from './nivagrupper.js';
 import { ryddPameldte, sonenavn } from './pamelding.js';
 import { byttId } from './rydd.js';
 
@@ -119,4 +119,27 @@ test('lagene blir jevnere på hvert nivå, og ingen får samme makker ofte', () 
   assert.ok(mest <= 2);
   // En som slettes, forsvinner også fra nivåtallene
   assert.equal(JSON.stringify(byttId({ grupper: jevn }, 's00', 'z')).includes('s00'), false);
+});
+
+// ---------- Tabellen fra del 1 bestemmer ----------
+const K = (nr, a, b, x, y, hviler = []) => ({ sone: 'sosial', nr, poeng: 15, hviler, kamper: [{ bane: 1, a, b }], resultat: { 1: { a: x, b: y } } });
+test('tabellen fra del 1 tar med hvile og hvor mange runder hver var med på', () => {
+  const t = deltabell([K(1, ['a', 'b'], ['c', 'd'], 10, 5), K(2, ['a', 'c'], ['b', 'e'], 9, 6, ['d'])]), finn = id => t.find(x => x.id === id);
+  assert.deepEqual(finn('a'), { id: 'a', poeng: 19, runder: 2 });
+  assert.deepEqual(finn('d'), { id: 'd', poeng: 13, runder: 2 });
+  assert.deepEqual(finn('e'), { id: 'e', poeng: 6, runder: 1 });
+  assert.deepEqual(deltabell([]), []);
+  assert.deepEqual(deltabell([{ ...K(1, ['a', 'b'], ['c', 'd'], 0, 0), resultat: {} }]), []);
+});
+test('nivåene følger tabellen, og Allround skiller bare dem som står likt', () => {
+  const ider_ = 'abcdefgh'.split(''), tabell = ider_.map((id, i) => ({ id, poeng: [40, 38, 35, 30, 30, 28, 20, 10][i], runder: i === 7 ? 2 : 5 }));
+  const allround = new Map([['e', { tall: 1300 }], ['d', { tall: 1100 }], ['h', { tall: 1900 }]]), tall = tabelltall(tabell, [...ider_, 'ny'], allround);
+  const g = foreslaGrupper([...ider_, 'ny'], id => tall.get(id)?.tall ?? null, [1, 1]);
+  assert.deepEqual(g.map(x => [...x].sort().join('')), ['abce', 'dfgh']);
+  assert.equal(tall.has('ny'), false);
+  assert.deepEqual([tall.get('h').runder, tall.get('h').av, tall.get('h').poeng], [2, 5, 10]);
+  const [grense] = naerGrensen(g.map(spillere => ({ baner: 1, spillere })), tall, 1);
+  assert.deepEqual([grense.over, grense.under], ['e', 'd']);
+  assert.equal(naerGrensen([{ spillere: ['a', 'b'] }, { spillere: ['c', 'd'] }], tall, 1).length, 0);
+  assert.ok(tall.get('e').tall < 31 && tall.get('c').tall > tall.get('e').tall);
 });

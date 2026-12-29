@@ -374,6 +374,13 @@ test('bare admin åpner en todelt trening, og planen kan være tom når admin be
   await assertFails(updateDoc(doc(admin(), O2), { del: 3 }));
   await assertSucceeds(updateDoc(doc(admin(), O2), { valg: 'fri', soner: ['niva'] }));
 });
+test('bare admin velger at tabellen i del 1 bestemmer nivåene i del 2', async () => {
+  await todelt({}, { soner: ['sosial'], delt: true });
+  await assertFails(updateDoc(doc(spiller('a'), O2), { etter: 'del1' }));
+  await assertSucceeds(updateDoc(doc(admin(), O2), { etter: 'del1' }));
+  await assertSucceeds(updateDoc(doc(admin(), O2), { tabell: [{ id: 'aa', poeng: 40, runder: 5 }] }));
+  for (const feil of [{ etter: 'noe' }, { etter: true }, { tabell: 'aa' }]) await assertFails(updateDoc(doc(admin(), O2), feil));
+});
 test('når admin bestemmer, kan spillerne bare si at de kommer', async () => {
   await todelt({}, { soner: ['niva', 'sosial'] });
   await assertFails(setDoc(doc(spiller('a'), pam2('aa')), p('a')));

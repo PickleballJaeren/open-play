@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fordelt, del2, laaste, fase, plantekst, planinfo, planfeil, planmerke, foreslaFordeling, standard, ikkeStartet } from './deler.js';
+import { fordelt, del2, laaste, fase, plantekst, planinfo, planfeil, planmerke, foreslaFordeling, standard, ikkeStartet, etterTabell } from './deler.js';
 import { ryddPameldte, opptatt, tell, foreslaBaner } from './pamelding.js';
 
 const ids = 'abcdefgh'.split(''), sp = ids.map(id => ({ id, navn: id }));
@@ -71,4 +71,10 @@ test('tekster, feil og fordeling', () => {
   assert.deepEqual([n(22), n(9), n(4)], [{ niva: 12, teknikk: 10 }, { niva: 4, teknikk: 5 }, { niva: 4 }]);
   assert.equal(foreslaFordeling(['s0', 's9'], ['niva'], () => 1).s0, 'niva');
   assert.deepEqual(foreslaBaner(tell([{ sone: 'kommer' }]), 3), { niva: 0, sosial: 0, teknikk: 0, test: 0 });
+});
+test('tabellen i del 1 bestemmer bare nivåene i Nivå Americano', () => {
+  const o = A(['sosial']), d = { ...o, delt: true, etter: 'del1' };
+  assert.deepEqual([d, { ...d, etter: 'allround' }, { ...d, delt: false }, { ...o, delt: true }, { ...d, soner: ['niva'] }, null].map(etterTabell), [true, false, false, false, false, false]);
+  assert.match(planinfo(d), /Tabellen i del 1/);
+  assert.notEqual(planmerke(d), planmerke({ ...d, etter: 'allround' }));
 });

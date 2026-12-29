@@ -56,7 +56,7 @@ export function kopier(okter, idag, dager = []) {
   return [...plasser.values()].filter(({ okt }) => !iListen.has(okt.dato + okt.fra)).map(({ okt, okt2 }) => {
     let dato = nesteDato(okt.dato, idag), utsatt = false;
     while (opptatt.has(dato + okt.fra)) { dato = plussDager(dato, 7); utsatt = true; }
-    return { utsatt, d: { dato, fra: okt.fra, til: okt.til, baner: okt.baner, to: !!okt2, en: planAv(okt), tto: okt2 ? planAv(okt2) : null, valgSist: okt.valg ?? 'fri', kopiAv: okt.dato, kopiFra: okt.fra, med: true } };
+    return { utsatt, d: { dato, fra: okt.fra, til: okt.til, baner: okt.baner, to: !!okt2, en: planAv(okt), tto: okt2 ? { ...planAv(okt2), etter: okt2.etter ?? 'allround' } : null, valgSist: okt.valg ?? 'fri', kopiAv: okt.dato, kopiFra: okt.fra, med: true } };
   }).sort((a, b) => a.utsatt - b.utsatt).map(x => x.d);
 }
 /** Første dag fra i dag som ikke er i bruk. */

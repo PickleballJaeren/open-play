@@ -83,10 +83,14 @@ export function planinfo(o) {
   if (!o.soner.length) return 'Planen kommer senere, og du ser den her.';
   if (o.soner.length > 1) return 'Admin fordeler spillerne';
   if (o.soner[0] === 'test') return `${testplan(o)}, bestemt av admin`;
+  if (etterTabell(o)) return 'Tabellen i del 1 avgjør nivået ditt';
   return o.soner[0] === 'teknikk' ? `${finn(OVELSER, o.ovelser[0])?.navn}, bestemt av admin` : 'Bestemt av admin';
 }
 /** Endres denne, har planen endret seg på en måte spillerne bør få vite om. */
-export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}/${o.antallTester ?? ''}` : ''}${o.soner.includes('sosial') && o.delt ? '/delt' : ''}` : 'fri');
+export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}/${o.antallTester ?? ''}` : ''}${o.soner.includes('sosial') && o.delt ? '/delt' : ''}${etterTabell(o) ? '/del1' : ''}` : 'fri');
+
+/** Bestemmer tabellen fra del 1 nivåene i denne delen? */
+export const etterTabell = o => !!o?.delt && o.soner.includes('sosial') && o.etter === 'del1';
 
 /** null når delen er i orden, ellers en forklaring til admin. */
 export function planfeil(o) {

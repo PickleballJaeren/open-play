@@ -31,7 +31,7 @@ export function treningsskjema(t, p2, { deler, laast = false, sistDel = false })
     ${sistDel ? '' : delskjema(2, p2, false, 'Del 2')}
   </form>`;
 }
-export const TOMT = { soner: [], ovelser: OVELSER.map(o => o.id), tester: TESTVALG };
+export const TOMT = { etter: 'allround', soner: [], ovelser: OVELSER.map(o => o.id), tester: TESTVALG };
 
 export function trening() {
   const { admin, okt } = tilstand;
@@ -54,7 +54,9 @@ function delskjema(d, o, laast, tittel) {
     <p class="dempet liten barefri">Spillerne kan velge mellom:</p><p class="dempet liten bareadmin">Velg én for alle, eller flere hvis du vil fordele spillerne. Velger du ingen, ser spillerne at planen kommer senere.</p>
     ${kryss(`soner${d}`, SONER, o.soner)}
     <div class="americano"><h3>Hvordan deles Americano?</h3>${radio(`delt${d}`, [['nei', 'Miks alle'], ['ja', 'Delt i nivåer']], o.delt ? 'ja' : 'nei', !!o.sosial)}
-      <p class="dempet liten">Delt i nivåer: Spillerne ser Nivå Americano og melder seg på alene. Appen foreslår nivåer etter Allround-ratingen i Teknikk.</p></div>
+      <p class="dempet liten">Delt i nivåer: Spillerne ser Nivå Americano og melder seg på alene. Appen foreslår nivåer, og du kan flytte spillere før start.</p>
+      ${d === 2 ? `<div class="etter"><h3>Hva skal nivåene settes etter?</h3>${radio('etter', [['allround', 'Allround'], ['del1', 'Tabellen i del 1']], o.etter ?? 'allround')}
+        <p class="dempet liten">Allround er ratingen fra Teknikk. Velger du tabellen, ser spillerne på forhånd at resultatet i del 1 avgjør nivået. Alle begynner på 0 poeng i del 2.</p></div>` : ''}</div>
     <div class="ovelser"><h3>Kategorier i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
       <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
     <div class="testene"><h3>Hvilke tester kan de velge mellom?</h3>${kryss(`tester${d}`, TESTER.map(t => (t.teip ? { ...t, navn: `<span class="vokser">${t.navn}</span><span class="dempet liten">Krever teip</span>` } : t)), o.tester?.length ? o.tester : TESTVALG)}
@@ -71,7 +73,10 @@ function lesDel(d, gammel) {
 export function lesSkjema(okt, okt2) {
   const verdi = id => document.getElementById(id).value;
   const to = document.querySelector('#treningsskjema [name=deler]:checked')?.value === '2';
-  return { felles: { dato: verdi('dato'), fra: verdi('fra').slice(0, 5), til: verdi('til').slice(0, 5), baner: Number(verdi('antallbaner')) }, to, en: lesDel(1, okt), tto: to ? lesDel(2, okt2) : null };
+  const en = lesDel(1, okt), tto = to ? lesDel(2, okt2) : null;
+  // Tabellen kan bare brukes når alle i Americano i del 1 har spilt mot hverandre.
+  if (tto) tto.etter = tto.delt && en.soner.includes('sosial') && !en.delt && document.querySelector('#treningsskjema [name=etter]:checked')?.value === 'del1' ? 'del1' : 'allround';
+  return { felles: { dato: verdi('dato'), fra: verdi('fra').slice(0, 5), til: verdi('til').slice(0, 5), baner: Number(verdi('antallbaner')) }, to, en, tto };
 }
 export const skjemafeil = (felles, en, tto, idag) => treningsfeil(felles, idag)
   ?? [en, tto].filter(Boolean).map((d, i) => { const f = planfeil(d); return f && (tto ? `Del ${i + 1}: ${f[0].toLowerCase()}${f.slice(1)}` : f); }).find(Boolean) ?? null;

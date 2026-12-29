@@ -12,13 +12,13 @@ import { baneneNaa, rangering, flytting } from './nivaspill.js';
 import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 import { pluss } from './skjerm-niva.js';
 import { navn } from './skjerm-pamelding.js';
-import { KOMMER, bestemt, plantekst } from './deler.js';
+import { KOMMER, bestemt, plantekst, etterTabell } from './deler.js';
 import { testnavn, testkrav } from './tester.js';
 import { banenr } from './testbane.js';
 import { medPlass } from './teknikk.js';
 import { nivaliste, forrigeliste } from './skjerm-live.js';
 import { hentTabeller, settTabeller } from './lager.js';
-import { VEKSLE, side as tabellside, merkRunder, erNy, HOYDE, rutenett, skrift, storst, delTabeller, utfall, pallen, fordelResultat, sluttid } from './storskjerm.js';
+import { VEKSLE, side as tabellside, merkRunder, erNy, HOYDE, rutenett, skrift, storst, delTabeller, navneliste, utfall, pallen, fordelResultat, sluttid } from './storskjerm.js';
 
 /** Fullt navn når det er plass, ellers fornavn og etternavn, og til slutt fornavn og forbokstav. */
 export function kortnavn(navn, plass = 19) {
@@ -179,34 +179,44 @@ function visNaa() {
 const merke = () => { const x = visNaa(); return `${x ? JSON.stringify([x.nett?.baner.map(t => t.bane), x.kolonner.map(k => k.map(t => [t.tittel, t.fortsetter]))]) : 'baner'}/${hoyde().toFixed(1)}`; };
 let tegnet = null;
 
-const kolonne = (sone, tittel, info, innhold) => `<section class="tvkolonne tv-${sone}"><header><b>${tittel}</b><span>${info}</span></header>${innhold}</section>`;
 const qr = '<aside class="tvqr"><img src="qr.svg" alt="QR-kode til appen"><strong>Skann for å melde deg på</strong></aside>';
 
+/**
+ * Aktivitetene ved siden av hverandre, med alle navnene. kols er [{ sone, tittel, ider, ord, bane }], og over er høyden på det som står over dem.
+ * Alle får samme skrift, så stor som den fulleste ruten tillater. Er det plass, står etternavnet helt ut.
+ */
+function navnekolonner(kols, over, medQr) {
+  const bredde = (95.8 - (medQr ? 21 : 0) - (kols.length - 1) * 1.4) / kols.length - 3.4, hoyde_ = hoyde() - over - (kols.length > 1 ? 13.2 : 10);
+  const finn_ = plass => kols.map(k => navneliste({ antall: k.ider.length, tegn: Math.max(0, ...k.ider.map(id => lengde(id, plass))), bredde, hoyde: hoyde_ })), minst = l => Math.min(...l.map(x => x.f));
+  const lang = finn_(18), kort = finn_(12), plass = minst(lang) >= minst(kort) * 0.85 ? 18 : 12, valgt = plass === 18 ? lang : kort, f = minst(valgt);
+  return kols.map((k, i) => `<section class="tvkolonne tvpam tv-${k.sone}"><header><b>${k.tittel}</b><span><strong>${k.ider.length}</strong> ${k.ord}${k.bane ? ` · ${k.bane}` : ''}</span></header>
+    <ul style="--f:${f.toFixed(2)};--rader:${Math.max(valgt[i].rader, Math.min(k.ider.length || 1, Math.floor(hoyde_ / f / 1.32)))}">${k.ider.map(id => `<li>${n(id, plass)}</li>`).join('')}</ul></section>`).join('');
+}
+
 function forStart() {
-  const { okt, pameldte } = tilstand, nummer = synligeBaner(okt), MAKS = 24;
-  const { okt2 } = tilstand, plan = [[1, okt], [2, okt2]].filter(([, o]) => o).map(([d, o]) => `<span><strong>Del ${d}:</strong> ${plantekst(o)}</span>`).join('');
-  const kommer = pameldte.filter(p => p.sone === KOMMER);
+  const { okt, okt2, pameldte } = tilstand, nummer = synligeBaner(okt);
+  const plan = [[1, okt], [2, okt2]].filter(([, o]) => o).map(([d, o]) => `<span><strong>Del ${d}:</strong> ${plantekst(o)}${etterTabell(o) ? ', etter tabellen i del 1' : ''}</span>`).join('');
+  const kommer = pameldte.filter(p => p.sone === KOMMER).map(p => p.id), kols = SONER.filter(s => okt.soner.includes(s.id)).map(s => {
+    const nr = nummer[s.id];
+    return { sone: s.id, tittel: sonenavn(s.id, okt), ider: pameldte.filter(p => p.sone === s.id).map(p => p.id), ord: 'påmeldt', bane: nr.length ? `bane ${nr.length > 1 ? `${nr[0]}–${nr.at(-1)}` : nr[0]}` : '' };
+  });
+  // Har ikke admin fordelt spillerne ennå, skal ikke tomme ruter ta plassen fra navnene.
+  if (kommer.length) kols.splice(0, kols.length, ...kols.filter(k => k.ider.length));
+  if (kommer.length || !okt.soner.length) kols.push({ sone: 'ledig', tittel: bestemt(okt) ? plantekst(okt) : 'Ikke valgt', ider: kommer, ord: 'kommer' });
   return `<h2 class="tvtid">${okt.del === 2 ? 'Del 2 starter snart' : `${datotekst(okt.dato)}, ${klokke(okt.fra)}–${klokke(okt.til)}`}</h2>${okt2 ? `<p class="tvplan">${plan}</p>` : ''}
-  <div class="tvkolonner">${SONER.filter(s => okt.soner.includes(s.id)).map(s => {
-    const her = pameldte.filter(p => p.sone === s.id), nr = nummer[s.id];
-    return kolonne(s.id, sonenavn(s.id, okt), `${her.length} påmeldt${nr.length ? `, bane ${nr.length > 1 ? `${nr[0]}–${nr.at(-1)}` : nr[0]}` : ''}`,
-      `<ul class="${her.length > 12 ? 'tvmange' : ''}">${her.slice(0, MAKS).map(p => `<li>${n(p.id, her.length > 12 ? 12 : 18)}</li>`).join('')}${her.length > MAKS ? `<li>og ${her.length - MAKS} til</li>` : ''}</ul>`);
-  }).join('')}${kommer.length || !okt.soner.length ? kolonne('ledig', bestemt(okt) ? plantekst(okt) : 'Ikke valgt', `${kommer.length} kommer`, `<ul class="${kommer.length > 12 ? 'tvmange' : ''}">${kommer.slice(0, MAKS).map(p => `<li>${n(p.id, kommer.length > 12 ? 12 : 18)}</li>`).join('')}${kommer.length > MAKS ? `<li>og ${kommer.length - MAKS} til</li>` : ''}</ul>`) : ''}${okt.apen ? qr : ''}</div>`;
+  <div class="tvkolonner">${navnekolonner(kols, okt2 ? 7.6 : 4.2, okt.apen)}${okt.apen ? qr : ''}</div>`;
 }
 
 /** Pausen: resultatene fra del 1, og hva som skjer i del 2. Velger spillerne selv, veksler skjermen mellom de to. */
 const vekslesiden = () => Math.floor(Date.now() / 20000) % 2;
 let side = null;
 function pausen() {
-  const { okt2, pameldte2 } = tilstand, fri = !bestemt(okt2), MAKS = 9;
+  const { okt2, pameldte2 } = tilstand, fri = !bestemt(okt2);
   if (!pameldte2) return '<p class="tvmidt">Henter …</p>';
   side = vekslesiden();
   if (!fri || side) return `<div class="tvband tv-${!fri && okt2.soner.length === 1 ? okt2.soner[0] : 'ledig tvhvitt'}"><span>Del 2: ${fri ? 'Velg i appen' : plantekst(okt2)}</span><span>${fri ? '' : 'Starter snart'}</span></div>${etterSlutt('Resultater fra del 1', 1)}`;
   return `<div><h2 class="tvstor">Del 2: Hva vil du spille nå?</h2><p class="dempet">Velg i appen. Gjør du ingenting, fortsetter du med det samme.</p></div>
-  <div class="tvkolonner">${SONER.filter(s => okt2.soner.includes(s.id)).map(s => {
-    const her = pameldte2.filter(p => p.sone === s.id);
-    return kolonne(s.id, sonenavn(s.id, okt2), `${her.length} valgt`, `<ul>${her.slice(0, MAKS).map(p => `<li>${n(p.id)}</li>`).join('')}${her.length > MAKS ? `<li>og ${her.length - MAKS} til</li>` : ''}</ul>`);
-  }).join('')}${qr.replace('Skann for å melde deg på', 'Skann og velg')}</div>`;
+  <div class="tvkolonner">${navnekolonner(SONER.filter(s => okt2.soner.includes(s.id)).map(s => ({ sone: s.id, tittel: sonenavn(s.id, okt2), ider: pameldte2.filter(p => p.sone === s.id).map(p => p.id), ord: 'valgt' })), 10, true)}${qr.replace('Skann for å melde deg på', 'Skann og velg')}</div>`;
 }
 
 /** Hvor bred en rad er, i skriftstørrelser: plassen, navnet, tallet og endringen. Vinneren har større skrift. */

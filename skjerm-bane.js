@@ -1,4 +1,5 @@
 // Spilleren i Sosial Americano: min bane og stillingen.
+import { etterTabell } from './deler.js';
 import { esc, topp } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
@@ -92,6 +93,7 @@ export function stilling() {
   const vis = [...runder].reverse();
   return `${topp(slutt ? 'Kveldens resultat' : 'Stillingen', `${NAVN.sosial}, ${slutt ? `${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}` : `runde ${r.nr}`}`)}
   ${slutt && vinnere ? `<section class="plakat sosial"><strong>Flest poeng${vinnere.navn ? ` på ${vinnere.navn.toLowerCase()}` : ''}</strong><span class="plakattittel">${lag(forst.map(x => x.id))}</span><span>${forst[0].poeng} poeng${forst.length > 1 ? ' hver' : ''}</span></section>` : ''}
+  ${etterTabell(tilstand.okt2) ? '<p class="kort">Tabellen avgjør hvilket nivå du spiller på i del 2.</p>' : ''}
   ${alle.map(x => (x.navn ? `<section class="stabel"><h2 class="sosialtekst">${x.navn}</h2>${tabell(x.liste)}</section>` : tabell(x.liste))).join('')}
   <p class="dempet liten">Hvile gir halvparten av poengene i en kamp, rundet opp. ${NAVN.sosial} påvirker ingen rating.</p>
   ${vis.map((x, i) => `<details ${i === 0 && !slutt ? 'open' : ''}><summary>Runde ${x.nr}</summary>${kampliste(x)}</details>`).join('')}

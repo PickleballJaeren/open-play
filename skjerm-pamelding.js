@@ -7,8 +7,8 @@ import { data } from './data.js';
 import { SLETTET } from './rydd.js';
 import { avPaBane, spillerNaa } from './skjerm-endre.js';
 import { settInnNye, settInnAmericano } from './skjerm-underveis.js';
-import { KOMMER, bestemt, erStartet } from './deler.js';
-import { harPlan, meldside, pameldtDelt } from './skjerm-deler.js';
+import { KOMMER, bestemt, erStartet, etterTabell } from './deler.js';
+import { harPlan, meldside, pameldtDelt, maater } from './skjerm-deler.js';
 import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { testkrav, testplan, testnavn, vis } from './tester.js';
 import { minTest } from './skjerm-tester.js';
@@ -104,7 +104,7 @@ export function sosial(id = hentMeg(), ny) {
   const { andre } = finn(MAATER, utkast.maate);
   return `${topp('Sosial Americano', forHvem(id, 'Hvordan vil du spille?'), lenke('aktivitet', id))}
   <div class="stabel" role="group" aria-label="Hvordan vil du spille?">
-  ${MAATER.map(m => `<button class="valg to sosialvalg" data-gjor="maate" data-id="${m.id}" aria-pressed="${m.id === utkast.maate}"><strong>${m.navn}</strong><span class="dempet">${m.tekst}</span></button>`).join('')}</div>
+  ${maater(utkast.maate).map(m => `<button class="valg to sosialvalg" data-gjor="maate" data-id="${m.id}" aria-pressed="${m.id === utkast.maate}"><strong>${m.navn}</strong><span class="dempet">${m.tekst}</span></button>`).join('')}</div>
   ${andre ? `<div class="stabel"><h3>${andre === 1 ? 'Hvem spiller du med?' : 'Hvem er de tre andre?'}</h3>
     ${Array.from({ length: andre }, (_, i) => {
     const m = utkast.med[i];
@@ -194,6 +194,7 @@ export function meldtest(id = hentMeg(), ny) {
 const SLIK = {
   niva: 'De med høyest rating starter på bane 1. På banen spiller du én kamp sammen med hver av de andre. Vinneren av banen rykker opp, og den siste rykker ned.',
   sosial: 'Når admin starter treningen, viser appen bane og motstandere. Dere trenger ikke avtale noe på forhånd.',
+  tabell: 'Tabellen fra del 1 avgjør nivået ditt. Du spiller Americano mot dem som havnet omtrent like høyt, med ny makker i hver kamp og så jevne lag som mulig. Alle begynner på 0 poeng.',
   delt: 'Spillerne deles i nivåer etter Allround-ratingen i Teknikk. Du spiller Americano på nivået ditt, med ny makker i hver kamp og så jevne lag som mulig. Når admin starter, viser appen nivå, bane og motstandere.',
   teknikk: 'To par deler en pickleballbane, med hver sin halvdel. Når admin starter treningen, ser du hvilken halvdel du begynner på.',
   test: 'To og to deler en halv bane. Når admin starter, ser du banen og makkeren din. Dere fører hver deres resultat på hver sin telefon.',
@@ -210,7 +211,7 @@ export function pameldt() {
   <section class="plakat ${min.sone}"><div class="plakattittel">${sonenavn(s.id, okt)}</div><strong>${esc(linje)}</strong>
     ${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
   ${makkerkort(min)}
-  <section class="kort stabel"><h3>Slik blir det</h3><p>${min.sone === 'sosial' && okt.delt ? SLIK.delt : SLIK[min.sone]}</p></section>
+  <section class="kort stabel"><h3>Slik blir det</h3><p>${min.sone === 'sosial' && okt.delt ? (etterTabell(okt) ? SLIK.tabell : SLIK.delt) : SLIK[min.sone]}</p></section>
   ${okt[min.sone] ? `<a class="knapp hoved" href="#${{ niva: 'nivabane', sosial: 'bane', teknikk: 'teknikkbane', test: 'testbane' }[min.sone]}">${okt[min.sone].status === 'ferdig' ? 'Se resultatet' : 'Se banen min'}</a>` : ''}
   <a class="knapp" href="#pameldte">Se hvem som kommer</a>
   ${okt.apen || admin ? `<div class="bunn"><a class="knapp" href="#aktivitet">Bytt aktivitet</a>

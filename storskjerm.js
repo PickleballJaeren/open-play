@@ -46,6 +46,20 @@ export function storst(nett, ruter) {
   return s(true) > s(false) ? { ved: true, felles: s(true) } : { ved: false, felles: s(false) };
 }
 
+/**
+ * Skrift og rader til en liste med navn, i en rute som er bredde og hoyde stor. Prøver én til fem kolonner, og velger den som gir størst skrift.
+ * tegn er det lengste navnet. Skriften er aldri større enn at tre navn ser like rolige ut som tjue.
+ */
+export function navneliste({ antall, tegn, bredde, hoyde }) {
+  let best = { f: 0, rader: 1 };
+  for (let k = 1; k <= 5; k++) {
+    const rader = Math.max(1, Math.ceil(antall / k)), f = Math.min(STORST, hoyde / rader / 1.32, (bredde - (k - 1) * 1.6) / k / (Math.max(5, tegn) * 0.62));
+    if (f > best.f + 0.05) best = { f, rader };
+  }
+  return best;
+}
+const STORST = 4.2;
+
 /** Klassene på de to lagene når en kamp er ferdig: vinnerne løftes fram og taperne dimmes. Uavgjort og strøket gir ingen. */
 export const utfall = x => (!x || x.strok || x.a === x.b ? { a: '', b: '' } : x.a > x.b ? { a: 'tvvant', b: 'tvtapte' } : { a: 'tvtapte', b: 'tvvant' });
 

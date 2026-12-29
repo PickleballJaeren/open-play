@@ -46,7 +46,7 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle 38 testene skal bestå (`pass 38`, `fail 0`). Testene krever Java.
+Alle 39 testene skal bestå (`pass 39`, `fail 0`). Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.
@@ -138,6 +138,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - I en todelt trening er hver del en egen trening i databasen, koblet med feltet `kveld`. For del 2 lagres bare det spillerne velger selv. Resten regnes ut fra del 1, og skrives når admin starter del 2.
 - Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. I databasen ligger det som ble ført. Appen regner om til poeng når resultatet vises (`TRINN` i `tester.js`), så 4, 6, 7 og 8 poeng er omtrent nivå 3.0, 3.5, 4.0 og 4.5 i alle testene. Endres trinnene, følger gamle resultater med. Nivået er et anslag, ikke en offisiell rating. De styrer bare hvilke kategorier i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
 - Testresultater fra før versjon 14 ligger fortsatt i databasen, men vises ikke, for de kan ikke sammenlignes med de nye. Gamle treninger med Volley Reset og Volley Drive vises med de gamle navnene.
+- Er del 1 Sosial Americano og del 2 Nivå Americano, kan admin la tabellen i del 1 bestemme nivåene (`etter: 'del1'`). Tabellen lagres på del 2 når den starter (`tabell`). Da kan ingen melde seg på fast med fire i del 1. Alle begynner på 0 poeng i del 2.
 - Nivå Americano er Sosial Americano med `delt: true` på treningen. Spillerne deles inn etter Allround uten Skinny Singles. Mangler den, brukes ferdighetstestene som anslag, og mangler begge, plasserer admin. Lagene trekkes så jevne som mulig etter nivåtallene (`styrke`) som ble lagret sammen med gruppene. Gruppene, som spillerne ser som Nivå 1, 2 og 3, ligger i `grupper` på treningen, den sterkeste først, og bare admin kan endre dem. Alle gruppene er med i samme runde, og neste runde starter når alle banene er ferdige.
 - Banene i Teknikk vises som `4A (1)`: først banen spilleren skal gå til, så plassen i kategorien, der 1 er øverst. Plassen regnes ut fra rekkefølgen i `grupper` og lagres ikke. Derfor står bare banen under Siste økter i Min utvikling.
 - Øvelsene i Teknikk ligger i koden, så de koster ingen lesing. På treningen lagres bare øvelsene admin har krysset bort (`utelatt`). Hver ny trening starter med alle.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { side, merkRunder, erNy, rutenett, skrift, storst, delTabeller, pallen, fordelResultat, vekt, sluttid, NY, utfall } from './storskjerm.js';
+import { side, merkRunder, erNy, rutenett, skrift, storst, delTabeller, navneliste, pallen, fordelResultat, vekt, sluttid, NY, utfall } from './storskjerm.js';
 
 const T = (antall, smal = false) => ({ smal, rader: Array.from({ length: antall }, (_, i) => i) });
 test('banene kommer tilbake mellom hver tabell, 20 sekunder på hver', () => {
@@ -77,4 +77,13 @@ test('vinnerne løftes fram på ferdige baner, men ikke ved uavgjort eller strø
   assert.deepEqual(utfall({ a: 9, b: 6 }), { a: 'tvvant', b: 'tvtapte' });
   assert.deepEqual(utfall({ a: 4, b: 11 }), { a: 'tvtapte', b: 'tvvant' });
   for (const x of [{ a: 8, b: 8 }, { strok: true }, undefined]) assert.deepEqual(utfall(x), { a: '', b: '' });
+});
+test('navnene på de påmeldte er så store som plassen tillater, og alle får plass', () => {
+  const f = (antall, tegn = 9, bredde = 71) => navneliste({ antall, tegn, bredde, hoyde: 38 });
+  assert.equal(f(3).f, f(1).f);
+  assert.ok(f(16).f > 1.7 * 2 && f(40).f > 1.7);
+  for (let n = 0; n <= 60; n++) for (const tegn of [5, 9, 18]) for (const b of [20, 45, 71, 92]) {
+    const x = f(n, tegn, b), kol = Math.max(1, Math.ceil(n / x.rader));
+    assert.ok(x.f > 0 && x.rader * x.f * 1.32 <= 38.01 && kol * tegn * 0.62 * x.f + (kol - 1) * 1.6 <= b + 0.01);
+  }
 });
