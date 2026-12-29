@@ -60,8 +60,8 @@ test('fasene gjennom kvelden', () => {
   assert.deepEqual([fase(O({ del: 2 }), null, p), fase(O({ del: 2, niva: spiller }), null, p)], ['klar', 'del2']);
 });
 test('tekster, feil og fordeling', () => {
-  assert.deepEqual([O(), A([]), A(['niva']), A(['teknikk', 'niva'], ['dink'])].map(plantekst), ['Velg selv', 'Admin bestemmer', 'Nivåspill for alle', 'Nivåspill og Teknikk']);
-  assert.match(planinfo(A(['teknikk'], ['dink'])), /^Dink, bestemt/);
+  assert.deepEqual([O(), A([]), A(['niva']), A(['teknikk', 'niva'], ['dink'])].map(plantekst), ['Velg selv', 'Ikke bestemt ennå', 'Nivåspill for alle', 'Nivåspill og Teknikk']);
+  assert.deepEqual([A(['teknikk'], ['dink']), A(['niva'])].map(planinfo), ['Dink', '']);
   assert.match(planfeil(O({ soner: [] })), /minst én/);
   assert.match(planfeil(A(['teknikk'], ['dink', 'reset'])), /hvilken kategori/);
   assert.deepEqual([planfeil(A([])), planfeil(O())], [null, null]);

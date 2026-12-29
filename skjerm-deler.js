@@ -50,8 +50,9 @@ function delvalg(d) {
     ${pa && s.id === 'teknikk' && ovelser.length > 1 ? `<div class="fliser undervalg" role="group" aria-label="Kategori">${ovelser.map(o => `<button class="flis teknikkflis" data-gjor="delOvelse" data-del="${d}" data-id="${o.id}" aria-pressed="${v.ovelse === o.id}">${o.navn}${valgt.spiller === hentMeg() && minTest(o.id)?.anbefalt ? '<small>Anbefalt for deg</small>' : ''}</button>`).join('')}</div>` : ''}`;
   }).join('');
 }
-const planboks = o => `<div class="kort plan ${o.soner.length === 1 ? `${o.soner[0]}plan` : ''}"><strong>${plantekst(o)}</strong><br><span class="liten">${planinfo(o)}</span></div>`;
-const delhode = (d, o) => `<div class="rad"><h2 class="vokser">${tilstand.okt2 ? `Del ${d}` : 'Treningen'}</h2><span class="liten ${bestemt(o) ? 'dempet' : 'velgselv'}">${bestemt(o) ? 'Admin bestemmer' : 'Velg selv'}</span></div>`;
+const under = (o, kl = 'dempet liten') => (planinfo(o) ? `<br><span class="${kl}">${planinfo(o)}</span>` : '');
+const planboks = o => `<div class="kort plan ${o.soner.length === 1 ? `${o.soner[0]}plan` : ''}"><strong>${plantekst(o)}</strong>${under(o, 'liten')}</div>`;
+const delhode = (d, o) => `<div class="rad"><h2 class="vokser">${tilstand.okt2 ? `Del ${d}` : 'Treningen'}</h2>${bestemt(o) ? '' : '<span class="liten velgselv">Velg selv</span>'}</div>`;
 /** Må admin sette en bestemt aktivitet på spilleren? Det gjelder dem som kommer sent til en del med flere aktiviteter. */
 const adminVelger = d => d === 1 && tilstand.admin && bestemt(tilstand.okt) && tilstand.okt.soner.length > 1 && erStartet(tilstand.okt);
 
@@ -86,12 +87,12 @@ async function lagreDel2(id, v) {
 }
 
 // ---------- Forsiden og påmeldingen min ----------
-const trinn = (d, farge, linje, under, tall = '') => `<li class="${farge}"><i aria-hidden="true"></i><div><strong>Del ${d}</strong><br>${linje}${under ? `<br><span class="dempet liten">${under}</span>` : ''}${tall}</div></li>`;
+const trinn = (d, farge, linje, mer, tall = '') => `<li class="${farge}"><i aria-hidden="true"></i><div><strong>Del ${d}</strong><br>${linje}${mer ? `<br><span class="dempet liten">${mer}</span>` : ''}${tall}</div></li>`;
 const brikker = (o, liste) => (bestemt(o) || !liste ? '' : `<span class="brikker">${SONER.filter(s => o.soner.includes(s.id)).map(s => `<span class="brikke ${s.id}tekst">${s.id === 'sosial' ? 'Americano' : s.navn} ${liste.filter(p => p.sone === s.id).length}</span>`).join('')}</span>`);
 function mittTrinn(d, o, p, liste) {
   if (!p) return trinn(d, bestemt(o) && o.soner.length === 1 ? o.soner[0] : bestemt(o) ? 'senere' : 'velg', plantekst(o), planinfo(o), brikker(o, liste));
   if (p.sone === KOMMER) return trinn(d, bestemt(o) ? 'senere' : 'velg', bestemt(o) ? plantekst(o) : 'Du har ikke valgt ennå', planinfo(o));
-  const eget = etterTabell(o) ? 'Tabellen i del 1 avgjør nivået ditt' : bestemt(o) ? 'Bestemt av admin' : d === 2 && tilstand.okt2 && !egetValg(o, tilstand.kart2?.[p.id]) ? 'Det samme som i del 1' : '';
+  const eget = etterTabell(o) ? 'Tabellen i del 1 avgjør nivået ditt' : !bestemt(o) && d === 2 && tilstand.okt2 && !egetValg(o, tilstand.kart2?.[p.id]) ? 'Det samme som i del 1' : '';
   return trinn(d, p.sone, esc(sonenavn(p.sone, o) + (p.sone === 'teknikk' ? `, ${finn(OVELSER, p.ovelse)?.navn}` : '')), [p.med.length ? `Med ${esc(og(p.med.map(navn)))}` : '', eget].filter(Boolean).join('. '));
 }
 
@@ -99,7 +100,7 @@ function mittTrinn(d, o, p, liste) {
 export function tidslinje(min) {
   const { okt, okt2, pameldte, pameldte2 } = tilstand;
   if (okt.del === 2) return `<ol class="tidslinje">${trinn(1, 'ferdig', 'Ferdig', `<a class="lenketekst" href="#arkiv/${encodeURIComponent(okt.kveld)}">Se resultatene</a>`)}${mittTrinn(2, okt, min, pameldte)}</ol>`;
-  if (!okt2) return min && min.sone !== KOMMER ? `<p>Du er påmeldt <strong>${esc(valgtekst(min))}</strong>.</p>` : `<p><strong>${plantekst(okt)}</strong><br><span class="dempet liten">${planinfo(okt)}</span></p>`;
+  if (!okt2) return min && min.sone !== KOMMER ? `<p>Du er påmeldt <strong>${esc(valgtekst(min))}</strong>.</p>` : `<p><strong>${plantekst(okt)}</strong>${under(okt)}</p>`;
   return `<ol class="tidslinje">${mittTrinn(1, okt, min, pameldte)}${mittTrinn(2, okt2, min && i2(min.id), pameldte2)}</ol>`;
 }
 
@@ -116,15 +117,15 @@ export function planvarsel(min) {
     const eget = d === 2 && bestemt(o) && kart2?.[min.id], hadde = eget && eget.sone !== KOMMER && !o.soner.includes(eget.sone) ? ` Du hadde valgt ${NAVN[eget.sone]}.` : '';
     return `${okt2 ? `Del ${d}: ` : ''}<strong>${bestemt(o) ? plantekst(o) : 'Nå kan du velge selv'}</strong>.${etterTabell(o) ? ' Tabellen i del 1 avgjør nivået ditt.' : ''}${hadde}`;
   };
-  return `<section class="kort stabel varselkort"><div><h3>Admin har endret planen</h3>${endret.map(e => `<p>${linje(e)}</p>`).join('')}</div><button class="knapp" data-gjor="planSett">Den er grei</button></section>`;
+  return `<section class="kort stabel varselkort"><div><h3>Planen er endret</h3>${endret.map(e => `<p>${linje(e)}</p>`).join('')}</div><button class="knapp" data-gjor="planSett">Den er grei</button></section>`;
 }
 
 /** Påmeldingen min når det er to deler, eller admin bestemmer. */
 export function pameldtDelt(min) {
   const { okt, okt2, admin, fase } = tilstand, plakat = (d, o, p) => {
-    if (!p || p.sone === KOMMER) return `<section class="kort plan"><strong>${d ? `Del ${d}: ` : ''}${bestemt(o) ? plantekst(o) : 'Du har ikke valgt ennå'}</strong><br><span class="dempet liten">${planinfo(o)}</span></section>`;
+    if (!p || p.sone === KOMMER) return `<section class="kort plan"><strong>${d ? `Del ${d}: ` : ''}${bestemt(o) ? plantekst(o) : 'Du har ikke valgt ennå'}</strong>${under(o)}</section>`;
     const b = banetekst(synligeBaner(o)[p.sone]);
-    return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${sonenavn(p.sone, o)}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'test' ? testplan(o) : p.sone === 'sosial' ? (etterTabell(o) ? 'Tabellen i del 1 avgjør nivået ditt' : o.delt ? 'Du møter spillere på ditt nivå' : 'Miks meg') : 'Du får bane etter rating', bestemt(o) ? 'Bestemt av admin' : ''].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
+    return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${sonenavn(p.sone, o)}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'test' ? testplan(o) : p.sone === 'sosial' ? (etterTabell(o) ? 'Tabellen i del 1 avgjør nivået ditt' : o.delt ? 'Du møter spillere på ditt nivå' : 'Miks meg') : 'Du får bane etter rating'].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
   };
   const kan = okt2 ? ((okt.apen || admin) && !bestemt(okt)) || ((okt2.apen || admin) && !bestemt(okt2)) : false;
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
@@ -162,7 +163,7 @@ export function del2side(_, ny) {
   return `${topp('Del 2', fase === 'pause' ? 'Del 1 er ferdig' : 'Starter snart')}
   <section class="plakat ${uten ? 'ventplakat' : p.sone}"><strong>${uten ? 'Neste' : 'Nå blir det'}</strong><div class="plakattittel">${uten ? (bestemt(o) ? plantekst(o) : 'Ikke valgt') : sonenavn(p.sone, o)}</div>
     ${!uten && p.sone === 'teknikk' ? `<strong>${finn(OVELSER, p.ovelse)?.navn}</strong>` : !uten && p.sone === 'test' ? `<strong>${testplan(o)}</strong>` : ''}${p.med.length ? `<strong>Med ${esc(og(p.med.map(navn)))}</strong>` : ''}</section>
-  <p class="kort">${uten ? (okt.del === 2 ? 'Snakk med admin, så får du en plass.' : o.soner.length ? 'Admin fordeler spillerne. Du får beskjed her.' : 'Planen kommer her så snart admin har bestemt seg.') : 'Banen din kommer her når admin starter.'}</p>
+  <p class="kort">${uten ? (okt.del === 2 ? 'Snakk med admin, så får du en plass.' : o.soner.length ? 'Spillerne fordeles nå. Du får beskjed her.' : 'Planen kommer her så snart admin har bestemt seg.') : 'Banen din kommer her når admin starter.'}</p>
   <div class="bunn">${bunn}</div>`;
 }
 

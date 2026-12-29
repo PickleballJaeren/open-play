@@ -76,15 +76,16 @@ const navnene = o => SONER.filter(s => o.soner.includes(s.id)).map(s => sonenavn
 /** 'Nivåspill for alle', 'Velg selv' ... */
 export function plantekst(o) {
   if (!bestemt(o)) return 'Velg selv';
-  return !o.soner.length ? 'Admin bestemmer' : o.soner.length === 1 ? `${navnene(o)[0]} for alle` : og(navnene(o));
+  return !o.soner.length ? 'Ikke bestemt ennå' : o.soner.length === 1 ? `${navnene(o)[0]} for alle` : og(navnene(o));
 }
+/** Linjen under planen. Tom når det ikke er mer å si. Spillerne trenger ikke lese at admin har bestemt. */
 export function planinfo(o) {
   if (!bestemt(o)) return '';
   if (!o.soner.length) return 'Planen kommer senere, og du ser den her.';
-  if (o.soner.length > 1) return 'Admin fordeler spillerne';
-  if (o.soner[0] === 'test') return `${testplan(o)}, bestemt av admin`;
+  if (o.soner.length > 1) return 'Spillerne fordeles på aktivitetene';
+  if (o.soner[0] === 'test') return testplan(o);
   if (etterTabell(o)) return 'Tabellen i del 1 avgjør nivået ditt';
-  return o.soner[0] === 'teknikk' ? `${finn(OVELSER, o.ovelser[0])?.navn}, bestemt av admin` : 'Bestemt av admin';
+  return o.soner[0] === 'teknikk' ? finn(OVELSER, o.ovelser[0])?.navn ?? '' : '';
 }
 /** Endres denne, har planen endret seg på en måte spillerne bør få vite om. */
 export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}/${o.antallTester ?? ''}` : ''}${o.soner.includes('sosial') && o.delt ? '/delt' : ''}${etterTabell(o) ? '/del1' : ''}` : 'fri');
