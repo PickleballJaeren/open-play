@@ -1,4 +1,5 @@
 // Nivåspill for spilleren: min bane, alle banene og kveldens resultat.
+import { utenRating, TELLER_IKKE } from './pamelding.js';
 import { esc, topp } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
@@ -55,7 +56,7 @@ export function nivabane() {
   const flytt = neste && flytting(r, neste), min = flytt?.[id];
   const alle = '<div class="bunn"><a class="knapp" href="#nivaresultat">Alle banene og tidligere runder</a></div>', live = livelenke('niva');
   const plakat = min && `<section class="plakat niva"><strong>Runde ${r.nr + 1} om ${nedtelling('niva')} sek</strong><span class="plakatstor">${min.til ? `Bane ${min.til}` : 'Du venter'}</span></section>`;
-  const vent = ferdig && !teller ? `<p class="kort">${okt.niva.siste ? 'Det var siste runde. Resultat og rating kommer når admin avslutter.' : 'Runden er ferdig. Vent på admin.'}</p>` : '';
+  const vent = ferdig && !teller ? `<p class="kort">${okt.niva.siste ? `Det var siste runde. ${utenRating(okt) ? 'Resultatet' : 'Resultat og rating'} kommer når admin avslutter.` : 'Runden er ferdig. Vent på admin.'}</p>` : '';
   if (!b) {
     const venter = r.hviler.includes(id), med = pameldte.some(p => p.id === id && p.sone === 'niva');
     return `${topp(venter ? 'Du venter' : 'Nivåspill', under)}
@@ -69,7 +70,7 @@ export function nivabane() {
       <span>${r.format === 'best3' ? 'Best av 3 game til 11.' : `Spill til dere har ${naa.poeng} poeng til sammen.`}${naa.hviler ? ` ${naa.hviler === id ? 'Du' : esc(navn(naa.hviler))} hviler denne kampen.` : ''}</span></section>
     ${kamprader(r, b)}
     ${b.ider.length === 5 ? `<p class="kort liten">${r.format === 'best3' ? 'Dere er fem på banen. Én hviler i hver kamp.' : 'Dere er fem på banen, så kampene er kortere. Én hviler i hver kamp.'}</p>` : ''}
-    <p class="dempet liten">Etter ${b.kamper.length} kamper rangeres dere etter seire, så poengforskjell.</p>
+    <p class="dempet liten">Etter ${b.kamper.length} kamper rangeres dere etter seire, så poengforskjell.${utenRating(okt) ? ` ${TELLER_IKKE} i kveld.` : ''}</p>
     <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, naa)}">Registrer kamp ${kampnr(r, naa)}</a><a class="knapp" href="#nivaresultat">Alle banene og tidligere runder</a></div>`;
   }
   const venterPa = banerI(r).filter(x => x.kamper.some(k => !res(r, k))).map(x => x.bane);
@@ -83,13 +84,13 @@ export function nivabane() {
 export function nivaresultat() {
   const nei = tomt('Nivåspill');
   if (nei) return nei;
-  const { okt, admin } = tilstand, runder = runderI('niva'), r = runder.at(-1), meg = hentMeg(), slutt = okt.niva.resultat;
+  const { okt, admin } = tilstand, runder = runderI('niva'), r = runder.at(-1), meg = hentMeg(), slutt = okt.niva.resultat, uten = utenRating(okt);
   const tidligere = [...(okt.niva.status === 'ferdig' ? runder : runder.slice(0, -1))].reverse();
   return `${okt.niva.status === 'ferdig' && slutt
     ? `${topp('Kveldens resultat', `Nivåspill, ${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}`)}
-      <div class="rad dempet liten"><span class="vokser">Plassering etter siste bane</span><span>Ny rating</span></div>
-      <ol class="stilling">${slutt.map(x => `<li class="${x.id === meg ? 'meg' : ''}"><span class="tall dempet">${x.plass}</span><span class="vokser">${esc(navn(x.id))}</span><span class="tall">${x.til}</span><span class="tall endring ${x.til > x.fra ? 'opp' : x.til < x.fra ? 'ned' : 'dempet'}">${pluss(x.til - x.fra)}</span></li>`).join('')}</ol>
-      <a class="knapp hoved" href="#rating">Se ratinglisten</a>`
+      <div class="rad dempet liten"><span class="vokser">Plassering etter siste bane</span><span>${uten ? TELLER_IKKE : 'Ny rating'}</span></div>
+      <ol class="stilling">${slutt.map(x => `<li class="${x.id === meg ? 'meg' : ''}"><span class="tall dempet">${x.plass}</span><span class="vokser">${esc(navn(x.id))}</span>${uten ? '' : `<span class="tall">${x.til}</span><span class="tall endring ${x.til > x.fra ? 'opp' : x.til < x.fra ? 'ned' : 'dempet'}">${pluss(x.til - x.fra)}</span>`}</li>`).join('')}</ol>
+      ${uten ? '' : '<a class="knapp hoved" href="#rating">Se ratinglisten</a>'}`
     : `${topp('Nivåspill', `Runde ${r.nr}`)}${nivabaner(r)}`}
   ${tidligere.map(x => `<h2>Runde ${x.nr}</h2>${nivabaner(x, false)}`).join('')}
   ${admin ? '<div class="bunn"><a class="knapp" href="#styr/niva">Styr treningen</a></div>' : ''}`;

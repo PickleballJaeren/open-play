@@ -381,6 +381,14 @@ test('bare admin velger at tabellen i del 1 bestemmer nivåene i del 2', async (
   await assertSucceeds(updateDoc(doc(admin(), O2), { tabell: [{ id: 'aa', poeng: 40, runder: 5 }] }));
   for (const feil of [{ etter: 'noe' }, { etter: true }, { tabell: 'aa' }]) await assertFails(updateDoc(doc(admin(), O2), feil));
 });
+test('bare admin velger at Nivåspill ikke teller på ratingen', async () => {
+  await todelt();
+  await assertFails(updateDoc(doc(spiller('a'), O), { utenRating: true }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { utenRating: true }));
+  await assertFails(updateDoc(doc(admin(), O), { utenRating: 'nei' }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { niva: { status: 'ferdig', siste: false, resultat: [], utenRating: true } }));
+  await assertFails(updateDoc(doc(admin(), O), { niva: { status: 'ferdig', siste: false, resultat: [], utenRating: 'nei' } }));
+});
 test('når admin bestemmer, kan spillerne bare si at de kommer', async () => {
   await todelt({}, { soner: ['niva', 'sosial'] });
   await assertFails(setDoc(doc(spiller('a'), pam2('aa')), p('a')));

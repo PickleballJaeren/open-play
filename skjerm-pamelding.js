@@ -13,7 +13,7 @@ import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { testkrav, testplan, testnavn, vis } from './tester.js';
 import { minTest } from './skjerm-tester.js';
 import { synligeBaner } from './autobaner.js';
-import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banetekst, opptatt, medMakker, sonenavn, sonetekst } from './pamelding.js';
+import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banetekst, opptatt, medMakker, sonenavn, sonetekst, utenRating, TELLER_IKKE } from './pamelding.js';
 import { gruppeAv, gruppenavn } from './nivagrupper.js';
 
 export const navn = id => tilstand.alle?.find(s => s.id === id)?.navn ?? (id?.startsWith(SLETTET) ? 'Slettet spiller' : 'Spilleren');
@@ -206,7 +206,7 @@ export function pameldt() {
   }
   if (harPlan()) return pameldtDelt(min);
   const s = finn(SONER, min.sone), baner = banetekst(synligeBaner(okt)[min.sone]);
-  const linje = { niva: 'Du får bane etter rating', teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.delt ? 'Du møter spillere på ditt nivå' : finn(MAATER, min.maate)?.navn, test: testplan(okt) }[min.sone];
+  const linje = { niva: `Du får bane etter rating${utenRating(okt) ? `. ${TELLER_IKKE}` : ''}`, teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.delt ? 'Du møter spillere på ditt nivå' : finn(MAATER, min.maate)?.navn, test: testplan(okt) }[min.sone];
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
   <section class="plakat ${min.sone}"><div class="plakattittel">${sonenavn(s.id, okt)}</div><strong>${esc(linje)}</strong>
     ${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>

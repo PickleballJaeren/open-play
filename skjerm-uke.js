@@ -52,7 +52,7 @@ export function leggut() {
 }
 
 const kortdato = d => datotekst(d).split(' ').slice(1).join(' ');
-const planen = p => (p.soner.length ? `${SONER.filter(s => p.soner.includes(s.id)).map(s => sonenavn(s.id, p)).join(', ')}${bestemt(p) ? ', bestemt av deg' : ''}` : null);
+const planen = p => (p.soner.length ? `${SONER.filter(s => p.soner.includes(s.id)).map(s => sonenavn(s.id, p)).join(', ')}${bestemt(p) ? ', bestemt av deg' : ''}${p.utenRating ? ', uten rating' : ''}` : null);
 const mangler = d => [d.en, d.to && d.tto].filter(Boolean).some(p => !p.soner.length);
 function innhold(d) {
   const planer = [d.en, d.to && d.tto].filter(Boolean).map(planen);

@@ -19,7 +19,7 @@
 //   startSone(oktId, runde, felter)  bare admin. felter lagres på treningen samtidig, se laasBaner i autobaner.js
 //   nesteRunde(oktId, runde)        gjør ingenting hvis noen andre alt har laget den
 //   endreRunde(oktId, id, endring)  endring(runde) gir feltene som skal skrives
-//   avsluttSone(oktId, sone, tomRunde, resultat)  bare admin. resultat gir ny rating i Nivåspill
+//   avsluttSone(oktId, sone, tomRunde, resultat)  bare admin. resultat gir ny rating i Nivåspill, hvis treningen ikke har utenRating
 //   hentHistorikk(spillerId)        -> [resultat], til profilen. Se profil.js
 //   avsluttTeknikk(oktId, ider, beregn)  bare admin. beregn(spiller) gir listen fra resultat() i teknikk.js
 //   gjenapneSone(oktId, sone)       bare admin. Setter ratingen tilbake

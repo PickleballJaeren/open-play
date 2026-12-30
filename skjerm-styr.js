@@ -3,7 +3,7 @@
 import { esc, topp, toast, dialog, ikon, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { banetekst, datotekst } from './pamelding.js';
+import { banetekst, datotekst, utenRating, TELLER_IKKE } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { kampliste } from './skjerm-bane.js';
 import { nivabaner } from './skjerm-niva.js';
@@ -60,7 +60,7 @@ function kort(sone) {
     }
     return `<p>${status(sone, r)}</p>${delt(sone) ? gruppevarsel() : ''}${medKamper().length > 1 ? '' : FOR_POENG}${videre(sone, r)}<a class="knapp" href="#styr/${sone}">Rediger</a>`;
   };
-  return `<section class="kort stabel"><div class="rad"><h2 class="vokser ${sone}tekst">${NAVN[sone]}</h2>${okt[sone]?.status === 'spiller' && r ? `<span>Runde ${r.nr}</span>` : ''}</div>${inne()}</section>`;
+  return `<section class="kort stabel"><div class="rad"><h2 class="vokser ${sone}tekst">${NAVN[sone]}</h2>${okt[sone]?.status === 'spiller' && r ? `<span>Runde ${r.nr}</span>` : ''}</div>${sone === 'niva' && utenRating(okt) ? `<p class="dempet liten">${TELLER_IKKE}.</p>` : ''}${inne()}</section>`;
 }
 
 /** Nivå Americano: gruppene må settes opp før start, og kan endres underveis. */
@@ -149,7 +149,7 @@ export const styrValg = {
     const ingen = !Object.keys(r.resultat).length;
     dialog(`<h2>Avslutte ${NAVN[sone]}?</h2>
       ${apne.length ? `<p>Runde ${r.nr} er ikke ferdig.${ingen && r.nr > 1 ? ' Lar du alt stå tomt, blir hele runden slettet.' : ''}</p>${stillingsfelt(r, apne)}` : '<p>Alle rundene teller i resultatet.</p>'}
-      ${niva ? '<p>Ny rating lagres for alle som har spilt.</p>' : ''}
+      ${niva ? `<p>${utenRating(tilstand.okt) ? 'Plasseringene lagres, men ingen får ny rating.' : 'Ny rating lagres for alle som har spilt.'}</p>` : ''}
       <button class="knapp fare" type="submit">Avslutt og vis resultatet</button>`, async f => {
       const s = lesStillinger(f, apne), tom = ingen && Object.values(s).every(x => !x);
       let med = runder;

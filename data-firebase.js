@@ -257,16 +257,19 @@ const resultatRef = (oktId, spillerId, sone) => doc(db, 'klubber', KLUBB.id, 're
 /**
  * tomRunde er id-en til en runde ingen har ført noe i, eller null. Har noen rukket å føre, beholdes den.
  * resultat (bare Nivåspill) er listen fra sluttresultat(). Rating, historikk og status skrives samlet.
+ * Teller ikke Nivåspill på ratingen (utenRating på treningen), lagres bare plasseringene.
  */
 export async function avsluttSone(oktId, sone, tomRunde, resultat = null) {
   await runTransaction(db, async tx => {
     const okt = (await tx.get(doc(okter, oktId))).data();
     if (okt?.[sone]?.status !== 'spiller') throw brukerfeil('Aktiviteten er alt avsluttet.');
+    const uten = sone === 'niva' && !!okt.utenRating;
     const ref = tomRunde && doc(runderTil(oktId), tomRunde), runde = ref && (await tx.get(ref)).data();
     const spillere = await Promise.all((resultat ?? []).map(r => tx.get(spillerRef(r.id))));
-    const liste = (resultat ?? []).map((r, i) => ({ id: r.id, plass: r.plass, fra: r.fra, til: r.til, ny: spillere[i].data()?.rating === undefined }));
-    tx.update(doc(okter, oktId), { [sone]: { status: 'ferdig', siste: false, ...(resultat ? { resultat: liste } : {}) } });
+    const liste = (resultat ?? []).map((r, i) => ({ id: r.id, plass: r.plass, fra: r.fra, til: uten ? r.fra : r.til, ny: spillere[i].data()?.rating === undefined }));
+    tx.update(doc(okter, oktId), { [sone]: { status: 'ferdig', siste: false, ...(resultat ? { resultat: liste } : {}), ...(uten ? { utenRating: true } : {}) } });
     if (runde && !Object.keys(runde.resultat).length) tx.delete(ref);
+    if (uten) return;
     (resultat ?? []).forEach((r, i) => {
       if (spillere[i].exists()) tx.update(spillerRef(r.id), { rating: r.til });
       tx.set(resultatRef(oktId, r.id, sone), {
@@ -302,8 +305,9 @@ export async function gjenapneSone(oktId, sone) {
     const okt = (await tx.get(doc(okter, oktId))).data();
     if (!okt?.aktiv || okt[sone]?.status !== 'ferdig') throw brukerfeil('Aktiviteten er ikke avsluttet.');
     const liste = okt[sone].resultat ?? [], spillere = await Promise.all(liste.map(r => tx.get(spillerRef(r.id))));
-    const { resultat: _, ...status } = okt[sone];
+    const { resultat: _, utenRating: uten, ...status } = okt[sone];
     tx.update(doc(okter, oktId), { [sone]: { ...status, status: 'spiller', siste: true } });
+    if (uten) return;
     liste.forEach((r, i) => {
       if (spillere[i].exists()) {
         tx.update(spillerRef(r.id), sone === 'teknikk' ? { teknikk: r.foer ?? deleteField() } : { rating: r.ny ? deleteField() : r.fra });

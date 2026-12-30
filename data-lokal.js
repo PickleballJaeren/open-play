@@ -162,10 +162,11 @@ export async function avsluttSone(oktId, sone, tomRunde, resultat = null) {
   krevAdmin();
   const t = trening(oktId);
   t.runder = t.runder.filter(r => r.id !== tomRunde);
-  const liste = resultat?.map(({ id, plass, fra, til }) => ({ id, plass, fra, til, ny: spillere[id].rating === undefined }));
-  t.okt = { ...t.okt, [sone]: { status: 'ferdig', siste: false, ...(liste ? { resultat: liste } : {}) } };
-  liste?.forEach(r => { spillere[r.id] = { ...spillere[r.id], rating: r.til }; });
-  if (resultat) lagreHistorikk(t.okt, sone, resultat.map(r => ({ ...r, antall: resultat.length })));
+  const uten = sone === 'niva' && !!t.okt.utenRating;
+  const liste = resultat?.map(({ id, plass, fra, til }) => ({ id, plass, fra, til: uten ? fra : til, ny: spillere[id].rating === undefined }));
+  t.okt = { ...t.okt, [sone]: { status: 'ferdig', siste: false, ...(liste ? { resultat: liste } : {}), ...(uten ? { utenRating: true } : {}) } };
+  if (!uten) liste?.forEach(r => { spillere[r.id] = { ...spillere[r.id], rating: r.til }; });
+  if (resultat && !uten) lagreHistorikk(t.okt, sone, resultat.map(r => ({ ...r, antall: resultat.length })));
   lagre();
   lagreTrening();
 }
@@ -180,9 +181,9 @@ export async function avsluttTeknikk(oktId, ider, beregn) {
 }
 export async function gjenapneSone(oktId, sone) {
   krevAdmin();
-  const t = trening(oktId), { resultat = [], ...status } = t.okt[sone];
+  const t = trening(oktId), { resultat = [], utenRating: uten, ...status } = t.okt[sone];
   lagreHistorikk(t.okt, sone, []);
-  resultat.forEach(r => { spillere[r.id] = { ...spillere[r.id], ...(sone === 'teknikk' ? { teknikk: r.foer ?? undefined } : { rating: r.ny ? undefined : r.fra }) }; });
+  if (!uten) resultat.forEach(r => { spillere[r.id] = { ...spillere[r.id], ...(sone === 'teknikk' ? { teknikk: r.foer ?? undefined } : { rating: r.ny ? undefined : r.fra }) }; });
   t.okt = { ...t.okt, [sone]: { ...status, status: 'spiller', siste: true } };
   lagre();
   lagreTrening();

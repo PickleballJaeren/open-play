@@ -47,6 +47,7 @@ test('kopiene kommer med den siste først, og får neste dato på samme ukedag',
   assert.deepEqual([k[1].to, k[1].tto.valg, k[1].tto.delt, k[3].baner, k[0].en.antallTester], [true, 'admin', true, 4, 4]);
   // Ingenting er undefined, for det tar ikke databasen imot.
   assert.equal(k[1].tto.etter, 'allround');
+  assert.ok(k.every(d => !('utenRating' in d.en)));
   for (const d of k) for (const p of [d.en, d.tto].filter(Boolean)) assert.ok(Object.values(p).every(v => v !== undefined));
 });
 test('det som ligger ute, foreslås sist og aldri på en dato som er i bruk', () => {

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { utenRating, sonetekst } from './pamelding.js';
 import assert from 'node:assert/strict';
 import { fordelt, del2, laaste, fase, plantekst, planinfo, planfeil, planmerke, foreslaFordeling, standard, ikkeStartet, etterTabell } from './deler.js';
 import { ryddPameldte, opptatt, tell, foreslaBaner } from './pamelding.js';
@@ -77,4 +78,14 @@ test('tabellen i del 1 bestemmer bare nivåene i Nivå Americano', () => {
   assert.deepEqual([d, { ...d, etter: 'allround' }, { ...d, delt: false }, { ...o, delt: true }, { ...d, soner: ['niva'] }, null].map(etterTabell), [true, false, false, false, false, false]);
   assert.match(planinfo(d), /Tabellen i del 1/);
   assert.notEqual(planmerke(d), planmerke({ ...d, etter: 'allround' }));
+});
+test('Nivåspill uten rating: spillerne ser det på forhånd, og det som ble lagret gjelder etterpå', () => {
+  const o = A(['niva']), u = { ...o, utenRating: true }, ferdig = x => ({ ...o, ...x, niva: { status: 'ferdig', ...(x.lagret ? { utenRating: true } : {}) } });
+  assert.deepEqual([u, o, { ...u, soner: ['sosial'] }, ferdig({ lagret: true }), ferdig({ utenRating: true }), null].map(utenRating), [true, false, false, true, false, false]);
+  assert.deepEqual([planinfo(u), planinfo(o)], ['Teller ikke på ratingen', '']);
+  assert.match(planinfo({ ...u, soner: ['niva', 'sosial'] }), /Nivåspill teller ikke/);
+  assert.notEqual(planmerke(u), planmerke(o));
+  assert.equal(planmerke({ ...o, utenRating: false }), planmerke(o));
+  assert.match(sonetekst('niva', u), /Teller ikke på ratingen\.$/);
+  assert.match(sonetekst('niva', o), /Gir rating\.$/);
 });

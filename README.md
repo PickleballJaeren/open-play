@@ -46,7 +46,7 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle 39 testene skal bestå (`pass 39`, `fail 0`). Testene krever Java.
+Alle 40 testene skal bestå (`pass 40`, `fail 0`). Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.
@@ -148,6 +148,7 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - I Ferdighetstest velger admin hvilke tester som er med, og hvor mange hver spiller skal ta (`antallTester`). Paret velger selv hvilke, og appen foreslår dem færrest på banen har tatt.
 - Mens en aktivitet pågår, kan alle føre og rette poeng. Kampen lagres når poengene er valgt, og rettes ved å velge på nytt. I best av 3 må du trykke Lagre. Når den er avsluttet, kan bare admin.
 - Byttes en spiller ut midt i en kamp, går poengene til den som avslutter den. Kamper som alt er ført, blir stående på den som gikk. På en bane i Nivåspill står de som har gått, i feltet `ute`.
+- Nivåspill kan spilles uten rating (`utenRating: true` på treningen). Da lagres plasseringene, men verken rating eller historikk i profilene. Valget låses når Nivåspill avsluttes, og følger ikke med når treningen kopieres.
 - Ratingen skrives bare når admin avslutter Nivåspill eller Teknikk, nullstiller den eller skriver inn en ny under **Spillere**. Det siste er sperret mens aktiviteten er startet i en åpen trening. Åpnes det igjen, settes ratingen tilbake først.
 - PIN-koden sjekkes på serveren. Etter 8 forsøk på et kvarter fra samme nett, eller 30 i timen for hele klubben, stopper den.
 

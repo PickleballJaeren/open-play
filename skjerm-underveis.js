@@ -3,7 +3,7 @@
 import { esc, topp, toast, dialog, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { banetekst } from './pamelding.js';
+import { banetekst, utenRating } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { lag } from './skjerm-bane.js';
 import { pluss } from './skjerm-niva.js';
@@ -89,7 +89,7 @@ export function flytt() {
   <p>Den beste går til den øverste banen. Trykk på en bane for å endre.</p>
   ${spillere.map(id => `<section class="kort"><div class="rad"><div class="vokser"><strong>${esc(navn(id))}</strong><div class="dempet liten">${rang[id].seire} ${rang[id].seire === 1 ? 'seier' : 'seire'}, ${pluss(rang[id].diff)}</div></div>
     <button class="knapp smal nivatekst" data-gjor="flyttVelg" data-id="${esc(id)}">${valg[id] ? `Bane ${valg[id]}` : 'Venter'} ▾</button></div><p class="dempet liten">${om(valg[id])}</p></section>`).join('')}
-  <p class="dempet liten">Alle spilte kamper blir stående og teller i ratingen. På den nye banen er det bare kampene der som teller for opprykk.</p>
+  <p class="dempet liten">Alle spilte kamper blir stående${utenRating(tilstand.okt) ? '' : ' og teller i ratingen'}. På den nye banen er det bare kampene der som teller for opprykk.</p>
   <div class="bunn"><button class="knapp hoved" data-gjor="flyttLagre">Flytt spillerne</button></div>`;
 }
 

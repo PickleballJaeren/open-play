@@ -5,7 +5,7 @@ import { esc } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { KLUBB } from './konfig.js';
 import { synligeBaner, numreI } from './autobaner.js';
-import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banetekst } from './pamelding.js';
+import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banetekst, utenRating } from './pamelding.js';
 import { NAVN, runderI, sekunder, nedtelling, trekk, rating } from './neste-runde.js';
 import { erFerdig, res, resultattekst } from './runde.js';
 import { baneneNaa, rangering, flytting } from './nivaspill.js';
@@ -141,7 +141,7 @@ const farge = d => (d > 0 ? 'opp' : d < 0 ? 'ned' : 'dempet');
 /** Tabellene som har noe å vise. Testresultater er ikke med, og Teknikk har ingen stilling underveis. */
 function tabeller() {
   const { okt } = tilstand, ut = [], rad = (plass, id, tall, mer = {}) => ({ plass, id, tall, ...mer });
-  if (okt.niva?.status === 'ferdig') ut.push({ sone: 'niva', tittel: 'Nivåspill', info: 'ferdig', hoder: ['Rating', '+/−'], rader: (okt.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, { diff: r.til - r.fra, farge: true })) });
+  if (okt.niva?.status === 'ferdig') ut.push({ sone: 'niva', tittel: 'Nivåspill', info: 'ferdig', ...(utenRating(okt) ? { rader: (okt.niva.resultat ?? []).map(r => rad(r.plass, r.id, '')) } : { hoder: ['Rating', '+/−'], rader: (okt.niva.resultat ?? []).map(r => rad(r.plass, r.id, r.til, { diff: r.til - r.fra, farge: true })) }) });
   else if (spilles('niva')) {
     // Til den første kampen i runden er ført, står resultatet fra forrige runde. I runde 1 er det ingenting å vise.
     const forrige = !runderI('niva').at(-1).kamper.some(k => res(runderI('niva').at(-1), k));
@@ -235,7 +235,7 @@ function pallvisning(liste, plass) {
 }
 function etterSlutt(tittel = 'Takk for i kveld!', band = 0) {
   const { okt } = tilstand, ut = [], plass = hoyde() - band * 5.8 - 4.6;
-  if (okt.niva) ut.push({ sone: 'niva', tittel: NAVN.niva, hoder: ['Rating', '+/−'], liste: (okt.niva.resultat ?? []).map(r => ({ plass: r.plass, id: r.id, tall: r.til, diff: r.til - r.fra })) });
+  if (okt.niva) ut.push({ sone: 'niva', tittel: NAVN.niva, ...(utenRating(okt) ? { hoder: [''], liste: (okt.niva.resultat ?? []).map(r => ({ plass: r.plass, id: r.id, tall: '' })) } : { hoder: ['Rating', '+/−'], liste: (okt.niva.resultat ?? []).map(r => ({ plass: r.plass, id: r.id, tall: r.til, diff: r.til - r.fra })) }) });
   if (okt.sosial) for (const { navn: gruppe, liste } of stillinger(runderI('sosial'), okt)) {
     const delt = liste.filter(x => x.plass === 1).length > 1;
     ut.push({ sone: 'sosial', nivaa: nivaanr(gruppe), tittel: gruppe ?? NAVN.sosial, hoder: ['Poeng'], liste: pallen(liste).map(x => ({ plass: x.plass, id: x.id, tall: x.poeng, kl: x.kl, delt })) });

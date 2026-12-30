@@ -31,7 +31,7 @@ export function treningsskjema(t, p2, { deler, laast = false, sistDel = false })
     ${sistDel ? '' : delskjema(2, p2, false, 'Del 2')}
   </form>`;
 }
-export const TOMT = { etter: 'allround', soner: [], ovelser: OVELSER.map(o => o.id), tester: TESTVALG };
+export const TOMT = { etter: 'allround', utenRating: false, soner: [], ovelser: OVELSER.map(o => o.id), tester: TESTVALG };
 
 export function trening() {
   const { admin, okt } = tilstand;
@@ -53,6 +53,8 @@ function delskjema(d, o, laast, tittel) {
     ${radio(`valg${d}`, [['fri', 'Valgfri'], ['admin', 'Admin bestemmer']], admin ? 'admin' : 'fri', laast)}
     <p class="dempet liten barefri">Spillerne kan velge mellom:</p><p class="dempet liten bareadmin">Velg én for alle, eller flere hvis du vil fordele spillerne. Velger du ingen, ser spillerne at planen kommer senere.</p>
     ${kryss(`soner${d}`, SONER, o.soner)}
+    <div class="nivarating"><h3>Skal Nivåspill telle på ratingen?</h3>${radio(`rating${d}`, [['ja', 'Ja'], ['nei', 'Nei']], o.utenRating ? 'nei' : 'ja', o.niva?.status === 'ferdig')}
+      <p class="dempet liten">${o.niva?.status === 'ferdig' ? 'Nivåspill er avsluttet. Åpne det igjen under Styr treningen hvis du vil endre dette.' : 'Velger du nei, spiller dere som vanlig og får plasseringer, men ingen får ny rating. Spillerne ser det på forhånd. Du kan endre det til du avslutter Nivåspill.'}</p></div>
     <div class="americano"><h3>Hvordan deles Americano?</h3>${radio(`delt${d}`, [['nei', 'Miks alle'], ['ja', 'Delt i nivåer']], o.delt ? 'ja' : 'nei', !!o.sosial)}
       <p class="dempet liten">Delt i nivåer: Spillerne ser Nivå Americano og melder seg på alene. Appen foreslår nivåer, og du kan flytte spillere før start.</p>
       ${d === 2 ? `<div class="etter"><h3>Hva skal nivåene settes etter?</h3>${radio('etter', [['allround', 'Allround'], ['del1', 'Tabellen i del 1']], o.etter ?? 'allround')}
@@ -66,7 +68,7 @@ function delskjema(d, o, laast, tittel) {
 function lesDel(d, gammel) {
   const valgt = navn => [...document.querySelectorAll(`#treningsskjema [name=${navn}]:checked`)].map(x => x.value);
   const valg = valgt(`valg${d}`)[0] ?? gammel?.valg ?? 'fri', soner = valgt(`soner${d}`);
-  return { valg, soner, delt: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'ja', ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [], antallTester: Number(valgt(`antall${d}`)[0] ?? gammel?.antallTester ?? TESTER.length) };
+  return { valg, soner, utenRating: soner.includes('niva') && valgt(`rating${d}`)[0] === 'nei', delt: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'ja', ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [], antallTester: Number(valgt(`antall${d}`)[0] ?? gammel?.antallTester ?? TESTER.length) };
 }
 
 /** Alt som står i skjemaet: { felles, to, en, tto }. okt og okt2 er treningen fra før, når det er en. */
@@ -183,7 +185,7 @@ export const treningValg = {
     <p>Treningen forsvinner fra forsiden for alle, og kan ikke åpnes igjen. Resultatene finner du under Tidligere treninger.${tilstand.okt2 ? ' Del 2 blir ikke spilt.' : ''}</p>
     <button class="knapp fare" type="submit">Avslutt treningen</button>`, async () => {
     for (const [sone, navn] of [['niva', 'Nivåspill'], ['teknikk', 'Teknikk']]) {
-      if (tilstand.okt[sone]?.status === 'spiller') throw brukerfeil(`${navn} pågår. Avslutt det under Styr treningen først, ellers blir ikke ratingen lagret.`);
+      if (tilstand.okt[sone]?.status === 'spiller') throw brukerfeil(`${navn} pågår. Avslutt det under Styr treningen først, ellers blir ikke resultatet lagret.`);
     }
     const { okt, okt2 } = tilstand, slutt = { aktiv: false, apen: false };
     await (okt2 ? data.lagreDeler(okt.id, slutt, okt2.id, slutt) : data.lagreOkt(okt.id, slutt));

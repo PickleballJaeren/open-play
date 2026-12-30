@@ -64,13 +64,13 @@ service cloud.firestore {
       // resultat: plassering og rating i Nivåspill og Teknikk, når de er ferdige.
       // grupper: banene i Teknikk og Ferdighetstest. Der er det bare admin som skriver.
       function gyldigStatus(s) {
-        return s == null || (s.keys().hasOnly(['status', 'siste', 'resultat', 'grupper']) && s.keys().hasAll(['status', 'siste'])
+        return s == null || (s.keys().hasOnly(['status', 'siste', 'resultat', 'grupper', 'utenRating']) && s.keys().hasAll(['status', 'siste'])
           && s.get('resultat', []) is list && s.get('grupper', []) is list
-          && s.status in ['spiller', 'ferdig'] && s.siste is bool);
+          && s.status in ['spiller', 'ferdig'] && s.siste is bool && s.get('utenRating', false) is bool);
       }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr', 'etter', 'tabell'])) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr', 'etter', 'tabell', 'utenRating'])) && o.keys().hasAll(felter)
           && o.get('antallTester', 1) is int && o.get('antallTester', 1) >= 1 && o.get('antallTester', 1) <= 4
           // utelatt: øvelsene i Teknikk som admin har krysset bort. Se ovelsesbank.js.
           && o.get('utelatt', []) is list && o.get('utelatt', []).size() <= 40
@@ -80,6 +80,8 @@ service cloud.firestore {
           && o.get('delt', false) is bool && o.get('grupper', []) is list && o.get('grupper', []).size() <= 4
           // etter: om nivåene settes etter Allround eller tabellen fra del 1, som ligger i tabell.
           && o.get('etter', 'allround') in ['allround', 'del1'] && o.get('tabell', []) is list && o.get('tabell', []).size() <= 100
+          // utenRating: Nivåspill teller ikke på ratingen.
+          && o.get('utenRating', false) is bool
           && gyldigStatus(o.get('sosial', null)) && gyldigStatus(o.get('niva', null)) && gyldigStatus(o.get('teknikk', null)) && gyldigStatus(o.get('test', null))
           // reset og drive, og testene dink, volley og shot, finnes i treninger fra før versjon 14.
           && o.get('tester', []) is list && o.get('tester', []).hasOnly(['drop', 'crosscourt', 'block', 'grunnslag', 'dink', 'volley', 'shot'])
