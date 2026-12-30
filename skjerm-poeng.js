@@ -5,7 +5,7 @@ import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { data } from './data.js';
 import { NAVN, runderI } from './neste-runde.js';
-import { nokkel, forKamp, kampsum, kampnr, vinnerpoeng, best3, resultattekst } from './runde.js';
+import { nokkel, forKamp, kampsum, kampnr, vinnerpoeng, best3, resultattekst, kanStoppes, fylt } from './runde.js';
 import { lag } from './skjerm-bane.js';
 import { husk } from './skjerm-kamper.js';
 
@@ -40,11 +40,18 @@ export function poeng(id, ny) {
       id, sone, runde: r.id, kamp: k, sum, forrige, venstre, lag: venstre,
       a: forrige && !forrige.strok && forrige.a + forrige.b === sum ? forrige.a : null,
       games: [0, 1, 2].map(i => forrige?.games?.[i] ?? null), game: 0, lagrer: false,
+      // Dynamisk Americano: b føres for seg når kampen ble stoppet på siste ball. stoppet er null til spilleren har valgt.
+      b: null, stoppet: null,
     };
   }
+  // Er nok baner ferdige, stopper resten etter ballvekslingen. Da føres stillingen slik den er.
+  const f = utkast.forrige, delvis = !!f && !f.strok && f.a + f.b < utkast.sum;
+  if (delvis && kanStoppes(r) && utkast.a === null && utkast.stoppet === null) Object.assign(utkast, { stoppet: true, a: f.a, b: f.b });
+  utkast.kan = !!r.fase && kanStoppes(r);
+  if (utkast.kan && utkast.stoppet === null && !f && !utkast.lagrer) utkast.stoppet = true;
   const under = `Bane ${k.bane}, runde ${r.nr}${k.nr ? `, kamp ${kampnr(r, k)} av ${r.kamper.filter(x => x.bane === k.bane).length}` : ''}`;
   return `<div class="stabel ${sone}farge">${topp(utkast.forrige ? 'Rett poeng' : r.format === 'best3' ? 'Best av 3' : 'Registrer poeng', under, tilbake(sone, k))}
-    ${r.format === 'best3' ? tre(k) : enkel(k)}</div>`;
+    ${r.format === 'best3' ? tre(k) : `${utkast.kan ? stoppvalg() : ''}${utkast.kan && utkast.stoppet ? stoppet(r, k) : enkel(k)}`}</div>`;
 }
 
 function enkel(k) {
@@ -55,6 +62,19 @@ function enkel(k) {
   <div class="tallknapper">${Array.from({ length: sum + 1 }, (_, n) => `<button data-gjor="velgPoeng" data-id="${n}" aria-pressed="${verdi(valgt) === n}" ${lagrer ? 'disabled' : ''}>${n}</button>`).join('')}</div>
   <p class="midt" aria-live="polite">${lagrer ? 'Lagrer …' : forrige ? 'Velg et nytt tall for å rette. Det lagres med en gang.' : 'Kampen lagres når du trykker på et tall.'}</p>
   <p class="dempet liten">Det andre laget fylles ut selv, for summen er alltid ${sum}. Trykk på et lag for å føre for det.</p>`;
+}
+
+// ---------- Stoppet på siste ball ----------
+const stoppvalg = () => `<div class="velger to undervalgt" role="group" aria-label="Hvordan endte kampen?">${[['1', 'Stoppet på siste ball'], ['0', 'Spilt ferdig']].map(([v, t]) => `<button data-gjor="velgStoppet" data-id="${v}" aria-pressed="${!!utkast.stoppet === (v === '1')}">${t}</button>`).join('')}</div>`;
+function stoppet(r, k) {
+  const { lag: valgt, venstre, sum, lagrer } = utkast, annen = utkast[annet(valgt)], klar = utkast.a !== null && utkast.b !== null, h = annet(venstre);
+  const boks = l => `<button class="lagboks" data-gjor="velgLag" data-id="${l}" aria-pressed="${l === valgt}"><span>${lag(k[l])}</span><b>${utkast[l] ?? '–'}</b></button>`;
+  const t = klar && fylt({ ...r, resultat: { [nokkel(k)]: { a: utkast.a, b: utkast.b } } }, k);
+  return `<div class="tolag">${boks(venstre)}${boks(h)}</div>
+  <h3>Poengene til ${lag(k[valgt])} nå</h3>
+  <div class="tallknapper">${Array.from({ length: sum + 1 }, (_, n) => `<button data-gjor="velgStilling" data-id="${n}" aria-pressed="${utkast[valgt] === n}" ${lagrer || n + (annen ?? 0) > sum ? 'disabled' : ''}>${n}</button>`).join('')}</div>
+  <button class="knapp hoved" data-gjor="lagrePoeng" ${klar && !lagrer ? '' : 'disabled'}>${klar ? `Lagre ${utkast[venstre]}–${utkast[h]}` : 'Lagre'}</button>
+  <p class="midt" aria-live="polite">${klar && (t.a !== utkast.a || t.b !== utkast.b) ? `Teller som ${t[venstre]}–${t[h]}. Poengene som ikke ble spilt, deles likt.` : 'Før stillingen slik den er. Appen deler resten av poengene likt mellom lagene.'}</p>`;
 }
 
 // ---------- Best av 3 ----------
@@ -86,9 +106,9 @@ const settGame = (vinner, taperpoeng) => {
 };
 
 async function lagreKampen(el) {
-  const { id, sone, runde, kamp, forrige, a, sum, games } = utkast;
-  if (!await lagre(el, () => data.endreRunde(tilstand.okt.id, runde, r => forKamp(r, kamp, { a, b: sum - a, games }, forrige)))) return false;
-  toast(`${resultattekst(games.some(Boolean) ? best3(games) : { a, b: sum - a })} er lagret`);
+  const { id, sone, runde, kamp, forrige, a, sum, games } = utkast, b = utkast.kan && utkast.stoppet ? utkast.b : sum - a;
+  if (!await lagre(el, () => data.endreRunde(tilstand.okt.id, runde, r => forKamp(r, kamp, { a, b, games }, forrige)))) return false;
+  toast(`${resultattekst(games.some(Boolean) ? best3(games) : { a, b })} er lagret`);
   husk(id, true);
   // Har han alt gått videre til en annen side, skal han ikke flyttes tilbake.
   if (location.hash.startsWith('#poeng')) location.hash = tilbake(sone, kamp);
@@ -97,6 +117,12 @@ async function lagreKampen(el) {
 
 export const poengValg = {
   velgLag: el => { utkast.lag = el.dataset.id; tilstand.tegn(); },
+  velgStoppet: el => { Object.assign(utkast, { stoppet: el.dataset.id === '1', a: null, b: null, lag: utkast.venstre }); tilstand.tegn(); },
+  velgStilling: el => {
+    utkast[utkast.lag] = Number(el.dataset.id);
+    if (utkast[annet(utkast.lag)] === null) utkast.lag = annet(utkast.lag);
+    tilstand.tegn();
+  },
   velgPoeng: async el => {
     if (utkast.lagrer) return;
     const u = utkast, n = Number(el.dataset.id), foer = u.a;

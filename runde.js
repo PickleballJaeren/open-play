@@ -11,6 +11,7 @@
 //   summer    [tall] alle summene som er i bruk, når admin har endret poengene midt i runden
 //   hviler    [id] som ikke er på noen bane
 //   resultat  { nøkkel: { a: 9, b: 6 } } eller { strok: true }. Best av 3: { a: 2, b: 1, games: [{ a, b }] }
+//   fase      1, 2 eller 3, bare i Dynamisk Americano (dynamisk.js)
 //   sist      nøkkelen som ble ført sist (brukes av databasereglene)
 import { brukerfeil } from './feil.js';
 
@@ -23,6 +24,19 @@ export const minKamp = (r, id) => r?.kamper.find(k => k.a.includes(id) || k.b.in
 /** Hvilken kamp på banen det er: 1, 2, 3. Lages kamper på nytt, er ikke nr lenger i rekkefølge. */
 export const kampnr = (r, k) => r.kamper.filter(x => x.bane === k.bane).findIndex(x => nokkel(x) === nokkel(k)) + 1;
 export const kampsum = (r, k) => k.poeng ?? r.poeng;
+/**
+ * Dynamisk Americano: er så mange baner ferdige at resten skal stoppe etter ballvekslingen? 2 av 3, 3 av 4, 3 av 5, 4 av 6 og 5 av 7.
+ * Da kan stillingen føres slik den er. Finalerundene spilles alltid ferdig. Den samme regelen står i firestore.rules.
+ */
+export function kanStoppes(r) {
+  const n = r.kamper.length, spilt = Object.keys(r.resultat).length;
+  return r.fase < 3 && (3 * spilt >= 2 * n || (n === 5 && spilt >= 3));
+}
+/** Resultatet slik det teller. I Dynamisk Americano deles poengene som ikke ble spilt, likt mellom lagene, rundet opp. */
+export function fylt(r, k) {
+  const x = res(r, k), igjen = x && !x.strok && r.fase ? kampsum(r, k) - x.a - x.b : 0;
+  return igjen > 0 ? { a: x.a + Math.ceil(igjen / 2), b: x.b + Math.ceil(igjen / 2) } : x;
+}
 export const resultattekst = x => (x.strok ? 'Strøket' : `${x.a}–${x.b}`);
 
 const heltall = (...tall) => tall.every(x => Number.isInteger(x) && x >= 0);
@@ -58,7 +72,8 @@ export function forKamp(runde, kamp, nytt, forrige) {
     lagres = best3(nytt.games ?? []);
     if (!lagres) throw brukerfeil('Fyll inn game til ett lag har vunnet to.');
   } else {
-    if (!heltall(nytt.a, nytt.b) || nytt.a + nytt.b !== kampsum(runde, k)) throw brukerfeil(`Poengene må bli ${kampsum(runde, k)} til sammen.`);
+    const sum = kampsum(runde, k), stoppet = kanStoppes(runde) && nytt.a + nytt.b < sum;
+    if (!heltall(nytt.a, nytt.b) || (nytt.a + nytt.b !== sum && !stoppet)) throw brukerfeil(`Poengene må bli ${sum} til sammen.`);
     lagres = { a: nytt.a, b: nytt.b };
   }
   if (naa && !likt(naa, forrige) && !likt(naa, lagres)) throw brukerfeil(`Noen har alt ført ${resultattekst(naa)}. Gå tilbake for å se på nytt.`);

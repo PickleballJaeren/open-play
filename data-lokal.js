@@ -135,14 +135,14 @@ export async function startSone(oktId, runde, felter = {}) {
   const t = trening(oktId);
   if (t.okt[runde.sone]) throw brukerfeil('Aktiviteten er alt startet.');
   t.okt = { ...t.okt, ...felter, apen: false, [runde.sone]: { status: 'spiller', siste: false } };
-  t.runder.push({ ...runde, id: `${runde.sone}-${runde.nr}` });
+  t.runder.push({ ...runde, opprettet: Date.now(), id: `${runde.sone}-${runde.nr}` });
   lagreTrening();
 }
 export async function nesteRunde(oktId, runde) {
   lesTrening();
   const { okt, runder = [] } = treninger[oktId] ?? {}, forrige = runder.find(r => r.sone === runde.sone && r.nr === runde.nr - 1);
   if (runder.some(r => r.sone === runde.sone && r.nr === runde.nr) || okt?.[runde.sone]?.status !== 'spiller' || !forrige || !erFerdig(forrige)) return;
-  runder.push({ ...runde, id: `${runde.sone}-${runde.nr}` });
+  runder.push({ ...runde, opprettet: Date.now(), id: `${runde.sone}-${runde.nr}` });
   lagreTrening();
 }
 export async function endreRunde(oktId, id, endring) {

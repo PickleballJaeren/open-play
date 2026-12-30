@@ -6,9 +6,11 @@ import { tilstand } from './tilstand.js';
 import { KLUBB } from './konfig.js';
 import { synligeBaner, numreI } from './autobaner.js';
 import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banetekst, utenRating } from './pamelding.js';
-import { NAVN, runderI, sekunder, nedtelling, trekk, rating } from './neste-runde.js';
-import { erFerdig, res, resultattekst } from './runde.js';
+import { NAVN, runderI, sekunder, nedtelling, trekk, rating, stopp } from './neste-runde.js';
+import { erFerdig, res, resultattekst, kanStoppes } from './runde.js';
 import { baneneNaa, rangering, flytting } from './nivaspill.js';
+import { rundetekst } from './dynamisk.js';
+import { flestPoeng } from './skjerm-dynamisk.js';
 import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 import { pluss } from './skjerm-niva.js';
 import { navn } from './skjerm-pamelding.js';
@@ -44,6 +46,9 @@ const nesteflis = (sone, bane, info, ider, vei) => rute(sone, bane, info, ider.m
   { linjer: Math.max(5.2, ider.length * LINJE), tegn: Math.max(...ider.map(id => (['opp', 'ned'].includes(vei(id)) ? lengde(id, 10) + 5.4 : lengde(id))), 9) });
 
 // ---------- Banene ----------
+/** Dynamisk Americano: nok baner er ferdige, så resten stopper etter ballvekslingen. */
+const sisteBall = () => { const r = spilles('sosial') && runderI('sosial').at(-1); return !!r?.fase && kanStoppes(r) && !erFerdig(r); };
+const rundenavn = r => (r.fase && tilstand.okt.dynamisk ? rundetekst(tilstand.okt.dynamisk, r) : `runde ${r.nr}`);
 let sett = null;   // når skjermen så rundene som pågår, se merkRunder
 const ny = sone => tilstand.okt[sone]?.status === 'spiller' && erNy(sett?.[sone], Date.now());
 const spilles = s => tilstand.okt[s]?.status === 'spiller' && (s === 'teknikk' || s === 'test' || runderI(s).length > 0);
@@ -65,7 +70,7 @@ function americanofliser() {
   const { okt } = tilstand, r = runderI('sosial').at(-1);
   return r.kamper.map(k => {
     const x = res(r, k), nivaa = okt.delt ? gruppeAv(okt.grupper, k.a[0]) : -1;
-    return kampflis('sosial', k.bane, nivaa >= 0 ? medNavn('Americano', '') : medNavn('Americano', x ? 'Ferdig' : `Til ${k.poeng ?? r.poeng}`), k, x, { nivaa });
+    return kampflis('sosial', k.bane, nivaa >= 0 ? medNavn('Americano', '') : medNavn('Americano', x ? 'Ferdig' : sisteBall() ? 'Siste ball' : `Til ${k.poeng ?? r.poeng}`), k, x, { nivaa });
   });
 }
 /** To halvdeler på en bane, under hverandre: [[overskrift, ider]] */
@@ -116,6 +121,8 @@ function hoyde() {
 function banevisning() {
   const { okt } = tilstand, { ruter, ledige } = fliser(), band = [];
   if (iGang().join() === 'test') band.push(`<div class="tvband tv-test"><span>Ferdighetstest</span><span>${testkrav(okt) < okt.tester.length ? ['', 'Velg én test', 'Velg to tester', 'Velg tre tester'][testkrav(okt)] : testnavn(okt.tester, okt.tester.length > 2 ? 'kort' : 'navn')}</span></div>`);
+  if (sisteBall()) band.push('<div class="tvband tvball"><span>Siste ball!</span><span>Spill ferdig ballvekslingen, og før stillingen</span></div>');
+  if (stopp('sosial') === 'finale') band.push('<div class="tvband tvball"><span>Finalerundene starter snart</span><span>Alle begynner på 0 poeng</span></div>');
   const hviler = ['niva', 'sosial'].filter(spilles).map(s => {
     const r = (s === 'niva' && sekunder(s) !== null && trekk(s)) || runderI(s).at(-1);
     return { s, tittel: s === 'niva' ? 'Venter i Nivåspill' : 'Hviler i Americano', ider: r.hviler };
@@ -151,7 +158,7 @@ function tabeller() {
   }
   if (okt.sosial && runderI('sosial').length) stillinger(runderI('sosial'), okt).forEach(({ navn: tittel, liste }) => {
     const ferdig = okt.sosial.status === 'ferdig';
-    if (liste.some(x => x.poeng)) ut.push({ sone: 'sosial', nivaa: nivaanr(tittel), tittel: tittel ?? NAVN.sosial, info: ferdig ? 'ferdig' : tittel ? '' : `runde ${runderI('sosial').at(-1).nr}`, smal: true, rader: (ferdig ? pallen(liste) : liste).map(x => rad(x.plass, x.id, x.poeng, { kl: x.kl })) });
+    if (liste.some(x => x.poeng)) ut.push({ sone: 'sosial', nivaa: nivaanr(tittel), tittel: tittel ?? NAVN.sosial, info: ferdig ? 'ferdig' : tittel ? '' : rundenavn(runderI('sosial').at(-1)).toLowerCase(), smal: true, rader: (ferdig ? pallen(liste) : liste).map(x => rad(x.plass, x.id, x.poeng, { kl: x.kl })) });
   });
   return delTabeller(ut);
 }
@@ -170,7 +177,7 @@ function visNaa() {
   const { okt, runder } = tilstand, naa = Date.now();
   if (!okt || !runder) return null;
   sett = merkRunder(sett, { niva: runderI('niva').at(-1), sosial: runderI('sosial').at(-1) }, naa);
-  if (['niva', 'sosial'].some(s => sekunder(s) !== null || ny(s))) { fra = naa; return null; }
+  if (['niva', 'sosial'].some(s => sekunder(s) !== null || ny(s)) || sisteBall()) { fra = naa; return null; }
   if (!iGang().length || !hentTabeller()) return null;
   const sider = tabeller(), i = tabellside(fra, naa, sider.length);
   return i === null ? null : sider[i];
@@ -241,7 +248,8 @@ function etterSlutt(tittel = 'Takk for i kveld!', band = 0) {
     ut.push({ sone: 'sosial', nivaa: nivaanr(gruppe), tittel: gruppe ?? NAVN.sosial, hoder: ['Poeng'], liste: pallen(liste).map(x => ({ plass: x.plass, id: x.id, tall: x.poeng, kl: x.kl, delt })) });
   }
   if (okt.teknikk) ut.push({ sone: 'teknikk', tittel: NAVN.teknikk, hoder: ['Bane', 'Rating'], liste: (okt.teknikk.resultat ?? []).map(r => ({ plass: '', id: r.id, tall: medPlass(okt.teknikk.grupper?.find(g => g.ovelse === r.ovelse), r.slutt), diff: r.til - r.fra })) });
-  const med = ut.filter(x => x.liste.length), test = okt.test ? `<p class="tvforklar">${NAVN.test}: Resultatet ditt ligger under Min utvikling i appen.</p>` : '';
+  const mest = okt.dynamisk && okt.sosial ? flestPoeng(runderI('sosial')) : null;
+  const med = ut.filter(x => x.liste.length), test = mest ? `<p class="tvforklar tvmest">Tabellen gjelder finalerundene. Står noen likt, avgjør poengene fra hele kvelden. Flest poeng hele kvelden: <strong>${mest.ider.map(id => n(id)).join(' og ')}, ${mest.poeng}</strong></p>` : okt.test ? `<p class="tvforklar">${NAVN.test}: Resultatet ditt ligger under Min utvikling i appen.</p>` : '';
   const alene = med.length === 1 && med[0].sone === 'sosial' && med[0].nivaa < 0, topp = alene ? med[0].liste.filter(x => x.kl) : [];
   const hode = `<h2 class="tvtid">${alene ? `<span class="tv-sosial tvfarge">${NAVN.sosial}:</span> ` : ''}${tittel}</h2>`, h = plass - (test ? 2.7 : 0);
   if (alene && topp.length && topp.length < 5) return `${hode}${pallvisning(med[0].liste, h)}${test}`;
@@ -260,7 +268,8 @@ export function storskjerm() {
   const teller = klar && !tabell ? ['niva', 'sosial'].filter(s => gang.includes(s) && sekunder(s) !== null) : [];
   const info = teller.length ? teller.map(s => `<strong class="tv-${s} tvfarge">${gang.length > 1 ? `${NAVN[s]}, runde` : 'Runde'} ${runderI(s).at(-1).nr + 1} om ${nedtelling(s)} sek</strong>`).join(' ')
     : tabell && gang.length === 1 && tabell.nett?.baner[0].forrige ? `<strong>Forrige runde</strong> ${NAVN.niva}`
-    : tabell ? `<strong>Livetabell${gang.length > 1 ? 'er' : ''}</strong>${gang.length === 1 ? ` ${NAVN[gang[0]]}, runde ${r?.nr}` : ''}`
+    : tabell ? `<strong>Livetabell${gang.length > 1 ? 'er' : ''}</strong>${gang.length === 1 ? (r?.fase ? ` ${rundenavn(r).toLowerCase()}` : ` ${NAVN[gang[0]]}${r ? `, ${rundenavn(r).toLowerCase()}` : ''}`) : ''}`
+    : gang.length === 1 && r?.fase ? `<strong class="${r.fase === 3 ? 'tvgul' : ''}">${rundenavn(r)}</strong>${erFerdig(r) ? ' ferdig' : `, til ${r.poeng} poeng`}`
     : gang.length === 1 ? `<strong>${NAVN[gang[0]]}</strong>${r ? ` ${okt.del === 2 ? 'del 2, ' : ''}runde ${r.nr}${erFerdig(r) ? ' ferdig' : gang[0] === 'sosial' ? `, til ${r.poeng}` : ''}` : ''}` : gang.length ? `<strong>${['', '', 'To', 'Tre', 'Fire'][gang.length]} aktiviteter i gang</strong>` : '';
   const topp = `<header class="tvtopp"><h1>Open Play</h1><span class="tvinfo">${info}</span><span class="tvinfo" id="tvslutt">${gang.length && !teller.length ? sluttid(okt, new Date()) : ''}</span>${gang.some(s => s === 'niva' || s === 'sosial') ? `<button class="tvknapp" data-gjor="tvTabeller">Tabeller: ${hentTabeller() ? 'på' : 'av'}</button>` : ''}<button class="tvknapp" data-gjor="tvFull">Fullskjerm</button><a class="tvknapp" href="#hjem">Lukk</a><time id="tvklokke">${naa()}</time></header>`;
   if (okt === undefined || !spillere || (okt && !(runder && pameldte))) return `${topp}<p class="tvmidt">${feil ? esc(feil) : 'Henter …'}</p>`;

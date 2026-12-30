@@ -20,7 +20,7 @@ function aktiviteter() {
   const { okt } = tilstand, knapp = (gjor, x, naa, klasse) => `<button class="${klasse}" data-gjor="${gjor}" data-id="${x.id}" aria-pressed="${x.id === naa}">${x.navn}</button>`;
   return `<div class="fliser" role="group" aria-label="Aktivitet">${SONER.filter(s => okt.soner.includes(s.id)).map(s => knapp('flereSone', { ...s, navn: sonenavn(s.id, okt) }, sone, `flis ${s.id}flis`)).join('')}</div>
     ${sone === 'teknikk' ? `<h3>Hvilken kategori?</h3><div class="fliser" role="group" aria-label="Kategori">${OVELSER.filter(o => okt.ovelser.includes(o.id)).map(o => knapp('flereOvelse', o, ovelse, 'flis teknikkflis')).join('')}</div>` : ''}
-    ${sone === 'sosial' && !okt.delt ? '<p class="dempet liten">Alle blir satt til Miks meg. Par og faste grupper melder du på én om gangen.</p>' : ''}${sone === 'test' ? '<p class="dempet liten">Appen setter dem sammen to og to, etter rating.</p>' : ''}`;
+    ${sone === 'sosial' && !okt.delt && !okt.dynamisk ? '<p class="dempet liten">Alle blir satt til Miks meg. Par og faste grupper melder du på én om gangen.</p>' : ''}${sone === 'test' ? '<p class="dempet liten">Appen setter dem sammen to og to, etter rating.</p>' : ''}`;
 }
 function liste() {
   const alle = ledige(), treff = sokSpillere(alle, sok);

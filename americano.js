@@ -1,7 +1,7 @@
 // Ren logikk for Sosial Americano: trekking av runder og stilling. Ingen DOM og ingen database.
 //
 // Hvordan en runde ser ut, står i runde.js.
-import { erFerdig, alle, minKamp } from './runde.js';
+import { erFerdig, alle, minKamp, fylt } from './runde.js';
 
 /** Hvile og strøkne kamper gir halvparten av poengene i en kamp, rundet opp. */
 export const hvilepoeng = r => Math.ceil(r.poeng / 2);
@@ -11,7 +11,8 @@ export const hvilepoeng = r => Math.ceil(r.poeng / 2);
 const FIRE = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];   // alle får hverandre som partner
 const nokkel = (x, y) => (x < y ? `${x}|${y}` : `${y}|${x}`);
 
-function historikk(runder, ider) {
+/** Hvem som har vært på lag, møtt hverandre og hvilt. */
+export function historikk(runder, ider) {
   const partner = new Map(), mot = new Map(), hvilt = new Map(), sist = new Map(), grupper = new Map();
   const pluss = (kart, k) => kart.set(k, (kart.get(k) ?? 0) + 1);
   // Den som kommer sent, starter på snittet av de andre. Ellers måtte han hvile med en gang.
@@ -35,7 +36,7 @@ function historikk(runder, ider) {
 }
 
 /** Hvem som hviler: de som har hvilt minst, og så de det er lengst siden. Par og grupper hviler samlet. */
-function velgHvilere(enheter, antall, h) {
+export function velgHvilere(enheter, antall, h) {
   let beste = new Map([[0, { kost: 0, ut: [] }]]);
   for (const e of enheter) {
     const kost = e.reduce((s, id) => s + h.hvilt.get(id) * 1000 + (h.sist.get(id) ?? 0), 0);
@@ -100,7 +101,7 @@ function settSammen(par, losse, h, tilfeldig, styrke = null) {
   return Array.from({ length: kamper }, (_, k) => [svar[2 * k], svar[2 * k + 1]]);
 }
 
-function bland(liste, tilfeldig) {
+export function bland(liste, tilfeldig) {
   const a = [...liste];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(tilfeldig() * (i + 1));
@@ -156,7 +157,7 @@ export function stilling(runder) {
   };
   for (const r of runder) {
     for (const k of r.kamper) {
-      const res = r.resultat[k.bane];
+      const res = fylt(r, k);
       for (const lag of ['a', 'b']) for (const id of k[lag]) gi(id, !res ? 0 : res.strok ? hvilepoeng(r) : res[lag], res && !res.strok ? 1 : 0);
     }
     // Hvilepoengene kommer når runden er ferdig, så ingen ligger foran midt i en runde.

@@ -6,6 +6,7 @@
 // styrke er nivåtallene da admin lagret, så telefonen som trekker neste runde kan lage jevne lag uten å lese mer.
 // Gruppene deler banene til Americano mellom seg i rekkefølge. Alle er med i samme runde, men lagene trekkes i hver gruppe.
 // Den som går, blir stående i gruppen sin, så poengene fortsatt er med i stillingen.
+import { dynamiskTabell } from './dynamisk.js';
 import { trekkRunde, stilling } from './americano.js';
 import { allroundDouble } from './teknikk.js';
 import { sisteTester, sorterTester } from './tester.js';
@@ -163,4 +164,4 @@ export function gruppestilling(runder, grupper) {
   return [...ut, del('Uten nivå', samlet.filter(x => gruppeAv(grupper, x.id) < 0))].filter(x => x.liste.length);
 }
 /** Stillingen i Americano som én eller flere lister: [{ navn, liste }]. navn er null når alle spiller mot alle. */
-export const stillinger = (runder, okt) => (okt?.delt ? gruppestilling(runder, okt.grupper) : [{ navn: null, liste: stilling(runder) }]);
+export const stillinger = (runder, okt) => (okt?.dynamisk ? [{ navn: null, liste: dynamiskTabell(runder) }] : okt?.delt ? gruppestilling(runder, okt.grupper) : [{ navn: null, liste: stilling(runder) }]);

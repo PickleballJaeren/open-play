@@ -3,10 +3,12 @@ import { esc, topp, ikon } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg } from './lager.js';
 import { navn } from './skjerm-pamelding.js';
-import { NAVN, runderI, sekunder, trekk, rating } from './neste-runde.js';
+import { NAVN, runderI, sekunder, trekk, rating, stopp } from './neste-runde.js';
 import { erFerdig, nokkel, res } from './runde.js';
 import { numreI } from './autobaner.js';
 import { baneneNaa, rangering, flytting } from './nivaspill.js';
+import { fasestrek, FINALE_SNART } from './skjerm-dynamisk.js';
+import { dynamiskTabell, iFinalen, forFinalen, rundetekst, antallRunder } from './dynamisk.js';
 import { stillinger } from './nivagrupper.js';
 
 const pluss = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
@@ -68,11 +70,22 @@ function niva() {
   <p class="dempet liten">+/− er ${r.format === 'best3' ? 'forskjellen i game' : 'poengforskjellen'}.${nivaliste().some(b => new Set(b.liste.map(x => x.kamper)).size > 1) ? ' Har noen spilt færre kamper enn de andre på banen, går rekkefølgen etter snittet per kamp.' : ''}</p>`;
 }
 
+let hele = false;   // Dynamisk Americano: viser tabellen for hele kvelden i stedet for finalen
+/** Dynamisk Americano: hvor langt det er til ledelsen i finalen. */
+function bakLedelsen(liste, meg, r) {
+  const x = liste.find(y => y.id === meg), igjen = antallRunder(tilstand.okt.dynamisk) - r.nr;
+  if (!x || !liste[0].poeng) return '';
+  const bak = liste[0].poeng - x.poeng, i = liste.filter(y => y.poeng === liste[0].poeng).length;
+  const tekst = bak ? `Du er ${bak} poeng bak ledelsen` : i > 1 ? 'Du er likt med ledelsen' : 'Du leder';
+  return `<section class="kort"><strong>${tekst}</strong><p class="dempet liten">${igjen ? `${igjen === 1 ? 'Én runde' : `${igjen} runder`} igjen etter denne.` : erFerdig(r) ? 'Alle rundene er spilt.' : 'Dette er siste runde.'}</p></section>`;
+}
+
 function americano() {
   const meg = hentMeg(), runder = runderI('sosial'), r = runder.at(-1), uten = mangler(), hviler = new Set(erFerdig(r) ? [] : r.hviler);
-  const alle = stillinger(runder, tilstand.okt), min = alle.find(x => x.liste.some(y => y.id === meg));
-  return `${alle.sort((a, b) => (b === min) - (a === min)).map(({ navn: gruppe, liste }) => `<section class="livebane">${gruppe ? `<h2 class="sosialtekst">${gruppe}</h2>` : ''}
+  const dyn = tilstand.okt.dynamisk, finale = !!dyn && iFinalen(runder), alle = finale && hele ? [{ navn: null, liste: dynamiskTabell(runder, true) }] : stillinger(runder, tilstand.okt), min = alle.find(x => x.liste.some(y => y.id === meg));
+  return `${dyn ? fasestrek(r) : ''}${finale ? `<div class="velger to undervalgt" role="group" aria-label="Hvilken tabell?"><button data-gjor="liveHele" data-id="0" aria-pressed="${!hele}">Finalen</button><button data-gjor="liveHele" data-id="1" aria-pressed="${hele}">Hele kvelden</button></div>` : ''}${alle.sort((a, b) => (b === min) - (a === min)).map(({ navn: gruppe, liste }) => `<section class="livebane">${gruppe ? `<h2 class="sosialtekst">${gruppe}</h2>` : ''}
     <ol>${liste.map(x => `<li class="${x.id === meg ? 'meg' : ''}"><span class="plass">${x.plass}</span><span class="vokser">${esc(navn(x.id))}</span>${uten.has(x.id) ? `<span class="merke">Mangler runde ${r.nr}</span>` : hviler.has(x.id) ? '<span class="merke">Hviler</span>' : ''}<span class="tall">${x.poeng}</span></li>`).join('')}</ol></section>`).join('')}
+  ${finale ? `${hele ? '' : bakLedelsen(alle[0].liste, meg, r)}<p class="dempet liten">${hele ? 'Poengene fra hele kvelden avgjør bare når noen står likt i finalen.' : `Bare finalerundene teller. Alle startet på 0 i runde ${forFinalen(dyn) + 1}.`}</p>` : dyn ? `<p class="dempet liten">${stopp('sosial') === 'finale' ? FINALE_SNART : 'Alle starter på 0 i finalerundene. Poengene her avgjør bare hvis noen står likt til slutt.'}</p>` : ''}
   ${uten.size ? `<p class="dempet liten">«Mangler runde ${r.nr}» betyr at kampen ikke har fått resultat ennå. De får flere poeng.${hviler.size ? ' De som hviler, får hvilepoeng når runden er ferdig.' : ''}</p>` : ''}`;
 }
 
@@ -84,7 +97,11 @@ export function live(id) {
     return `${topp('Livetabell', okt ? NAVN[sone] : '')}<p>${ferdig ? 'Aktiviteten er avsluttet.' : 'Aktiviteten har ikke startet.'}</p><a class="knapp hoved" href="#${ferdig ? (sone === 'niva' ? 'nivaresultat' : 'stilling') : 'hjem'}">${ferdig ? 'Se resultatet' : 'Til forsiden'}</a>`;
   }
   const med = pameldte.some(p => p.id === hentMeg() && p.sone === sone);
-  return `${topp('Livetabell', `${NAVN[sone]}, runde ${runderI(sone).at(-1).nr}`, med ? (sone === 'niva' ? '#nivabane' : '#bane') : '#hjem')}
+  return `${topp('Livetabell', `${NAVN[sone]}, ${sone === 'sosial' && okt.dynamisk ? rundetekst(okt.dynamisk, runderI(sone).at(-1)).toLowerCase() : `runde ${runderI(sone).at(-1).nr}`}`, med ? (sone === 'niva' ? '#nivabane' : '#bane') : '#hjem')}
   ${sone === 'niva' ? niva() : americano()}
   <div class="bunn"><a class="knapp" href="#${sone === 'niva' ? 'nivaresultat' : 'stilling'}">Alle banene og tidligere runder</a></div>`;
 }
+
+export const liveValg = {
+  liveHele: el => { hele = el.dataset.id === '1'; tilstand.tegn(); },
+};

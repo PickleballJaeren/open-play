@@ -46,7 +46,7 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle 40 testene skal bestå (`pass 40`, `fail 0`). Testene krever Java.
+Alle 43 testene skal bestå (`pass 43`, `fail 0`). Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.
@@ -110,6 +110,8 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Trekking og stilling i Sosial Americano (testet) | `americano.js` |
 | Nivå Americano: nivåer etter Allround eller testene, trekking og stilling per gruppe (testet) | `nivagrupper.js` |
 | Nivå Americano: admins side med nivåene | `skjerm-grupper.js` |
+| Dynamisk Americano: faser, nivåtall, kampoppsett, finaletabell og tempo (testet) | `dynamisk.js` |
+| Dynamisk Americano: fasestreken, startnivå, klar for finalerundene og tidsvarselet | `skjerm-dynamisk.js` |
 | Automatisk banefordeling (testet) | `autobaner.js` |
 | Endre poeng og antall baner midt i en runde (testet) | `underveis.js` |
 | Når en spiller går eller kommer, og når en bane stoppes | `skjerm-underveis.js` |
@@ -139,6 +141,8 @@ Alle data ligger under `klubber/pickleball-jaeren/`. En ny klubb må legges til 
 - Ferdighetstestene gir 0–10 poeng hver, 40 til sammen, og påvirker ikke ratingen. I databasen ligger det som ble ført. Appen regner om til poeng når resultatet vises (`TRINN` i `tester.js`), så 4, 6, 7 og 8 poeng er omtrent nivå 3.0, 3.5, 4.0 og 4.5 i alle testene. Endres trinnene, følger gamle resultater med. Nivået er et anslag, ikke en offisiell rating. De styrer bare hvilke kategorier i Teknikk som anbefales. Alle kan registrere, og det vises om spilleren gjorde det selv. Den som la inn testen, kan slette den samme dag, og admin når som helst.
 - Testresultater fra før versjon 14 ligger fortsatt i databasen, men vises ikke, for de kan ikke sammenlignes med de nye. Gamle treninger med Volley Reset og Volley Drive vises med de gamle navnene.
 - Er del 1 Sosial Americano og del 2 Nivå Americano, kan admin la tabellen i del 1 bestemme nivåene (`etter: 'del1'`). Tabellen lagres på del 2 når den starter (`tabell`). Da kan ingen melde seg på fast med fire i del 1. Alle begynner på 0 poeng i del 2.
+- Dynamisk Americano er Sosial Americano med feltet `dynamisk` på treningen (`faser`, `poeng`, `start`, `juster`, forklart øverst i `dynamisk.js`). Hver runde har en `fase`: 1 Blanding, 2 Tilpasning og 3 Finalerunder. Nivåtallet bestemmer banene, og poengene bestemmer vinneren. Nivåtallet starter på ratingen fra Nivåspill, regnes ut på nytt fra rundene hver gang, vises bare for admin og endrer aldri ratingen. Bare finalerundene teller, og ved likhet avgjør poengene fra alle rundene. Den første finalerunden må admin starte (`#finalen`).
+- Siste ball gjelder de to første fasene i Dynamisk Americano: Når 2 av 3, 3 av 4, 3 av 5, 4 av 6 eller 5 av 7 baner er ferdige, kan resten føre stillingen slik den er. Poengene som ikke ble spilt, deles likt og rundes opp (`kanStoppes` og `fylt` i `runde.js`). Grensen står også i `firestore.rules`, så endres den ene, må den andre endres.
 - Nivå Americano er Sosial Americano med `delt: true` på treningen. Spillerne deles inn etter Allround uten Skinny Singles. Mangler den, brukes ferdighetstestene som anslag, og mangler begge, plasserer admin. Lagene trekkes så jevne som mulig etter nivåtallene (`styrke`) som ble lagret sammen med gruppene. Gruppene, som spillerne ser som Nivå 1, 2 og 3, ligger i `grupper` på treningen, den sterkeste først, og bare admin kan endre dem. Alle gruppene er med i samme runde, og neste runde starter når alle banene er ferdige.
 - Banene i Teknikk vises som `4A (1)`: først banen spilleren skal gå til, så plassen i kategorien, der 1 er øverst. Plassen regnes ut fra rekkefølgen i `grupper` og lagres ikke. Derfor står bare banen under Siste økter i Min utvikling.
 - Øvelsene i Teknikk ligger i koden, så de koster ingen lesing. På treningen lagres bare øvelsene admin har krysset bort (`utelatt`). Hver ny trening starter med alle.

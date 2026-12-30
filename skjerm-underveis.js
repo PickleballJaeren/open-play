@@ -116,7 +116,7 @@ export async function settInnAmericano(ider) {
   const { okt, admin, pameldte } = tilstand, r = pagaende('sosial');
   if (!admin || !r) return;
   const med = [...pameldte.filter(p => p.sone === 'sosial'), ...ider.filter(id => !pameldte.some(p => p.id === id && p.sone === 'sosial')).map(id => ({ id, med: [] }))];
-  const proev = naa => fyllAmericano(naa, med, runderI('sosial').slice(0, -1), numreI(okt).sosial, okt.format.poengSosial, okt.delt ? okt.grupper ?? [] : null);
+  const proev = naa => fyllAmericano(naa, med, runderI('sosial').slice(0, -1), numreI(okt).sosial, okt.dynamisk ? r.poeng : okt.format.poengSosial, okt.delt ? okt.grupper ?? [] : null);
   if (!Object.keys(proev(r).inn).length) return;
   try {
     let inn = {};
@@ -136,7 +136,7 @@ export async function endreNaa(el, { f, format, grupper }, etter) {
   const strykes = sosial ? ut.sosial.filter(nr => sosial.kamper.some(k => k.bane === nr && !res(sosial, k))) : [];
   const nyttFormat = format.niva !== okt.format.niva, formatNaa = nyttFormat && niva && !noeSpilt(niva);
   const nivaPoeng = niva && (formatNaa || (!nyttFormat && format.niva === 'poeng' && format.poengNiva !== okt.format.poengNiva));
-  const sosialPoeng = sosial && format.poengSosial !== okt.format.poengSosial, blandet = sosialPoeng && noeSpilt(sosial) && sosial.kamper.some(k => !res(sosial, k) && !strykes.includes(k.bane));
+  const sosialPoeng = sosial && !okt.dynamisk && format.poengSosial !== okt.format.poengSosial, blandet = sosialPoeng && noeSpilt(sosial) && sosial.kamper.some(k => !res(sosial, k) && !strykes.includes(k.bane));
 
   const lagreAlt = async (poengNaa, flytting) => {
     let inn = {};

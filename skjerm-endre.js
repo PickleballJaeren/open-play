@@ -6,7 +6,7 @@ import { sonenavn, endringer } from './pamelding.js';
 import { laasBaner, numreI } from './autobaner.js';
 import { taGruppen } from './skjerm-grupper.js';
 import { navn, og, velgSpiller } from './skjerm-pamelding.js';
-import { NAVN, runderI, trekk, hindring, krevAlene } from './neste-runde.js';
+import { NAVN, runderI, trekk, hindring, krevAlene, stopp } from './neste-runde.js';
 import { byttSpillere, lagreBytte, sammeOppsett, apneKamper, byttUt, strykFor, erFerdig, res, alle } from './runde.js';
 import { banerI, baneneNaa, gjenstar, flyttbare, flyttSpiller, byttPlass, byttInn } from './nivaspill.js';
 import { apneGaar, venterNiva } from './skjerm-underveis.js';
@@ -16,6 +16,7 @@ const pameldtI = sone => tilstand.pameldte.filter(p => p.sone === sone).map(p =>
 
 /** Neste runde, eller en feil som forklarer hvorfor den ikke kan settes opp. */
 export function krevRunde(sone) {
+  if (stopp(sone) === 'finale') throw brukerfeil('Se på banene under Klar for finalerundene først.');
   const runde = trekk(sone);
   if (!runde) throw brukerfeil(hindring(sone) ?? 'Parene og gruppene går ikke opp på banene. Flytt en spiller til Miks meg.');
   return runde;
@@ -80,7 +81,7 @@ export function oppsett(sone, ny) {
   const nei = hindring(sone);
   if (nei) return `${topp('Banene i runde 1', '', '#styr')}<p class="varsel">${nei}</p>`;
   // Kommer eller går noen mens admin ser på, settes banene opp på nytt.
-  const grunnlag = JSON.stringify([okt.id, pameldte.filter(p => p.sone === sone).map(p => [p.id, p.med]), numreI(okt)[sone], okt.format, okt.grupper ?? []]);
+  const grunnlag = JSON.stringify([okt.id, pameldte.filter(p => p.sone === sone).map(p => [p.id, p.med]), numreI(okt)[sone], okt.format, okt.grupper ?? [], okt.dynamisk ?? null]);
   if (ny || !utkast?.start || utkast.sone !== sone || utkast.grunnlag !== grunnlag) {
     const til = trekk(sone);
     if (!til) return `${topp('Banene i runde 1', '', '#styr')}<p class="varsel">Parene og gruppene går ikke opp på banene. Flytt en spiller til Miks meg.</p>`;

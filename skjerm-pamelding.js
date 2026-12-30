@@ -13,7 +13,8 @@ import { navnefeil, ryddNavn, sokSpillere } from './navn.js';
 import { testkrav, testplan, testnavn, vis } from './tester.js';
 import { minTest } from './skjerm-tester.js';
 import { synligeBaner } from './autobaner.js';
-import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banetekst, opptatt, medMakker, sonenavn, sonetekst, utenRating, TELLER_IKKE } from './pamelding.js';
+import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banetekst, opptatt, medMakker, sonenavn, sonetekst, alene, utenRating, TELLER_IKKE } from './pamelding.js';
+import { slikBlirKvelden } from './skjerm-dynamisk.js';
 import { gruppeAv, gruppenavn } from './nivagrupper.js';
 
 export const navn = id => tilstand.alle?.find(s => s.id === id)?.navn ?? (id?.startsWith(SLETTET) ? 'Slettet spiller' : 'Spilleren');
@@ -28,7 +29,7 @@ export function valgtekst(p, okt = tilstand.okt) {
   if (p.sone === 'niva') return 'Nivåspill';
   if (p.sone === 'teknikk') return `Teknikk, ${finn(OVELSER, p.ovelse)?.navn ?? ''}`;
   if (p.sone === 'test') return `Ferdighetstest${p.med.length ? `, sammen med ${og(p.med.map(navn))}` : ''}`;
-  if (okt?.delt) return sonenavn('sosial', okt);
+  if (alene(okt)) return sonenavn('sosial', okt);
   return `Sosial Americano, ${p.med.length ? `sammen med ${og(p.med.map(navn))}` : 'Miks meg'}`;
 }
 
@@ -81,7 +82,7 @@ export function aktivitet(id = hentMeg()) {
     const inne = `<span class="rad"><span class="vokser sonenavn">${sonenavn(s.id, okt)}</span><span class="liten">${pameldte.filter(p => p.sone === s.id).length} påmeldt</span></span>
       <span>${sonetekst(s.id, okt)}</span>${min?.sone === s.id ? '<strong class="liten">Valgt nå</strong>' : ''}`;
     return s.id === 'niva' ? `<button class="sonekort niva" data-gjor="meldNiva" data-id="${esc(id)}">${inne}</button>`
-      : s.id === 'sosial' && okt.delt ? `<button class="sonekort sosial" data-gjor="meldNivaAmericano" data-id="${esc(id)}">${inne}</button>`
+      : s.id === 'sosial' && okt.delt && !okt.dynamisk ? `<button class="sonekort sosial" data-gjor="meldNivaAmericano" data-id="${esc(id)}">${inne}</button>`
       : `<a class="sonekort ${s.id}" href="${lenke(s.id === 'test' ? 'meldtest' : s.id, id)}">${inne}</a>`;
   }).join('')}
   <p class="dempet liten midt bunn">Du kan være med på én aktivitet om gangen, og bytte så lenge påmeldingen er åpen.</p>`;
@@ -93,6 +94,10 @@ let utkast = { maate: 'miks', med: [] };
 export function sosial(id = hentMeg(), ny) {
   const nei = stopp(id, 'Sosial Americano');
   if (nei) return nei;
+  if (tilstand.okt.dynamisk) {
+    return `${topp('Dynamisk Americano', forHvem(id, datotekst(tilstand.okt.dato)), lenke('aktivitet', id))}${slikBlirKvelden(tilstand.okt.dynamisk)}
+    <div class="bunn"><button class="knapp hoved" data-gjor="meldNivaAmericano" data-id="${esc(id)}">${knapp(id, 'sosial')}</button></div>`;
+  }
   if (tilstand.okt.delt) {
     return `${topp('Nivå Americano', forHvem(id, datotekst(tilstand.okt.dato)), lenke('aktivitet', id))}<p class="kort">${sonetekst('sosial', tilstand.okt)}</p>
     <div class="bunn"><button class="knapp hoved" data-gjor="meldNivaAmericano" data-id="${esc(id)}">${knapp(id, 'sosial')}</button></div>`;
@@ -206,12 +211,12 @@ export function pameldt() {
   }
   if (harPlan()) return pameldtDelt(min);
   const s = finn(SONER, min.sone), baner = banetekst(synligeBaner(okt)[min.sone]);
-  const linje = { niva: `Du får bane etter rating${utenRating(okt) ? `. ${TELLER_IKKE}` : ''}`, teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.delt ? 'Du møter spillere på ditt nivå' : finn(MAATER, min.maate)?.navn, test: testplan(okt) }[min.sone];
+  const linje = { niva: `Du får bane etter rating${utenRating(okt) ? `. ${TELLER_IKKE}` : ''}`, teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.dynamisk ? 'Kampene blir jevnere for hver runde' : okt.delt ? 'Du møter spillere på ditt nivå' : finn(MAATER, min.maate)?.navn, test: testplan(okt) }[min.sone];
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
   <section class="plakat ${min.sone}"><div class="plakattittel">${sonenavn(s.id, okt)}</div><strong>${esc(linje)}</strong>
     ${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
   ${makkerkort(min)}
-  <section class="kort stabel"><h3>Slik blir det</h3><p>${min.sone === 'sosial' && okt.delt ? (etterTabell(okt) ? SLIK.tabell : SLIK.delt) : SLIK[min.sone]}</p></section>
+  ${min.sone === 'sosial' && okt.dynamisk ? `<h2>Slik blir kvelden</h2>${slikBlirKvelden(okt.dynamisk)}` : `<section class="kort stabel"><h3>Slik blir det</h3><p>${min.sone === 'sosial' && okt.delt ? (etterTabell(okt) ? SLIK.tabell : SLIK.delt) : SLIK[min.sone]}</p></section>`}
   ${okt[min.sone] ? `<a class="knapp hoved" href="#${{ niva: 'nivabane', sosial: 'bane', teknikk: 'teknikkbane', test: 'testbane' }[min.sone]}">${okt[min.sone].status === 'ferdig' ? 'Se resultatet' : 'Se banen min'}</a>` : ''}
   <a class="knapp" href="#pameldte">Se hvem som kommer</a>
   ${okt.apen || admin ? `<div class="bunn"><a class="knapp" href="#aktivitet">Bytt aktivitet</a>
@@ -226,7 +231,7 @@ export function pameldte(del) {
   const okt = to ? okt2 : tilstand.okt, alle = to ? tilstand.pameldte2 : tilstand.pameldte;
   if (!okt || !alle) return `${topp('Påmeldte', '')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   const rad = p => {
-    const info = p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? (p.med.length ? `Med ${og(p.med.map(fornavn))}` : !okt.delt ? 'Miks meg' : (admin || okt.sosial) && gruppeAv(okt.grupper, p.id) >= 0 ? gruppenavn(gruppeAv(okt.grupper, p.id)) : '') : p.sone === 'test' && p.med.length ? `Med ${og(p.med.map(fornavn))}` : '';
+    const info = p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? (p.med.length ? `Med ${og(p.med.map(fornavn))}` : !alene(okt) ? 'Miks meg' : okt.dynamisk ? '' : (admin || okt.sosial) && gruppeAv(okt.grupper, p.id) >= 0 ? gruppenavn(gruppeAv(okt.grupper, p.id)) : '') : p.sone === 'test' && p.med.length ? `Med ${og(p.med.map(fornavn))}` : '';
     const inne = `<span class="vokser">${esc(p.navn)}</span><span class="dempet liten">${esc(info)}</span>`;
     return `<li>${admin ? `<button class="valg" data-gjor="endrePameldt" data-id="${esc(p.id)}">${inne}</button>` : `<div class="valg">${inne}</div>`}</li>`;
   };

@@ -7,6 +7,7 @@ import { OVELSER, finn, sonenavn, datotekst, klokke, utenRating } from './pameld
 import { navn } from './skjerm-pamelding.js';
 import { testnavn } from './tester.js';
 import { pluss } from './skjerm-niva.js';
+import { flestPoeng } from './skjerm-dynamisk.js';
 import { stillinger } from './nivagrupper.js';
 import { medPlass } from './teknikk.js';
 
@@ -68,12 +69,17 @@ function detaljer(id) {
   ${naa ? '<p class="dempet">Del 2 pågår. Resultatene kommer her når kvelden er ferdig.</p>' : ''}
   ${tilstand.admin && !naa ? `<div class="bunn"><button class="knapp fare" data-gjor="slettTrening" data-id="${esc(id)}">Slett treningen</button></div>` : ''}`;
 }
+/** Dynamisk Americano: hvem som fikk flest poeng i alle rundene til sammen. */
+function heleKvelden(o, r) {
+  const mest = o.dynamisk && flestPoeng(r);
+  return mest ? `<p class="dempet">Tabellen gjelder finalerundene. Flest poeng hele kvelden: ${esc(mest.ider.map(navn).join(' og '))}, ${mest.poeng}</p>` : '';
+}
 function resultater(o) {
   const { id } = o;
   if (o.sosial && !runder[id]) hent(id, async () => { runder[id] = await data.hentRunder(id); });
   const sosiale = runder[id]?.filter(r => r.sone === 'sosial');
   return `${o.niva ? del('niva', utenRating(o) ? 'Nivåspill, uten rating' : 'Nivåspill', (o.niva.resultat ?? []).map(r => (utenRating(o) ? rad(r.plass, r.id, '') : rad(r.plass, r.id, r.til, r.til - r.fra)))) : ''}
-  ${o.sosial ? (sosiale ? stillinger(sosiale, o).map(({ navn: gruppe, liste: l }) => del('sosial', gruppe ? `${sonenavn('sosial', o)}, ${gruppe.toLowerCase()}` : sonenavn('sosial', o), l.map(x => rad(x.plass, x.id, x.poeng)))).join('') : '<p class="laster">Henter …</p>') : ''}
+  ${o.sosial ? (sosiale ? stillinger(sosiale, o).map(({ navn: gruppe, liste: l }) => del('sosial', gruppe ? `${sonenavn('sosial', o)}, ${gruppe.toLowerCase()}` : sonenavn('sosial', o), l.map(x => rad(x.plass, x.id, x.poeng)))).join('') + heleKvelden(o, sosiale) : '<p class="laster">Henter …</p>') : ''}
   ${o.teknikk ? [...new Set((o.teknikk.resultat ?? []).map(r => r.ovelse))].map(ov => del('teknikk', `Teknikk: ${finn(OVELSER, ov).navn}`, o.teknikk.resultat.filter(r => r.ovelse === ov).map(r => rad(null, r.id, medPlass(o.teknikk.grupper?.find(g => g.ovelse === ov), r.slutt), r.til - r.fra)))).join('') || del('teknikk', 'Teknikk', []) : ''}
   ${o.test ? `<section class="stabel"><h2 class="testtekst">Ferdighetstest</h2><p class="dempet">${testnavn(o.tester)}. Resultatene ligger i profilen til hver spiller.</p>
     <ul class="stilling">${(o.test.grupper ?? []).flatMap(g => g.spillere).sort((a, b) => navn(a).localeCompare(navn(b), 'nb')).map(x => `<li>${tilstand.spillere.some(s => s.id === x) ? `<a class="lenketekst" href="#profiltester/${encodeURIComponent(x)}">${esc(navn(x))}</a>` : esc(navn(x))}</li>`).join('')}</ul></section>` : ''}`;

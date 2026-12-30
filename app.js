@@ -25,21 +25,22 @@ import { styr, styrValg } from './skjerm-styr.js';
 import { bytt, oppsett, endreValg } from './skjerm-endre.js';
 import { ovelser, ovelse, egentrening, velgovelser, ovelserValg } from './skjerm-ovelser.js';
 import { gaar, flytt, underveisValg } from './skjerm-underveis.js';
-import { live } from './skjerm-live.js';
+import { live, liveValg } from './skjerm-live.js';
 import { medAutoBaner } from './autobaner.js';
+import { startniva, finalen, dynamiskValg } from './skjerm-dynamisk.js';
 import { grupper, grupperValg } from './skjerm-grupper.js';
 import { folgMed } from './neste-runde.js';
-import { ryddPameldte, dagens, dagensKart } from './pamelding.js';
+import { alene, ryddPameldte, dagens, dagensKart } from './pamelding.js';
 import { samleKvelder, velgKveld, treningsdag } from './treninger.js';
 import { hentValgt, settValgt } from './lager.js';
 import { fordelt, del2, fase } from './deler.js';
 import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
 const app = document.getElementById('app');
-const skjermer = { hjem, dag, leggut, ny, flere, ukedag, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, kamper, styr, bytt, oppsett };
+const skjermer = { startniva, finalen, hjem, dag, leggut, ny, flere, ukedag, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, kamper, styr, bytt, oppsett };
 
 const valg = {
-  ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...ukeValg, ...poengValg, ...kamperValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg, ...underveisValg,
+  ...dynamiskValg, ...liveValg, ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...ukeValg, ...poengValg, ...kamperValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg, ...underveisValg,
   pin: () => dialog(`<h2>Lås opp admin</h2>
     <div><label for="pin">PIN med seks siffer</label><input id="pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></div>
     <button class="knapp hoved" type="submit">Lås opp</button>`, async f => {
@@ -61,7 +62,7 @@ function gjeldende() {
   try { return [navn, id && decodeURIComponent(id)]; } catch { return [navn]; }
 }
 // Sidene som gjelder én trening. Er flere lagt ut, går Tilbake til den treningen i stedet for forsiden.
-const DAGSIDER = new Set(['aktivitet', 'sosial', 'teknikk', 'meld', 'del2', 'fordel', 'pameldt', 'pameldte', 'meldflere', 'trening', 'baner', 'grupper', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'teknikkslutt', 'teknikkbytt', 'velgovelser', 'meldtest', 'testbane', 'testbytt', 'live', 'gaar', 'flytt', 'poeng', 'kamper', 'styr', 'bytt', 'oppsett']);
+const DAGSIDER = new Set(['aktivitet', 'sosial', 'teknikk', 'meld', 'del2', 'fordel', 'pameldt', 'pameldte', 'meldflere', 'trening', 'baner', 'grupper', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'teknikkslutt', 'teknikkbytt', 'velgovelser', 'meldtest', 'testbane', 'testbytt', 'live', 'gaar', 'flytt', 'poeng', 'kamper', 'styr', 'bytt', 'oppsett', 'startniva', 'finalen']);
 let sist = null, skjemaFor = null;
 
 function tegn() {
@@ -126,11 +127,11 @@ const rydd = () => {
   const { spillere: alle } = tilstand, t = tilstand, okt = lagret;
   t.kart = karter.get(okt?.id) ?? null;
   t.kart2 = karter.get(t.okt2?.id) ?? null;
-  t.pameldte = okt && t.kart && alle ? ryddPameldte(fordelt(okt, t.kart), alle, okt.delt) : null;
+  t.pameldte = okt && t.kart && alle ? ryddPameldte(fordelt(okt, t.kart), alle, alene(okt)) : null;
   t.okt = medAutoBaner(lagret, t.pameldte);
-  t.pameldte2 = t.okt2 && t.kart2 && t.pameldte ? ryddPameldte(del2(okt, t.okt2, t.pameldte, t.kart2), alle, t.okt2.delt) : null;
+  t.pameldte2 = t.okt2 && t.kart2 && t.pameldte ? ryddPameldte(del2(okt, t.okt2, t.pameldte, t.kart2), alle, alene(t.okt2)) : null;
   t.fase = fase(t.okt, t.okt2, t.pameldte ?? []);
-  for (const k of t.kvelder ?? []) k.pameldte = karter.has(k.okt.id) && alle ? ryddPameldte(fordelt(k.okt, karter.get(k.okt.id)), alle, k.okt.delt) : null;
+  for (const k of t.kvelder ?? []) k.pameldte = karter.has(k.okt.id) && alle ? ryddPameldte(fordelt(k.okt, karter.get(k.okt.id)), alle, alene(k.okt)) : null;
   tegn();
 };
 /** Setter treningen skjermene gjelder. Rundene hentes bare for den. */

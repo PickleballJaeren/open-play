@@ -304,6 +304,49 @@ test('i Nivå Americano må runden være trukket per gruppe', async () => {
   await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2, { delt: true })));
 });
 
+// ---------- Dynamisk Americano ----------
+const DYN = { faser: [3, 3, 3], poeng: [11, 13, 15] };
+test('Dynamisk Americano: bare admin setter opp formatet, og det må være gyldig', async () => {
+  await klargjor();
+  await assertFails(updateDoc(doc(spiller('a'), O), { dynamisk: DYN }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { dynamisk: DYN }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { dynamisk: { ...DYN, start: [{ id: 'aa', tall: 1200 }], juster: [{ id: 'aa', tall: -20, nr: 7 }] } }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { dynamisk: null }));
+  await assertFails(updateDoc(doc(admin(), O), { dynamisk: { ...DYN, poeng: [11, 13] } }));
+  await assertFails(updateDoc(doc(admin(), O), { dynamisk: { ...DYN, poeng: [11, 13, 99] } }));
+  await assertFails(updateDoc(doc(admin(), O), { dynamisk: { ...DYN, annet: 1 } }));
+});
+test('i Dynamisk Americano må runden ha en fase, og bare admin starter finalerundene', async () => {
+  const rydd2 = () => env.withSecurityRulesDisabled(c => deleteDoc(doc(c.firestore(), rst(2))));
+  await medRunde({ ...SPILLES, dynamisk: DYN }, { ...FERDIG, fase: 1 });
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2)));
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2, { fase: 3 })));
+  await assertSucceeds(setDoc(doc(spiller('a'), rst(2)), runde(2, { fase: 1 })));
+  await rydd2();
+  await assertSucceeds(setDoc(doc(admin(), rst(2)), runde(2, { fase: 3 })));
+  await rydd2();
+  await medRunde({ ...SPILLES, dynamisk: DYN }, { ...FERDIG, fase: 3 });
+  await assertSucceeds(setDoc(doc(spiller('a'), rst(2)), runde(2, { fase: 3 })));
+  await rydd2();
+  await medRunde(SPILLES, FERDIG);
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2, { fase: 1 })));
+  await assertSucceeds(setDoc(doc(spiller('a'), rst(2)), runde(2)));
+});
+test('siste ball: stillingen kan føres slik den er når nok baner er ferdige', async () => {
+  const tre = [4, 5, 6].map(bane => ({ bane, a: ['aa', 'bb'], b: ['cc', 'dd'] })), en = { 4: { a: 9, b: 6 } }, to = { ...en, 5: { a: 8, b: 7 } };
+  const sett = (resultat, mer = { fase: 1 }, okt_ = { dynamisk: DYN }) => medRunde({ ...SPILLES, ...okt_ }, { kamper: tre, resultat, ...mer });
+  const forer = (resultat, sist) => updateDoc(doc(spiller('a'), rst(1)), { resultat, sist });
+  await sett(en);
+  await assertFails(forer({ ...en, 5: { a: 3, b: 2 } }, '5'));
+  await sett(to);
+  await assertFails(forer({ ...to, 6: { a: 12, b: 6 } }, '6'));
+  await assertSucceeds(forer({ ...to, 6: { a: 3, b: 2 } }, '6'));
+  await sett(to, { fase: 3 });
+  await assertFails(forer({ ...to, 6: { a: 3, b: 2 } }, '6'));
+  await sett(to, {}, {});
+  await assertFails(forer({ ...to, 6: { a: 3, b: 2 } }, '6'));
+});
+
 // ---------- Slette og nullstille ----------
 test('spillere slettes for godt bare av admin, og bare når de er fjernet først', async () => {
   await env.withSecurityRulesDisabled(async c => {

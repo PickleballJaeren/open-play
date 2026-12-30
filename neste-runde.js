@@ -6,6 +6,7 @@ import { sonenavn, datotekst } from './pamelding.js';
 import { numreI } from './autobaner.js';
 import { erFerdig } from './runde.js';
 import { trekkRunde } from './americano.js';
+import { trekkDynamisk, faseFor } from './dynamisk.js';
 import { trekkGrupper, gruppehindring } from './nivagrupper.js';
 import { nesteNiva, ratingTil } from './nivaspill.js';
 import { annenStartet } from './treninger.js';
@@ -34,8 +35,22 @@ export function trekk(sone, grupper = tilstand.okt?.grupper) {
   const { format } = tilstand.okt;
   return sone === 'niva'
     ? nesteNiva(med(sone), runderI(sone), baner(sone), { poeng: format.poengNiva, format: format.niva, rating })
+    : tilstand.okt.dynamisk ? trekkDynamisk(med(sone), runderI(sone), baner(sone), tilstand.okt.dynamisk, rating)
     : tilstand.okt.delt ? trekkGrupper(med(sone), runderI(sone), baner(sone), format.poengSosial, grupper)
     : trekkRunde(med(sone), runderI(sone), baner(sone), format.poengSosial);
+}
+
+/**
+ * Hvorfor neste runde ikke starter av seg selv: 'slutt' når runden er den siste, eller 'finale' når admin skal se på banene
+ * før finalerundene i Dynamisk Americano. Ellers null. Mens runden pågår, er det bare 'slutt' som er bestemt (naa = true gir svaret på forhånd).
+ */
+export function stopp(sone, naa = false) {
+  const { okt } = tilstand, r = runderI(sone).at(-1);
+  if (!r || okt?.[sone]?.status !== 'spiller') return null;
+  if (okt[sone].siste) return 'slutt';
+  if (sone !== 'sosial' || !okt.dynamisk) return null;
+  const neste = faseFor(okt.dynamisk, r.nr + 1);
+  return !neste ? 'slutt' : neste === 3 && r.fase !== 3 && (naa || erFerdig(r)) ? 'finale' : null;
 }
 
 /** Stopper starten når en annen trening er startet og ikke avsluttet. */
@@ -67,7 +82,7 @@ export function folgMed() {
   const { okt } = tilstand;
   for (const [sone, u] of Object.entries(ur)) {
     const r = runderI(sone).at(-1);
-    if (!r || okt?.[sone]?.status !== 'spiller' || okt[sone].siste || !erFerdig(r) || hindring(sone)) { u.pa = null; continue; }
+    if (!r || okt?.[sone]?.status !== 'spiller' || stopp(sone) || !erFerdig(r) || hindring(sone)) { u.pa = null; continue; }
     const n = `${okt.id}/${r.id}/${JSON.stringify(Object.keys(r.resultat).sort().map(k => [k, r.resultat[k].a, r.resultat[k].b]))}`;
     if (n === u.pa) continue;
     u.pa = n;

@@ -10,6 +10,7 @@
 // En påmelding kan da ha sone 'kommer': spilleren er med, men har ikke fått eller valgt aktivitet ennå.
 // I del 2 lagres bare det noen velger selv. De andre fortsetter med det samme som i del 1.
 import { SONER, OVELSER, finn, tell, medMakker, sonenavn, utenRating, TELLER_IKKE } from './pamelding.js';
+import { dynamiskFeil } from './dynamisk.js';
 import { testplan } from './tester.js';
 
 export const KOMMER = 'kommer';
@@ -85,11 +86,12 @@ export function planinfo(o) {
   if (o.soner.length > 1) return `Spillerne fordeles på aktivitetene${utenRating(o) ? '. Nivåspill teller ikke på ratingen' : ''}`;
   if (o.soner[0] === 'test') return testplan(o);
   if (etterTabell(o)) return 'Tabellen i del 1 avgjør nivået ditt';
+  if (o.dynamisk && o.soner[0] === 'sosial') return 'Starter blandet og blir jevnere for hver runde';
   if (utenRating(o)) return TELLER_IKKE;
   return o.soner[0] === 'teknikk' ? finn(OVELSER, o.ovelser[0])?.navn ?? '' : '';
 }
 /** Endres denne, har planen endret seg på en måte spillerne bør få vite om. */
-export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}/${o.antallTester ?? ''}` : ''}${o.soner.includes('sosial') && o.delt ? '/delt' : ''}${etterTabell(o) ? '/del1' : ''}${o.utenRating && o.soner.includes('niva') ? '/utenrating' : ''}` : 'fri');
+export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}/${o.antallTester ?? ''}` : ''}${o.soner.includes('sosial') && o.delt ? '/delt' : ''}${o.soner.includes('sosial') && o.dynamisk ? '/dynamisk' : ''}${etterTabell(o) ? '/del1' : ''}${o.utenRating && o.soner.includes('niva') ? '/utenrating' : ''}` : 'fri');
 
 /** Bestemmer tabellen fra del 1 nivåene i denne delen? */
 export const etterTabell = o => !!o?.delt && o.soner.includes('sosial') && o.etter === 'del1';
@@ -97,6 +99,7 @@ export const etterTabell = o => !!o?.delt && o.soner.includes('sosial') && o.ett
 /** null når delen er i orden, ellers en forklaring til admin. */
 export function planfeil(o) {
   if (o.soner.includes('test') && !o.tester?.length) return 'Velg minst én test i Ferdighetstest.';
+  if (o.dynamisk && dynamiskFeil(o.dynamisk)) return dynamiskFeil(o.dynamisk);
   if (!bestemt(o)) return !o.soner.length ? 'Velg minst én aktivitet.' : o.soner.includes('teknikk') && !o.ovelser.length ? 'Velg minst én kategori i Teknikk.' : null;
   return o.soner.includes('teknikk') && o.ovelser.length !== 1 ? 'Velg hvilken kategori alle skal gjøre i Teknikk.' : null;
 }

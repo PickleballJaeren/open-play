@@ -4,9 +4,10 @@ import { tilstand } from './tilstand.js';
 import { kortenavn } from './navn.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { poenglenke } from './skjerm-bane.js';
-import { NAVN, runderI, sekunder, nedtelling, hindring } from './neste-runde.js';
+import { NAVN, runderI, sekunder, nedtelling, hindring, stopp } from './neste-runde.js';
 import { alle, res, resultattekst } from './runde.js';
 import { banerI } from './nivaspill.js';
+import { sisteBall, teller, fasestrek } from './skjerm-dynamisk.js';
 import { gruppeAv, gruppenavn } from './nivagrupper.js';
 
 /** Aktivitetene som har kamper å føre nå. */
@@ -28,7 +29,7 @@ export function visSist() {
 function rad(r, k, kort, foran = '') {
   const x = res(r, k), id = idTil(r, k), par = ider => esc(og(ider.map(i => kort.get(navn(i)))));
   return `<a class="valg kamprad ${x ? 'fort' : ''} ${sist?.lagret && sist.id === id ? 'nyfort' : ''}" href="${poenglenke(r, k)}" data-kamp="${esc(id)}">${foran}<span class="vokser">${par(k.a)} <span class="dempet liten">mot</span> ${par(k.b)}${k.hviler ? `<br><span class="dempet liten">${esc(kort.get(navn(k.hviler)))} hviler</span>` : ''}</span>
-    ${x ? `<span class="${x.strok ? 'liten' : 'tall'}">${resultattekst(x)}</span>` : `<span class="lenketekst">Før</span>${ikon('videre')}`}</a>`;
+    ${x ? `<span class="${x.strok ? 'liten' : 'tall'}">${resultattekst(x)}${teller(r, k) ? `<small>${teller(r, k)}</small>` : ''}</span>` : `<span class="lenketekst">Før</span>${ikon('videre')}`}</a>`;
 }
 
 /** Nivåspill: kampene under banen sin. Er alle på banen ført, står banen på én linje til admin åpner den. */
@@ -49,9 +50,10 @@ function americano(r, kort) {
 
 function status(sone, r) {
   const n = r.kamper.filter(k => !res(r, k)).length;
-  if (n) return `<p>${n === 1 ? 'Én kamp' : `${n} kamper`} mangler resultat. Trykk på en kamp for å føre eller rette den.</p>`;
+  if (n) return `${sisteBall(r)}<p>${n === 1 ? 'Én kamp' : `${n} kamper`} mangler resultat. Trykk på en kamp for å føre eller rette den.</p>`;
   if (sekunder(sone) !== null) return `<section class="plakat ${sone}"><strong>Alle kampene er ført. Runde ${r.nr + 1} om</strong><span class="plakattittel">${nedtelling(sone)} sek</span></section>`;
-  return `<p class="kort">${tilstand.okt[sone].siste ? 'Det var siste runde. Avslutt aktiviteten under Rediger når dere er klare.' : esc(hindring(sone) ?? 'Runden er ferdig.')}</p><a class="knapp" href="#styr/${sone}">Rediger</a>`;
+  if (stopp(sone) === 'finale') return '<p class="kort">Alle kampene er ført. Finalerundene venter på deg.</p><a class="knapp hoved" href="#finalen">Se banene og start finalerundene</a>';
+  return `<p class="kort">${stopp(sone) === 'slutt' ? 'Det var siste runde. Avslutt aktiviteten under Rediger når dere er klare.' : esc(hindring(sone) ?? 'Runden er ferdig.')}</p><a class="knapp" href="#styr/${sone}">Rediger</a>`;
 }
 
 export function kamper() {
@@ -65,7 +67,7 @@ export function kamper() {
   return `${topp('Før poeng', flere ? soner.map(s => NAVN[s]).join(' og ') : tittel(soner[0]), '#styr')}
   ${soner.map(s => {
     const r = runderI(s).at(-1);
-    return `${flere ? `<h2 class="${s}tekst">${tittel(s)}</h2>` : ''}${status(s, r)}${s === 'niva' ? niva(r, kort) : americano(r, kort)}
+    return `${flere ? `<h2 class="${s}tekst">${tittel(s)}</h2>` : ''}${s === 'sosial' && okt.dynamisk ? fasestrek(r) : ''}${status(s, r)}${s === 'niva' ? niva(r, kort) : americano(r, kort)}
     ${r.hviler.length ? `<p class="dempet liten">${s === 'niva' ? 'Venter' : 'Hviler'}: ${esc(og(r.hviler.map(id => kort.get(navn(id)))))}</p>` : ''}
     ${r.nr > 1 ? `<a class="knapp" href="#${s === 'niva' ? 'nivaresultat' : 'stilling'}">Rett en tidligere runde${flere ? ` i ${NAVN[s]}` : ''}</a>` : ''}`;
   }).join('')}`;

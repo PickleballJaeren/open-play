@@ -68,9 +68,18 @@ service cloud.firestore {
           && s.get('resultat', []) is list && s.get('grupper', []) is list
           && s.status in ['spiller', 'ferdig'] && s.siste is bool && s.get('utenRating', false) is bool);
       }
+      // Dynamisk Americano: antall runder og poeng i de tre fasene, startnivåene admin har satt, og flyttingene før finalerundene.
+      function gyldigDynamisk(d) {
+        return d == null || (d is map && d.keys().hasOnly(['faser', 'poeng', 'start', 'juster']) && d.keys().hasAll(['faser', 'poeng'])
+          && d.faser is list && d.faser.size() == 3 && d.faser[0] is int && d.faser[1] is int && d.faser[2] is int
+          && d.faser[0] >= 1 && d.faser[1] >= 1 && d.faser[2] >= 1 && d.faser[0] + d.faser[1] + d.faser[2] <= 15
+          && d.poeng is list && d.poeng.size() == 3 && d.poeng[0] is int && d.poeng[1] is int && d.poeng[2] is int
+          && d.poeng[0] >= 5 && d.poeng[0] <= 50 && d.poeng[1] >= 5 && d.poeng[1] <= 50 && d.poeng[2] >= 5 && d.poeng[2] <= 50
+          && d.get('start', []) is list && d.get('start', []).size() <= 100 && d.get('juster', []) is list && d.get('juster', []).size() <= 100);
+      }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr', 'etter', 'tabell', 'utenRating'])) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr', 'etter', 'tabell', 'utenRating', 'dynamisk'])) && o.keys().hasAll(felter)
           && o.get('antallTester', 1) is int && o.get('antallTester', 1) >= 1 && o.get('antallTester', 1) <= 4
           // utelatt: øvelsene i Teknikk som admin har krysset bort. Se ovelsesbank.js.
           && o.get('utelatt', []) is list && o.get('utelatt', []).size() <= 40
@@ -82,6 +91,7 @@ service cloud.firestore {
           && o.get('etter', 'allround') in ['allround', 'del1'] && o.get('tabell', []) is list && o.get('tabell', []).size() <= 100
           // utenRating: Nivåspill teller ikke på ratingen.
           && o.get('utenRating', false) is bool
+          && gyldigDynamisk(o.get('dynamisk', null))
           && gyldigStatus(o.get('sosial', null)) && gyldigStatus(o.get('niva', null)) && gyldigStatus(o.get('teknikk', null)) && gyldigStatus(o.get('test', null))
           // reset og drive, og testene dink, volley og shot, finnes i treninger fra før versjon 14.
           && o.get('tester', []) is list && o.get('tester', []).hasOnly(['drop', 'crosscourt', 'block', 'grunnslag', 'dink', 'volley', 'shot'])
@@ -154,9 +164,22 @@ service cloud.firestore {
           let f = get(/databases/$(database)/documents/klubber/$(klubbId)/okter/$(oktId)/runder/$(sone + '-' + string(nr - 1))).data;
           return f.resultat.size() == f.kamper.size();
         }
+        function rundeFase(sone, nr) {
+          return get(/databases/$(database)/documents/klubber/$(klubbId)/okter/$(oktId)/runder/$(sone + '-' + string(nr))).data.get('fase', 0);
+        }
+        // I Dynamisk Americano har runden en fase. Eldre versjoner av appen kan ikke formatet. Den første finalerunden starter admin.
+        function gyldigFase(r) {
+          return r.sone == 'sosial' && okt().get('dynamisk', null) != null
+            ? r.get('fase', 0) in [1, 2, 3] && (r.fase != 3 || erAdmin(klubbId) || rundeFase('sosial', r.nr - 1) == 3)
+            : !('fase' in r);
+        }
+        // Når så mange baner er ferdige, stopper resten etter ballvekslingen. Den samme regelen står i runde.js.
+        function kanStoppes(r) {
+          return r.get('fase', 3) < 3 && (3 * r.resultat.size() >= 2 * r.kamper.size() || (r.kamper.size() == 5 && r.resultat.size() >= 3));
+        }
         function gyldigRunde(r) {
           let felter = ['sone', 'nr', 'poeng', 'kamper', 'hviler', 'resultat', 'sist', 'opprettet'];
-          return r.keys().hasOnly(felter.concat(['format', 'delt', 'summer'])) && r.keys().hasAll(felter)
+          return r.keys().hasOnly(felter.concat(['format', 'delt', 'summer', 'fase'])) && r.keys().hasAll(felter)
             && r.sone in ['sosial', 'niva'] && r.nr is int && r.nr >= 1 && rundeId == r.sone + '-' + string(r.nr)
             && r.get('format', 'poeng') in ['poeng', 'best3']
             && r.poeng is int && r.poeng >= 5 && r.poeng <= 50
@@ -176,13 +199,14 @@ service cloud.firestore {
                 && r.games is list && r.games.size() == r.a + r.b
               : r.keys().hasOnly(['a', 'b'])
                 // summer: når admin har endret poengene midt i runden, er flere summer i bruk.
-                && (r.a + r.b == ny.poeng || r.a + r.b in ny.get('summer', []) || (ny.sone == 'niva' && r.a + r.b == math.round(ny.poeng * 0.6))));
+                && (r.a + r.b == ny.poeng || (kanStoppes(gammel) && r.a + r.b < ny.poeng) || r.a + r.b in ny.get('summer', []) || (ny.sone == 'niva' && r.a + r.b == math.round(ny.poeng * 0.6))));
         }
 
         allow read: if innlogget() && kjentKlubb(klubbId);
         allow create: if spilles(request.resource.data.sone) && gyldigRunde(request.resource.data)
           // I Nivå Americano må runden være trukket per gruppe. Eldre versjoner av appen kan ikke det.
           && request.resource.data.get('delt', false) == (request.resource.data.sone == 'sosial' && okt().get('delt', false))
+          && gyldigFase(request.resource.data)
           && request.resource.data.opprettet == request.time && request.resource.data.resultat.size() == 0
           && (request.resource.data.nr == 1 ? erAdmin(klubbId) : forrigeFerdig(request.resource.data.sone, request.resource.data.nr));
         allow update: if gyldigRunde(request.resource.data)

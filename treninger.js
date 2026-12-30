@@ -1,6 +1,7 @@
 // Ren logikk for flere treninger samtidig, og for å kopiere tidligere treninger. Ingen DOM og ingen database.
 import { lokalDato, nesteDato, dagens } from './pamelding.js';
 import { TESTER } from './tester.js';
+import { planDynamisk } from './dynamisk.js';
 import { erStartet } from './deler.js';
 
 /** Datoen i dag. En trening som varer over midnatt, hører til kvelden før, så dagen skifter klokken seks. */
@@ -40,6 +41,7 @@ export const tomPlan = () => ({ valg: 'admin', soner: [], delt: false, ovelser: 
 const planAv = o => ({
   valg: o.valg ?? 'fri', soner: o.soner, delt: !!o.delt && o.soner.includes('sosial'), ovelser: o.soner.includes('teknikk') ? o.ovelser : [],
   tester: o.soner.includes('test') ? o.tester ?? [] : [], ...(o.soner.includes('test') ? { antallTester: o.antallTester ?? TESTER.length } : {}),
+  ...(o.dynamisk && o.soner.includes('sosial') ? { dynamisk: planDynamisk(o.dynamisk) } : {}),
 });
 
 /**

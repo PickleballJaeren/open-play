@@ -5,6 +5,7 @@ import { hentMeg, hentPlan, settPlan } from './lager.js';
 import { data } from './data.js';
 import { synligeBaner, laasBaner } from './autobaner.js';
 import { SONER, MAATER, OVELSER, sonenavn, finn, datotekst, klokke, tell, foreslaBaner, banetekst, sumBaner, opptatt, medMakker, utenRating, TELLER_IKKE } from './pamelding.js';
+import { slikBlirKvelden } from './skjerm-dynamisk.js';
 import { deltabell } from './nivagrupper.js';
 import { KOMMER, bestemt, standard, egetValg, laaste, erStartet, ikkeStartet, plantekst, planinfo, planmerke, foreslaFordeling, etterTabell } from './deler.js';
 import { navn, og, valgtekst, makkerkort, velgSpiller, stopp } from './skjerm-pamelding.js';
@@ -44,7 +45,7 @@ function delvalg(d) {
   return REKKE.filter(s => okt.soner.includes(s.id)).map(s => {
     const pa = v?.sone === s.id, ovelser = OVELSER.filter(o => okt.ovelser.includes(o.id)), { andre } = pa && medMakker(s.id) ? finn(MAATER, v.maate) : {};
     return `<button class="valg delsone ${s.id}" data-gjor="delSone" data-del="${d}" data-id="${s.id}" aria-pressed="${pa}"><strong class="vokser ${s.id}tekst">${sonenavn(s.id, okt)}</strong><span class="dempet liten">${pameldte.filter(p => p.sone === s.id).length} ${d === 2 ? 'valgt' : 'påmeldt'}</span></button>
-    ${pa && s.id === 'niva' && utenRating(okt) ? `<p class="liten undervalg">${TELLER_IKKE}.</p>` : ''}${pa && s.id === 'sosial' && okt.delt ? `<p class="liten undervalg">Du møter spillere på omtrent ditt eget nivå, og melder deg på alene.${etterTabell(okt) ? ' Tabellen i del 1 avgjør nivået ditt.' : ''}</p>` : pa && medMakker(s.id) ? `<div class="stabel undervalg">${s.id === 'test' ? `<p class="liten">${testplan(okt)}</p>` : ''}<div class="velger ${s.id === 'test' || maater(v.maate).length < 3 ? 'to' : ''}" role="group" aria-label="Hvem vil du være sammen med?">${(s.id === 'test' ? ['miks', 'venn'] : maater(v.maate).map(m => m.id)).map(m => `<button data-gjor="delMaate" data-del="${d}" data-id="${m}" aria-pressed="${v.maate === m}">${{ miks: s.id === 'test' ? 'Finn en til meg' : 'Miks meg', venn: 'Med en venn', fire: 'Fast med fire' }[m]}</button>`).join('')}</div>
+    ${pa && s.id === 'niva' && utenRating(okt) ? `<p class="liten undervalg">${TELLER_IKKE}.</p>` : ''}${pa && s.id === 'sosial' && okt.dynamisk ? `<div class="stabel undervalg">${slikBlirKvelden(okt.dynamisk)}</div>` : pa && s.id === 'sosial' && okt.delt ? `<p class="liten undervalg">Du møter spillere på omtrent ditt eget nivå, og melder deg på alene.${etterTabell(okt) ? ' Tabellen i del 1 avgjør nivået ditt.' : ''}</p>` : pa && medMakker(s.id) ? `<div class="stabel undervalg">${s.id === 'test' ? `<p class="liten">${testplan(okt)}</p>` : ''}<div class="velger ${s.id === 'test' || maater(v.maate).length < 3 ? 'to' : ''}" role="group" aria-label="Hvem vil du være sammen med?">${(s.id === 'test' ? ['miks', 'venn'] : maater(v.maate).map(m => m.id)).map(m => `<button data-gjor="delMaate" data-del="${d}" data-id="${m}" aria-pressed="${v.maate === m}">${{ miks: s.id === 'test' ? 'Finn en til meg' : 'Miks meg', venn: 'Med en venn', fire: 'Fast med fire' }[m]}</button>`).join('')}</div>
       ${d === 1 && s.id === 'sosial' && etterTabell(tilstand.okt2) ? '<p class="liten">Tabellen avgjør nivået ditt i del 2.</p>' : ''}
       ${Array.from({ length: andre }, (_, i) => `<button class="valg ${v.med[i] ? '' : 'tom'}" data-gjor="delMed" data-del="${d}" data-id="${i}"><span class="vokser">${v.med[i] ? esc(navn(v.med[i])) : 'Velg spiller'}</span>${v.med[i] ? '<span class="dempet">Bytt</span>' : ''}</button>`).join('')}</div>` : ''}
     ${pa && s.id === 'teknikk' && ovelser.length > 1 ? `<div class="fliser undervalg" role="group" aria-label="Kategori">${ovelser.map(o => `<button class="flis teknikkflis" data-gjor="delOvelse" data-del="${d}" data-id="${o.id}" aria-pressed="${v.ovelse === o.id}">${o.navn}${valgt.spiller === hentMeg() && minTest(o.id)?.anbefalt ? '<small>Anbefalt for deg</small>' : ''}</button>`).join('')}</div>` : ''}`;
@@ -125,12 +126,13 @@ export function pameldtDelt(min) {
   const { okt, okt2, admin, fase } = tilstand, plakat = (d, o, p) => {
     if (!p || p.sone === KOMMER) return `<section class="kort plan"><strong>${d ? `Del ${d}: ` : ''}${bestemt(o) ? plantekst(o) : 'Du har ikke valgt ennå'}</strong>${under(o)}</section>`;
     const b = banetekst(synligeBaner(o)[p.sone]);
-    return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${sonenavn(p.sone, o)}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'test' ? testplan(o) : p.sone === 'sosial' ? (etterTabell(o) ? 'Tabellen i del 1 avgjør nivået ditt' : o.delt ? 'Du møter spillere på ditt nivå' : 'Miks meg') : `Du får bane etter rating${utenRating(o) ? `. ${TELLER_IKKE}` : ''}`].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
+    return `<section class="plakat delplakat ${p.sone}">${d ? `<strong>Del ${d}</strong>` : ''}<div class="plakattittel">${sonenavn(p.sone, o)}</div><strong>${esc([p.med.length ? `Med ${og(p.med.map(navn))}` : p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'test' ? testplan(o) : p.sone === 'sosial' ? (etterTabell(o) ? 'Tabellen i del 1 avgjør nivået ditt' : o.dynamisk ? 'Kampene blir jevnere for hver runde' : o.delt ? 'Du møter spillere på ditt nivå' : 'Miks meg') : `Du får bane etter rating${utenRating(o) ? `. ${TELLER_IKKE}` : ''}`].filter(Boolean).join('. '))}</strong>${b ? `<span>${b}</span>` : ''}</section>`;
   };
   const kan = okt2 ? ((okt.apen || admin) && !bestemt(okt)) || ((okt2.apen || admin) && !bestemt(okt2)) : false;
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
   ${okt.del === 2 ? '' : plakat(okt2 ? 1 : 0, okt, min)}${okt2 ? plakat(2, okt2, i2(min.id)) : okt.del === 2 ? plakat(2, okt, min) : ''}
   ${makkerkort(min)}
+  ${[okt, okt2].filter(o => o?.dynamisk && (o === okt ? min : i2(min.id))?.sone === 'sosial').map(o => `<h2>Slik blir ${okt2 ? `del ${o === okt ? 1 : 2}` : 'kvelden'}</h2>${slikBlirKvelden(o.dynamisk)}`).join('')}
   ${okt2 && fase === 'del1' ? `<section class="kort stabel"><h3>Slik blir det</h3><p>Når del 1 er ferdig, viser appen deg hva du skal i del 2. ${bestemt(okt2) ? 'Du trenger ikke gjøre noe selv.' : 'Du kan ombestemme deg i pausen.'}</p></section>` : ''}
   ${okt2 || okt.del === 2 ? (fase === 'del1' ? '' : '<a class="knapp hoved" href="#del2">Gå til del 2</a>') : ''}
   <a class="knapp" href="#pameldte">Se hvem som kommer</a>
@@ -344,7 +346,7 @@ export const delerValg = {
       tilstand.pameldte2.forEach(({ id, sone, maate, ovelse, med }) => { kart[id] = { sone, maate, ovelse, med }; });
       const fordeling = foreslaBaner(tell(tilstand.pameldte2), okt.baner);
       // Tabellen følger med til del 2, så nivåene kan settes etter den uten å lese del 1 på nytt.
-      const tabell = okt.sosial && !okt.delt && okt2.delt ? deltabell(runderI('sosial')) : [];
+      const tabell = okt.sosial && !okt.delt && !okt.dynamisk && okt2.delt ? deltabell(runderI('sosial')) : [];
       await data.startDel2(okt.id, okt2.id, kart, { fordeling: null, format: tilstand.okt.format, baner: tilstand.okt.baner, ...(tabell.length ? { tabell } : {}) });
       location.hash = '#styr';
       if (knapp?.value !== 'start') { toast('Del 2 er klar. Start aktivitetene når banene er i orden.'); return; }

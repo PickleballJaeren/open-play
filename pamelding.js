@@ -16,11 +16,14 @@ export const SONER = [
   { id: 'test', navn: 'Ferdighetstest', tekst: 'To og to tar testene sammen. Resultatet kommer i Min utvikling, og påvirker ikke ratingen.' },
 ];
 /** Navnet på aktiviteten i denne treningen. Er Americano delt i nivåer, heter den Nivå Americano (nivagrupper.js). */
-export const sonenavn = (sone, okt) => (sone === 'sosial' && okt?.delt ? 'Nivå Americano' : finn(SONER, sone).navn);
+export const sonenavn = (sone, okt) => (sone === 'sosial' && okt?.dynamisk ? 'Dynamisk Americano' : sone === 'sosial' && okt?.delt ? 'Nivå Americano' : finn(SONER, sone).navn);
+/** I Nivå Americano og Dynamisk Americano er alle påmeldt alene, for der bestemmer appen hvem som spiller sammen. */
+export const alene = okt => !!(okt?.delt || okt?.dynamisk);
 /** Teller ikke Nivåspill på ratingen? Når det er avsluttet, gjelder det som ble lagret da. */
 export const utenRating = okt => !!(okt?.niva?.status === 'ferdig' ? okt.niva.utenRating : okt?.utenRating && okt.soner.includes('niva'));
 export const TELLER_IKKE = 'Teller ikke på ratingen';
 export const sonetekst = (sone, okt) => (sone === 'niva' && utenRating(okt) ? finn(SONER, sone).tekst.replace('Gir rating', TELLER_IKKE)
+  : sone === 'sosial' && okt?.dynamisk ? 'Starter blandet og blir jevnere for hver runde. Vinneren kåres i finalerundene. Du melder deg på alene.'
   : sone === 'sosial' && okt?.delt ? 'Americano mot spillere på omtrent ditt eget nivå. Du melder deg på alene, og får ny makker i hver kamp.' : finn(SONER, sone).tekst);
 /** Aktivitetene der du kan velge hvem du er sammen med. */
 export const medMakker = sone => sone === 'sosial' || sone === 'test';
