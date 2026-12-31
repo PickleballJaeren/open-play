@@ -254,12 +254,15 @@ function etterSlutt(tittel = 'Takk for i kveld!', band = 0) {
   }
   if (okt.teknikk) ut.push({ sone: 'teknikk', tittel: NAVN.teknikk, hoder: ['Bane', 'Rating'], liste: (okt.teknikk.resultat ?? []).map(r => ({ plass: '', id: r.id, tall: medPlass(okt.teknikk.grupper?.find(g => g.ovelse === r.ovelse), r.slutt), diff: r.til - r.fra })) });
   const mest = okt.dynamisk && okt.sosial ? flestPoeng(runderI('sosial')) : null;
-  const med = ut.filter(x => x.liste.length), tekst = [mest ? 'Poeng i finalerundene.' : '', likt ? 'Står noen likt, avgjør poengene fra hele kvelden.' : '', skjult ? 'Hele tabellen ligger i appen.' : '', okt.test ? `${NAVN.test}: Resultatet ditt ligger under Min utvikling i appen.` : ''].filter(Boolean).join(' ');
-  const test = tekst || mest ? `<p class="tvforklar tvfot"><span>${tekst}</span>${mest ? `<span>Flest poeng hele kvelden: <strong>${mest.ider.map(id => n(id)).join(' og ')}, ${mest.poeng}</strong></span>` : ''}</p>` : '';
+  const med = ut.filter(x => x.liste.length), tekst = [mest ? 'Poeng i finalerundene.' : '', likt ? 'Ved likhet avgjør poengene fra hele kvelden.' : '', skjult ? 'Hele tabellen ligger i appen.' : '', okt.test ? `${NAVN.test}: Resultatet ditt ligger under Min utvikling i appen.` : ''].filter(Boolean).join(' ');
+  // Får ikke begge tekstene plass ved siden av hverandre, står de på hver sin linje, og en lang linje får mindre skrift.
+  const kveld = mest ? `${mest.ider.map(id => kortnavn(navn(id))).join(' og ')}, ${mest.poeng}` : '', FLEST = 'Flest poeng hele kvelden: ', bredde = t => t.length * 0.55;
+  const to = !!(tekst && mest) && 1.7 * (bredde(tekst) + bredde(FLEST + kveld)) + 2 > 95.8, fot = Math.min(1.7, 95.8 / Math.max(1, bredde(tekst), bredde(FLEST + kveld)));
+  const test = tekst || mest ? `<p class="tvforklar tvfot ${to ? 'tvto' : ''}" style="--f:${fot.toFixed(2)}"><span>${tekst}</span>${mest ? `<span>${FLEST}<strong>${esc(kveld)}</strong></span>` : ''}</p>` : '';
   const bare = med.length && med.every(x => x.sone === 'sosial'), alene = bare && med.length === 1 && med[0].nivaa < 0, vinnere = alene ? med[0].liste.filter(x => x.kl === 'vinner').length : 0;
-  const hode = `<h2 class="tvtid">${bare ? `<span class="tv-sosial tvfarge">${sonenavn('sosial', okt)}:</span> ` : ''}${tittel}</h2>`, h = plass - (test ? 3.4 : 0);
+  const hode = `<h2 class="tvtid">${bare ? `<span class="tv-sosial tvfarge">${sonenavn('sosial', okt)}:</span> ` : ''}${tittel}</h2>`, h = plass - (to ? 5.6 : test ? 3.4 : 0);
   if (vinnere && vinnere < 4 && med[0].liste.length - vinnere < 9) return `${hode}${pallvisning(med[0].liste, h)}${test}`;
-  if (!med.length) return `${hode}${test.replace('tvforklar tvfot', 'tvmidt')}`;
+  if (!med.length) return `${hode}${test.replace(/tvforklar tvfot */, 'tvmidt')}`;
   const { rad, skrift: f, kolonner } = fordelResultat(med.map(x => x.liste), h - 6.6, 96.9 - 2 * med.length, med.map(x => radbredde(x.liste)), bare ? { rad: 6, skrift: 3 } : undefined);
   return `${hode}<div class="tvresultater" style="--r:${rad.toFixed(2)};--f:${f.toFixed(2)}">${med.map((x, i) => `<section class="tv-${x.sone} ${x.nivaa >= 0 ? `tv-nivaa${x.nivaa}` : ''}" style="flex:${kolonner[i].length}"><h2>${x.tittel}</h2><div class="tvresultat">${kolonner[i].map(k => `<ol><li class="tvhoder"><span></span>${x.hoder.map((t, j) => `<b class="${j ? 'tvdiff' : ''}">${t}</b>`).join('')}</li>${k.map(y => poengrad(y)).join('')}</ol>`).join('')}</div></section>`).join('')}</div>${test}`;
 }
