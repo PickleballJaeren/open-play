@@ -46,12 +46,12 @@ Reglene har egne tester som må kjøres mot Firebase sin testdatabase. Kjør det
 npm run test:regler
 ```
 
-Alle 43 testene skal bestå (`pass 43`, `fail 0`). Testene krever Java.
+Alle 44 testene skal bestå (`pass 44`, `fail 0`). Testene krever Java.
 
 ### 5. Prøv appen
 - Linjen «Prøvemodus» skal være borte.
 - Legg inn deg selv på mobilen, og sjekk at navnet dukker opp på en annen enhet.
-- Trykk på hengelåsen, skriv feil PIN og så riktig PIN.
+- Trykk «Mer» og «Admin», skriv feil PIN og så riktig PIN.
 - Åpne **Spillere**, og sett startnivå på en spiller.
 
 ## Når koden endres
@@ -93,8 +93,10 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Føre, rette, avslutte, bytte om og bytte ut, felles (testet) | `runde.js` |
 | Endre banene: bytte ut, bytte plass, flytte, og justere runde 1 før start | `skjerm-endre.js` |
 | Flere treninger samtidig, og kopier av tidligere treninger (testet) | `treninger.js` |
-| Legge ut én eller flere treninger | `skjerm-uke.js` |
-| Styr treningen: alt admin gjør med én trening | `skjerm-styr.js` |
+| Legge ut én eller flere treninger, og de faste oppsettene | `skjerm-uke.js` |
+| Forsiden, og Mer | `skjerm-hjem.js` |
+| Banen din og resultatet ditt på forsiden, og Alle banene | `skjerm-naa.js` |
+| Styr treningen: én linje per aktivitet, siden til hver av dem, og Innstillinger | `skjerm-styr.js` |
 | Før poeng: alle kampene samlet for admin | `skjerm-kamper.js` |
 | Regler for todelte treninger (testet) | `deler.js` |
 | Todelt trening: påmelding, pausen, fordeling og start av del 2 | `skjerm-deler.js` |

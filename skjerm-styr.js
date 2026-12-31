@@ -1,26 +1,24 @@
 // Admin: alt som gjelder én trening, og styringen av Sosial Americano og Nivåspill.
-// #styr viser det som skal gjøres nå øverst, og så resten av treningen. #styr/sosial og #styr/niva har alle valgene for én aktivitet.
-import { esc, topp, toast, dialog, ikon, lagre, brukerfeil } from './ui.js';
+// #styr viser det som skal gjøres nå, med én linje per aktivitet. #styr/sosial, /niva, /teknikk og /test har alt om én av dem, og #innstillinger har resten.
+import { esc, topp, toast, dialog, ikon, lagre, brukerfeil, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { banetekst, datotekst, utenRating, TELLER_IKKE } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
-import { kampliste } from './skjerm-bane.js';
-import { nivabaner } from './skjerm-niva.js';
 import { NAVN, runderI, sekunder, nedtelling, hindring, rating, krevAlene, stopp } from './neste-runde.js';
 import { erFerdig, avsluttRunde, nokkel, res, kampnr } from './runde.js';
-import { antallRunder } from './dynamisk.js';
+import { antallRunder, rundetekst } from './dynamisk.js';
 import { sluttresultat } from './nivaspill.js';
 import { krevRunde } from './skjerm-endre.js';
 import { delkort, harPlan } from './skjerm-deler.js';
-import { teknikkkort, styrTeknikk } from './skjerm-teknikk.js';
-import { laasBaner, numreI } from './autobaner.js';
+import { teknikkkort, styrTeknikk, teknikkfeil, teknikkstatus, startTeknikkNaa } from './skjerm-teknikk.js';
+import { laasBaner, numreI, passerIkke } from './autobaner.js';
 import { banelinje } from './skjerm-trening.js';
 import { livelenke } from './skjerm-live.js';
 import { ovelseslenke } from './skjerm-ovelser.js';
-import { testaktivitet, styrTest } from './skjerm-testbane.js';
+import { testaktivitet, styrTest, testfeil, teststatus, startTestNaa } from './skjerm-testbane.js';
 import { gruppevarsel } from './skjerm-grupper.js';
-import { dynamiskStyr } from './skjerm-dynamisk.js';
+import { dynamiskStyr, dynamiskVarsel } from './skjerm-dynamisk.js';
 import { medKamper } from './skjerm-kamper.js';
 import { erStartet, ikkeStartet } from './deler.js';
 
@@ -47,61 +45,100 @@ function videre(sone, r) {
   return stopp(sone) || hindring(sone) ? '' : `<button class="knapp" data-gjor="nesteNaa" data-id="${sone}">Start neste runde nå</button>`;
 }
 
+/** Aktiviteten når den ikke pågår: start, eller resultatet. */
 function kort(sone) {
-  const { okt, pameldte } = tilstand, runder = runderI(sone), r = runder.at(-1), nei = hindring(sone);
-  const inne = () => {
-    if (!okt[sone] || !r) {
-      const n = pameldte.filter(p => p.sone === sone).length, f = okt.format;
-      const format = sone === 'niva' ? (f.niva === 'best3' ? 'best av 3' : `${f.poengNiva} poeng per kamp`) : okt.dynamisk ? `${antallRunder(okt.dynamisk)} runder til ${okt.dynamisk.poeng.slice(0, 2).join(', ')} og ${okt.dynamisk.poeng[2]} poeng` : `${f.poengSosial} poeng per kamp`;
-      return `<p>${n} ${n === 1 ? 'spiller' : 'spillere'}${okt.fordeling?.[sone] ? `, ${banetekst(numreI(okt)[sone]).toLowerCase()}` : ''}, ${format}.</p>
-        ${nei ? `<p class="varsel">${nei}</p>` : ''}${delt(sone) ? `<a class="knapp ${nei ? 'hoved' : ''}" href="#${okt.grupper?.length && okt.fordeling?.sosial ? 'grupper' : 'baner'}">${okt.grupper?.length && okt.fordeling?.sosial ? 'Nivåene' : 'Baner og poeng'}</a>` : ''}<button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}${sone === 'sosial' && okt.dynamisk ? '<a class="knapp" href="#startniva">Startnivå</a>' : ''}`;
+  const { okt, pameldte } = tilstand, nei = hindring(sone);
+  if (okt[sone]) {
+    const n = runderI(sone).length;
+    return `<p class="kort">Avsluttet etter ${n} ${n === 1 ? 'runde' : 'runder'}.</p>
+      <a class="knapp hoved" href="${RESULTAT[sone]}">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="${sone}">Åpne igjen for å rette</button>`;
+  }
+  const n = pameldte.filter(p => p.sone === sone).length, f = okt.format, klar = okt.grupper?.length && okt.fordeling?.sosial;
+  const format = sone === 'niva' ? (f.niva === 'best3' ? 'best av 3' : `${f.poengNiva} poeng per kamp`) : okt.dynamisk ? `${antallRunder(okt.dynamisk)} runder til ${okt.dynamisk.poeng.slice(0, 2).join(', ')} og ${okt.dynamisk.poeng[2]} poeng` : `${f.poengSosial} poeng per kamp`;
+  return `<section class="kort stabel"><p>${n} ${n === 1 ? 'spiller' : 'spillere'}${okt.fordeling?.[sone] ? `, ${banetekst(numreI(okt)[sone]).toLowerCase()}` : ''}, ${format}.${sone === 'niva' && utenRating(okt) ? ` ${TELLER_IKKE}.` : ''}</p>
+    ${nei ? `<p class="varsel">${nei}</p>` : ''}${delt(sone) ? `<a class="knapp ${nei ? 'hoved' : ''}" href="#${klar ? 'grupper' : 'baner'}">${klar ? 'Nivåene' : 'Baner og poeng'}</a>` : ''}
+    <button class="knapp hoved" data-gjor="startSone" data-id="${sone}" ${nei ? 'disabled' : ''}>Start runde 1</button>${nei ? '' : `<a class="knapp" href="#oppsett/${sone}">Se og juster banene først</a>`}${dynamisk(sone) ? '<a class="knapp" href="#startniva">Startnivå</a>' : ''}</section>`;
+}
+
+/** Hvorfor aktiviteten ikke kan startes, eller null. */
+const feilFor = sone => (sone === 'teknikk' ? teknikkfeil() : sone === 'test' ? testfeil() : hindring(sone));
+/** Aktivitetene som kan startes nå. */
+const kanStartes = () => ikkeStartet(tilstand.okt, tilstand.pameldte).filter(s => !feilFor(s));
+const pagar = sone => tilstand.okt[sone]?.status === 'spiller';
+
+/** Én linje per aktivitet: hva som skjer der nå. Resten ligger på siden til aktiviteten. */
+function linje(sone) {
+  const { okt, pameldte } = tilstand, r = runderI(sone).at(-1), varsel = t => `<span class="varsel">${t}</span>`;
+  const [tittel, under] = (() => {
+    if (okt[sone]?.status === 'ferdig') return [NAVN[sone], 'Avsluttet. Se resultatet, eller rett noe'];
+    if (sone === 'teknikk' && okt.teknikk) return [NAVN[sone], teknikkstatus()];
+    if (sone === 'test' && okt.test) return [NAVN[sone], teststatus()];
+    if (okt[sone] && r) {
+      const igjen = [...new Set(r.kamper.filter(k => !res(r, k)).map(k => k.bane))];
+      return [`${NAVN[sone]}, ${r.fase ? rundetekst(okt.dynamisk, r).toLowerCase() : `runde ${r.nr}`}`, igjen.length ? `${banetekst(igjen)} mangler resultat` : status(sone, r)];
     }
-    if (okt[sone].status === 'ferdig') {
-      return `<p>Avsluttet etter ${runder.length} ${runder.length === 1 ? 'runde' : 'runder'}.</p>
-        <a class="knapp" href="${RESULTAT[sone]}">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="${sone}">Åpne igjen for å rette</button>`;
-    }
-    return `${dynamisk(sone) ? dynamiskStyr() : ''}<p>${status(sone, r)}</p>${delt(sone) ? gruppevarsel() : ''}${medKamper().length > 1 ? '' : stopp(sone) === 'finale' ? FOR_POENG.replace(' hoved', '') : FOR_POENG}${videre(sone, r)}<a class="knapp" href="#styr/${sone}">Rediger</a>`;
-  };
-  return `<section class="kort stabel"><div class="rad"><h2 class="vokser ${sone}tekst">${NAVN[sone]}</h2>${okt[sone]?.status === 'spiller' && r ? `${dynamisk(sone) ? '' : `<span>Runde ${r.nr}</span>`}` : ''}</div>${sone === 'niva' && utenRating(okt) ? `<p class="dempet liten">${TELLER_IKKE}.</p>` : ''}${inne()}</section>`;
+    const n = pameldte.filter(p => p.sone === sone).length, nr = numreI(okt)[sone], nei = n ? feilFor(sone) : null;
+    return [NAVN[sone], nei ? varsel(nei) : n ? `${n} ${n === 1 ? 'spiller' : 'spillere'}${nr.length ? `, ${banetekst(nr).toLowerCase()}` : ''}` : 'Ingen er påmeldt'];
+  })();
+  return `<a class="valg aktivitet" href="#styr/${sone}"><i class="${sone}" aria-hidden="true"></i><span class="vokser"><strong>${tittel}</strong><br><span class="dempet liten">${under}</span></span>${ikon('videre')}</a>`;
 }
 
 /** Nivå Americano: gruppene må settes opp før start, og kan endres underveis. */
 const delt = sone => sone === 'sosial' && tilstand.okt.delt;
 const dynamisk = sone => sone === 'sosial' && !!tilstand.okt.dynamisk;
 
+const TALL = ['', '', 'begge', 'alle tre', 'alle fire'];
+
 export function styr(sone) {
-  const { admin, okt, runder, pameldte, spillere } = tilstand;
+  const { admin, okt, okt2, runder, pameldte, spillere } = tilstand;
   if (!admin) return bareAdmin('Styr treningen');
   if (okt === null) return `${topp('Styr treningen', 'Admin')}<p>Ingen trening er åpnet.</p>`;
-  if (!okt || !runder || !pameldte || !spillere) return `${topp('Styr treningen', 'Admin')}<p class="laster">Henter …</p>`;
-  if (sone === 'teknikk' && okt.teknikk?.status === 'spiller') return styrTeknikk();
-  if (sone === 'test' && okt.test?.status === 'spiller') return styrTest();
-  const r = NAVN[sone] && okt[sone]?.status === 'spiller' ? runderI(sone).at(-1) : null;
-  if (!r) {
-    const soner = ['niva', 'sosial'].filter(s => okt.soner.includes(s) || okt[s]);
-    if (tilstand.okt2 && !tilstand.pameldte2) return `${topp('Styr treningen', 'Admin')}<p class="laster">Henter …</p>`;
-    const pause = tilstand.fase === 'pause', { en, to } = harPlan() ? delkort() : { en: '', to: '' };
-    // I pausen er det bare det som ble spilt i del 1 som er verdt å vise.
-    const kortene = `${en}${soner.filter(s => !pause || okt[s]).map(kort).join('')}${(okt.soner.includes('teknikk') && !pause) || okt.teknikk ? teknikkkort() : ''}${(okt.soner.includes('test') && !pause) || okt.test ? testaktivitet() : ''}`;
-    const ovelser2 = tilstand.okt2?.soner.includes('teknikk') ? ovelseslenke(tilstand.okt2, 2) : '';
-    // Er flere treninger lagt ut, står dagen alt øverst på siden (dagslinje i skjerm-hjem.js).
-    const under = [tilstand.kvelder?.length > 1 ? '' : datotekst(okt.dato), { del1: 'Del 1', pause: 'Pause', klar: 'Del 2', del2: 'Del 2' }[tilstand.fase]].filter(Boolean).join(', ') || 'Admin';
-    const alt = erStartet(okt) && !tilstand.okt2 && ['niva', 'sosial', 'teknikk', 'test'].every(s => okt[s]?.status !== 'spiller') && !ikkeStartet(okt, pameldte).length;
-    const resten = `<h2>Treningen</h2>${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${pause ? '' : lenke('#baner', 'Baner og poeng', banelinje())}${lenke('#trening', 'Dag, tid og aktiviteter', tilstand.okt2 ? 'Endre del 1 og del 2' : 'Endre treningen')}${ovelser2}
-    <h2>Annet</h2><button class="knapp" data-gjor="stengApne">${okt.apen ? 'Steng påmeldingen' : 'Åpne påmeldingen igjen'}</button>${lenke('#storskjerm', 'Storskjerm', 'Åpne den på TV-en i hallen')}${alt ? '' : AVSLUTT('fare')}`;
-    if (pause) return `${topp('Styr treningen', under)}<h2>Nå</h2>${to}${resten}<h2>Del 1</h2>${kortene}`;
-    return `${topp('Styr treningen', under)}<h2>Nå</h2>${alt ? `<p>Alle aktivitetene er ferdige.</p>${AVSLUTT('hoved')}` : ''}${medKamper().length > 1 ? FOR_POENG : ''}${kortene}
-    ${okt.soner.some(s => !okt[s]) ? '<p class="dempet liten">Når du starter en aktivitet, stenges påmeldingen for alle. Etterpå kan du fortsatt melde på dem som kommer sent.</p>' : ''}
-    ${to}${resten}`;
-  }
-  return `${topp(NAVN[sone], `Runde ${r.nr}`, '#styr')}
-  ${dynamisk(sone) ? dynamiskStyr() : ''}<p>${status(sone, r)}</p>${livelenke(sone)}${delt(sone) ? gruppevarsel() : ''}${sone === 'niva' ? nivabaner(r) : kampliste(r)}
-  ${videre(sone, r)}
-  <label class="kryss kort"><input type="checkbox" data-gjor="sisteRunde" data-id="${sone}" ${okt[sone].siste ? 'checked' : ''}><span>Dette er siste runde${dynamisk(sone) && r.fase < 3 ? '<br><span class="dempet liten">Da blir det ingen finalerunder, og poengene fra alle rundene avgjør.</span>' : ''}</span></label>
-  <div class="stabel">${delt(sone) ? lenke('#grupper', 'Nivåene', 'Flytt spillere, eller plasser dem som kom sent') : ''}${lenke('#pameldte', 'Spillere', sone === 'niva' ? 'Legg til eller ta ut. Gjelder med en gang' : 'Legg til eller ta ut')}
-    ${erFerdig(r) ? '' : lenke(`#bytt/${sone}`, 'Endre banene', 'Bytt ut, bytt plass eller flytt spillere i denne runden')}
+  if (!okt || !runder || !pameldte || !spillere || (okt2 && !tilstand.pameldte2)) return `${topp('Styr treningen', 'Admin')}<p class="laster">Henter …</p>`;
+  if (Object.hasOwn(NAVN, sone ?? '') && (okt[sone] || okt.soner.includes(sone))) return aktiviteten(sone);
+  const pause = tilstand.fase === 'pause', { en, to } = harPlan() ? delkort() : { en: '', to: '' };
+  // I pausen er det bare det som ble spilt i del 1 som er verdt å vise.
+  const soner = ['niva', 'sosial', 'teknikk', 'test'].filter(s => okt[s] || (okt.soner.includes(s) && !pause)), gang = soner.some(pagar);
+  // Er flere treninger lagt ut, står dagen alt øverst på siden (dagslinje i skjerm-hjem.js).
+  const under = [tilstand.kvelder?.length > 1 ? '' : datotekst(okt.dato), { del1: 'Del 1', pause: 'Pause', klar: 'Del 2', del2: 'Del 2' }[tilstand.fase], erStartet(okt) ? '' : `${pameldte.length} påmeldt`].filter(Boolean).join(' · ') || 'Admin';
+  const alt = erStartet(okt) && !okt2 && !gang && !ikkeStartet(okt, pameldte).length, klare = pause ? [] : kanStartes();
+  const start = klare.length ? `<button class="knapp ${gang ? '' : 'hoved'}" data-gjor="startAlle">${klare.length === 1 ? `Start ${NAVN[klare[0]]}` : `Start ${TALL[klare.length]}`}</button>` : '';
+  const varsler = `${pagar('sosial') && okt.dynamisk && runderI('sosial').length ? dynamiskVarsel() : ''}${pagar('sosial') && okt.delt ? gruppevarsel() : ''}${!erStartet(okt) && !okt.auto && passerIkke(okt, pameldte) ? lenke('#baner', 'Baner og poeng', banelinje()) : ''}`;
+  return `${topp('Styr treningen', under)}
+  ${pause ? to : ''}${en}${alt ? `<p>Alle aktivitetene er ferdige.</p>${AVSLUTT('hoved')}` : ''}${varsler}
+  ${medKamper().some(s => !erFerdig(runderI(s).at(-1)) || sekunder(s) !== null) ? FOR_POENG : ''}${gang ? '' : start}
+  ${soner.length ? `<div class="stabel">${pause ? '<h3>Del 1</h3>' : ''}${soner.map(linje).join('')}</div>` : ''}${gang ? start : ''}
+  ${gang || klare.length ? `<p class="dempet liten">${gang ? 'Trykk på en aktivitet for å avslutte runden, bytte spillere eller avslutte aktiviteten.' : klare.length ? 'Trykk på en aktivitet for å se og justere banene først. Påmeldingen stenges når du starter.' : ''}</p>` : ''}
+  ${pause ? '' : to}
+  ${lenke('#innstillinger', 'Innstillinger', 'Påmeldte, baner og poeng, dag og tid, storskjerm')}
+  ${erStartet(okt) && !alt ? `<button class="valg" data-gjor="avsluttTrening"><span class="vokser"><strong>Avslutt treningen</strong><br><span class="dempet liten">${okt2 ? 'Del 2 blir ikke spilt' : 'Når alle aktivitetene er ferdige'}</span></span>${ikon('videre')}</button>` : ''}`;
+}
+
+/** Alt om treningen som sjelden trengs mens dere spiller. */
+export function innstillinger() {
+  const { admin, okt, okt2, pameldte } = tilstand;
+  if (!admin) return bareAdmin('Innstillinger');
+  if (!okt || !pameldte) return `${topp('Innstillinger', '', '#styr')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
+  return `${topp('Innstillinger', datotekst(okt.dato), '#styr')}
+  <div class="stabel">${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${tilstand.fase === 'pause' ? '' : lenke('#baner', 'Baner og poeng', banelinje())}${lenke('#trening', 'Dag, tid og aktiviteter', okt2 ? 'Endre del 1 og del 2' : 'Endre treningen')}
+    ${okt.soner.includes('teknikk') && okt.teknikk?.status !== 'ferdig' ? ovelseslenke(okt) : ''}${okt2?.soner.includes('teknikk') ? ovelseslenke(okt2, 2) : ''}${lenke('#storskjerm', 'Storskjerm', 'Åpne den på TV-en i hallen')}</div>
+  <div class="bunn"><button class="knapp" data-gjor="stengApne">${okt.apen ? 'Steng påmeldingen' : 'Åpne påmeldingen igjen'}</button>${erStartet(okt) ? '' : AVSLUTT('fare')}</div>`;
+}
+
+/** Siden til én aktivitet: før start, mens den pågår og etterpå. */
+function aktiviteten(sone) {
+  const { okt } = tilstand, r = runderI(sone).at(-1);
+  if (!pagar(sone) || (['niva', 'sosial'].includes(sone) && !r)) return `${topp(NAVN[sone], okt[sone] ? 'Avsluttet' : 'Ikke startet', '#styr')}${sone === 'teknikk' ? teknikkkort() : sone === 'test' ? testaktivitet() : kort(sone)}`;
+  if (sone === 'teknikk') return styrTeknikk();
+  if (sone === 'test') return styrTest();
+  const under = r.fase ? rundetekst(okt.dynamisk, r) : `Runde ${r.nr}`;
+  return `${topp(NAVN[sone], under, '#styr')}
+  ${dynamisk(sone) ? dynamiskStyr() : ''}${delt(sone) ? gruppevarsel() : ''}
+  <section class="kort stabel"><p>${status(sone, r)}</p>${videre(sone, r)}</section>
+  <div class="stabel">${erFerdig(r) ? '' : lenke(`#bytt/${sone}`, 'Endre banene', 'Bytt ut, bytt plass eller flytt spillere i denne runden')}
+    ${delt(sone) ? lenke('#grupper', 'Nivåene', 'Flytt spillere, eller plasser dem som kom sent') : ''}${lenke('#pameldte', 'Spillere', sone === 'niva' ? 'Legg til eller ta ut. Gjelder med en gang' : 'Legg til eller ta ut')}
+    ${lenke(RESULTAT[sone], 'Resultater', 'Rett en kamp, eller se tidligere runder')}${livelenke(sone)}
     ${lenke('#baner', 'Baner og poeng', 'Gjelder med en gang')}
-    ${lenke(RESULTAT[sone], sone === 'niva' ? 'Tidligere runder' : 'Stillingen og tidligere runder', 'Trykk på en kamp for å rette den')}</div>
+    <label class="kryss kort"><input type="checkbox" data-gjor="sisteRunde" data-id="${sone}" ${okt[sone].siste ? 'checked' : ''}><span>Dette er siste runde${dynamisk(sone) && r.fase < 3 ? '<br><span class="dempet liten">Da blir det ingen finalerunder, og poengene fra alle rundene avgjør.</span>' : ''}</span></label></div>
   <div class="bunn"><button class="knapp fare" data-gjor="avsluttSone" data-id="${sone}">Avslutt ${NAVN[sone]}</button>
     <button class="knapp fare" data-gjor="avbrytSone" data-id="${sone}">Avbryt uten å lagre</button></div>`;
 }
@@ -121,6 +158,23 @@ function lesStillinger(f, apne) {
 }
 
 export const styrValg = {
+  startAlle: () => {
+    const { okt, pameldte } = tilstand, klare = kanStartes(), n = s => pameldte.filter(p => p.sone === s).length;
+    const uten = okt.soner.filter(s => !okt[s] && !klare.includes(s) && n(s)), nr = numreI(okt);
+    dialog(`<h2>Er alle på plass?</h2>
+      <ul class="liste">${klare.map(s => `<li class="rad"><strong class="vokser ${s}tekst">${NAVN[s]}</strong><span>${n(s)} spillere${nr[s].length ? `, ${banetekst(nr[s]).toLowerCase()}` : ''}</span></li>`).join('')}</ul>
+      ${uten.length ? `<p class="varsel">Startes ikke: ${uten.map(s => `${NAVN[s]}. ${feilFor(s) ?? 'Det er for få spillere.'}`).join(' ')}</p>` : ''}
+      <p>Påmeldingen stenges for alle. Du kan fortsatt melde på dem som kommer sent.</p>
+      <button class="knapp hoved" type="submit">Start nå</button>`, async () => {
+      krevAlene();
+      // Rundene trekkes før noe startes, så alle bygger på den samme påmeldingen.
+      const runder = Object.fromEntries(klare.filter(s => ['niva', 'sosial'].includes(s)).map(s => [s, krevRunde(s)])), baner = laasBaner(okt), feil = [];
+      for (const s of klare) {
+        try { await (s === 'teknikk' ? startTeknikkNaa() : s === 'test' ? startTestNaa() : data.startSone(okt.id, runder[s], baner)); } catch (f) { feil.push(`${NAVN[s]}: ${feiltekst(f)}`); }
+      }
+      toast(feil.length ? feil.join(' ') : klare.length === 1 ? `${NAVN[klare[0]]} er i gang` : 'Alle er i gang');
+    });
+  },
   startSone: el => lagre(el, async () => {
     const sone = el.dataset.id;
     krevAlene();

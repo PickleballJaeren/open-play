@@ -1,15 +1,17 @@
 // Admin: legge ut én trening, eller flere på en gang, med kopier av de siste treningene som utgangspunkt.
-// #leggut er valget mellom de to, #ny er én trening, #flere er listen, og #ukedag/nr er én dag i listen.
+// #ny er én trening, med de faste oppsettene øverst, #flere er listen, og #ukedag/nr er én dag i listen.
 import { esc, topp, toast, dialog, lagre, ikon, brukerfeil, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { hentUke, settUke, hentForrige } from './lager.js';
 import { datotekst, klokke, lokalDato, nesteDato, SONER, sonenavn } from './pamelding.js';
 import { bestemt } from './deler.js';
-import { kopier, ledigDag, tomPlan } from './treninger.js';
+import { planDynamisk } from './dynamisk.js';
+import { kopier, ledigDag, tomPlan, plussDager } from './treninger.js';
 import { lesSkjema, skjemafeil, nyttFormat, treningsskjema, TOMT, ANTALL } from './skjerm-trening.js';
 
 const ANTALL_KOPIER = 3;
+let oppsett = null;   // [{ navn, dato, fra, til, baner, to, en, tto }], felles for alle som er admin
 let arkiv = null, henter = false, feil = null;   // de avsluttede treningene, som kopiene lages av
 const idag = () => lokalDato(new Date());
 const ute = () => (tilstand.kvelder ?? []).flatMap(k => [k.okt, k.okt2]).filter(Boolean);
@@ -27,11 +29,11 @@ export function folgUke(skjerm) {
 async function hentArkiv() {
   if (henter) return;
   henter = true; feil = null;
-  try { arkiv = await data.hentArkiv(); } catch (e) { feil = feiltekst(e); }
+  // Svikter de faste oppsettene, kan admin fortsatt fylle ut selv eller kopiere.
+  try { [arkiv, oppsett] = await Promise.all([data.hentArkiv(), data.hentOppsett().catch(() => [])]); } catch (e) { feil = feiltekst(e); }
   henter = false;
   // Kopiene settes inn for seg selv, så det admin har begynt å fylle ut, ikke blir borte.
-  const el = document.getElementById('kopier');
-  if (el) el.innerHTML = kopivalg(); else tilstand.tegn();
+  if (document.getElementById('kopier')) visKopier(); else tilstand.tegn();
 }
 /** Listen lages på nytt hver dag, så lenge admin ikke har endret noe i den. Dager som har vært, tas bort. */
 function friskOpp() {
@@ -41,15 +43,6 @@ function friskOpp() {
 }
 const sorter = l => l.sort((a, b) => (a.dato + a.fra < b.dato + b.fra ? -1 : 1));
 const endreDager = f => { const u = hentUke(); settUke({ ...u, rort: true, dager: sorter(f(u.dager)) }); };
-
-// ---------- Valget ----------
-export function leggut() {
-  if (!tilstand.admin) return bareAdmin('Legg ut treninger');
-  const valg = (href, tittel, under) => `<a class="valg storvalg" href="${href}"><span class="vokser"><strong>${tittel}</strong><br><span class="dempet liten">${under}</span></span>${ikon('videre')}</a>`;
-  return `${topp('Legg ut treninger', 'Hva vil du legge ut?')}
-  ${valg('#ny', 'Én trening', 'Fyll ut selv, eller kopier en av de siste')}
-  ${valg('#flere', 'Flere treninger', 'Kopier de siste, og endre det du vil')}`;
-}
 
 const kortdato = d => datotekst(d).split(' ').slice(1).join(' ');
 const planen = p => (p.soner.length ? `${SONER.filter(s => p.soner.includes(s.id)).map(s => sonenavn(s.id, p)).join(', ')}${bestemt(p) ? ', bestemt av deg' : ''}${p.utenRating ? ', uten rating' : ''}` : null);
@@ -62,13 +55,24 @@ function innhold(d) {
 
 // ---------- Én trening ----------
 let kopi = null;   // datoen til treningen som er kopiert inn i skjemaet
-function kopivalg() {
+function visKopier() {
+  const apen = !!document.querySelector('#kopier details')?.open;
+  document.getElementById('oppsettene').innerHTML = oppsettvalg();
+  document.getElementById('kopier').innerHTML = kopivalg(apen);
+}
+/** De faste oppsettene. Et trykk fyller ut alt i skjemaet, med neste ledige dato på samme ukedag. */
+function oppsettvalg() {
+  if (!oppsett?.length) return '';
+  return `<h3>Bruk et fast oppsett</h3><div class="oppsett">${oppsett.map((o, i) => `<button class="valg" data-gjor="brukOppsett" data-id="${i}" aria-pressed="${brukt === o.navn}">${esc(o.navn)}</button>`).join('')}</div>
+    ${brukt ? `<button class="lenkeknapp" data-gjor="slettOppsett">Slett oppsettet «${esc(brukt)}»</button>` : ''}`;
+}
+let brukt = null;   // navnet på oppsettet som står i skjemaet
+function kopivalg(apen = false) {
   if (feil) return `<p class="varsel">De siste treningene ble ikke hentet: ${esc(feil)}</p>`;
   if (!arkiv) return '<p class="laster">Henter de siste treningene …</p>';
   const liste = kopiene().slice(0, ANTALL_KOPIER);
   if (!liste.length) return '';
-  return `<h2>Kopier en av de siste</h2>${liste.map((d, i) => `<button class="valg" data-gjor="kopierTrening" data-id="${i}" aria-pressed="${kopi === d.kopiAv + d.fra}"><span class="vokser"><strong>${esc(datotekst(d.kopiAv))}</strong><br>${innhold(d)}</span><span class="lenketekst">Kopier</span></button>`).join('')}
-    <h2>Eller fyll ut selv</h2>`;
+  return `<details ${apen ? 'open' : ''}><summary>Kopier en av de siste</summary><div class="stabel">${liste.map((d, i) => `<button class="valg" data-gjor="kopierTrening" data-id="${i}" aria-pressed="${kopi === d.kopiAv + d.fra}"><span class="vokser"><strong>${esc(datotekst(d.kopiAv))}</strong><br>${innhold(d)}</span><span class="lenketekst">Kopier</span></button>`).join('')}</div></details>`;
 }
 /** En dag slik den skal stå i skjemaet. Er ingen aktivitet valgt, står det samme som sist på Valgfri eller Admin bestemmer. */
 function iSkjema(d) {
@@ -78,12 +82,14 @@ function iSkjema(d) {
 /** Klokkeslett, baner og valgene fra sist huskes, men aktivitetene velges på nytt når ingenting er kopiert. */
 export function ny(_, forste) {
   if (!tilstand.admin) return bareAdmin('Legg ut én trening');
-  if (forste) kopi = null;
+  if (forste) { kopi = null; brukt = null; }
   const f = hentForrige(), t = { fra: '18:00', til: '20:00', baner: 7, antallTester: ANTALL, ...f, ...TOMT, dato: nesteDato(f.dato, idag()) };
-  return `${topp('Én trening', 'Påmeldingen åpner når du legger ut', '#leggut')}
+  return `${topp('Legg ut trening', 'Påmeldingen åpner når du legger ut')}
+  <section class="stabel" id="oppsettene">${oppsettvalg()}</section>
   <section class="stabel" id="kopier">${kopivalg()}</section>
   ${treningsskjema(t, { valg: 'admin', antallTester: ANTALL, ...f.del2, ...TOMT }, { deler: f.deler ?? 1 })}
-  <div class="bunn"><button class="knapp hoved" data-gjor="lagreTrening">Legg ut</button></div>`;
+  <div class="bunn"><button class="knapp hoved" data-gjor="lagreTrening">Legg ut</button>
+    <button class="knapp" data-gjor="nyttOppsett">Lagre som fast oppsett</button><a class="knapp" href="#flere">Legg ut flere på en gang</a></div>`;
 }
 
 // ---------- Flere treninger ----------
@@ -93,10 +99,10 @@ const dagrad = (d, i) => `<div class="valg dagkopi ${d.med ? '' : 'utenhake'}"><
 export function flere() {
   const tittel = 'Flere treninger', u = hentUke();
   if (!tilstand.admin) return bareAdmin(tittel);
-  if (feil) return `${topp(tittel, 'Admin', '#leggut')}<p class="varsel">${esc(feil)}</p><button class="knapp" data-gjor="ukeIgjen">Prøv igjen</button>`;
-  if (!arkiv || !u?.laget) return `${topp(tittel, 'Admin', '#leggut')}<p class="laster">Henter …</p>`;
+  if (feil) return `${topp(tittel, 'Admin', '#ny')}<p class="varsel">${esc(feil)}</p><button class="knapp" data-gjor="ukeIgjen">Prøv igjen</button>`;
+  if (!arkiv || !u?.laget) return `${topp(tittel, 'Admin', '#ny')}<p class="laster">Henter …</p>`;
   const n = u.dager.filter(d => d.med).length;
-  return `${topp(tittel, 'Spillerne ser ingenting før du legger ut', '#leggut')}
+  return `${topp(tittel, 'Spillerne ser ingenting før du legger ut', '#ny')}
   ${u.dager.length ? `<p class="dempet liten">Dagene med hake legges ut. Trykk på en dag for å endre dato, tid, baner eller aktiviteter.</p>${u.dager.map(dagrad).join('')}` : '<p class="kort">Det er ingen dager i listen. Legg til dagene dere skal trene.</p>'}
   ${kopiene(u.dager).length ? '<button class="knapp" data-gjor="hentKopi">Hent en til av de siste</button>' : ''}
   <button class="knapp" data-gjor="nyUkedag">Legg til en ny dag</button>
@@ -134,12 +140,54 @@ async function leggUt() {
   location.hash = '#hjem';
 }
 
+/** Det som skal huskes i et fast oppsett: alt i skjemaet, uten det som hører til én kveld. */
+function tilOppsett(navn) {
+  const { felles, to, en, tto } = lesSkjema(null, null), nei = skjemafeil(felles, en, tto, felles.dato);
+  if (nei) throw brukerfeil(nei);
+  const plan = p => { const { dynamisk, ...r } = p; return { ...r, ...(dynamisk ? { dynamisk: planDynamisk(dynamisk) } : {}) }; };
+  return { navn, ...felles, to, en: plan(en), tto: tto ? plan(tto) : null };
+}
+const lagreListe = async liste => { await data.lagreOppsett(liste); oppsett = liste; };
+
 export const ukeValg = {
+  brukOppsett: el => {
+    const o = oppsett[Number(el.dataset.id)];
+    let dato = o.dato >= idag() ? o.dato : nesteDato(o.dato, idag());
+    while (ute().some(x => x.dato === dato && x.fra === o.fra)) dato = plussDager(dato, 7);
+    brukt = o.navn; kopi = null;
+    document.getElementById('treningsskjema').outerHTML = iSkjema({ ...o, dato, valgSist: o.en.valg });
+    visKopier();
+    toast(`${o.navn}: ${datotekst(dato).toLowerCase()}`);
+  },
+  nyttOppsett: () => {
+    dialog(`<h2>Lagre som fast oppsett</h2><p>Tid, baner, aktiviteter og valgene under Tilpass lagres. Datoen foreslås neste gang ut fra ukedagen.</p>
+      <div><label for="oppsettnavn">Navn</label><input id="oppsettnavn" name="navn" maxlength="30" autocomplete="off" placeholder="Vanlig tirsdag" value="${esc(brukt ?? '')}"></div>
+      <button class="knapp hoved" type="submit">Lagre</button>`, async f => {
+      const navn = f.oppsettnavn.value.trim().replace(/\s+/g, ' ');
+      if (!navn) throw brukerfeil('Gi oppsettet et navn.');
+      if (!oppsett) throw brukerfeil('Oppsettene er ikke hentet ennå. Prøv igjen om litt.');
+      const ny = tilOppsett(navn), i = oppsett.findIndex(o => o.navn.toLowerCase() === navn.toLowerCase());
+      if (i < 0 && oppsett.length >= 12) throw brukerfeil('Du kan ha tolv faste oppsett. Slett et av dem først.');
+      await lagreListe(i < 0 ? [...oppsett, ny] : oppsett.map((o, j) => (j === i ? ny : o)));
+      brukt = navn;
+      visKopier();
+      toast(i < 0 ? `${navn} er lagret` : `${navn} er oppdatert`);
+    });
+  },
+  slettOppsett: () => {
+    dialog(`<h2>Slette «${esc(brukt)}»?</h2><p>Treningene som er lagt ut, blir ikke endret.</p><button class="knapp fare" type="submit">Slett oppsettet</button>`, async () => {
+      await lagreListe(oppsett.filter(o => o.navn !== brukt));
+      brukt = null;
+      visKopier();
+      toast('Oppsettet er slettet');
+    });
+  },
   kopierTrening: el => {
     const d = kopiene()[Number(el.dataset.id)];
     kopi = d.kopiAv + d.fra;
     document.getElementById('treningsskjema').outerHTML = iSkjema(d);
-    document.getElementById('kopier').innerHTML = kopivalg();
+    brukt = null;
+    visKopier();
     document.getElementById('treningsskjema').scrollIntoView({ block: 'start' });
     toast(`Kopiert til ${datotekst(d.dato).toLowerCase()}`);
   },

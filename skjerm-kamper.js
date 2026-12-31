@@ -53,7 +53,7 @@ function status(sone, r) {
   if (n) return `${sisteBall(r)}<p>${n === 1 ? 'Én kamp' : `${n} kamper`} mangler resultat. Trykk på en kamp for å føre eller rette den.</p>`;
   if (sekunder(sone) !== null) return `<section class="plakat ${sone}"><strong>Alle kampene er ført. Runde ${r.nr + 1} om</strong><span class="plakattittel">${nedtelling(sone)} sek</span></section>`;
   if (stopp(sone) === 'finale') return '<p class="kort">Alle kampene er ført. Finalerundene venter på deg.</p><a class="knapp hoved" href="#finalen">Se banene og start finalerundene</a>';
-  return `<p class="kort">${stopp(sone) === 'slutt' ? 'Det var siste runde. Avslutt aktiviteten under Rediger når dere er klare.' : esc(hindring(sone) ?? 'Runden er ferdig.')}</p><a class="knapp" href="#styr/${sone}">Rediger</a>`;
+  return `<p class="kort">${stopp(sone) === 'slutt' ? 'Det var siste runde. Avslutt aktiviteten når dere er klare.' : esc(hindring(sone) ?? 'Runden er ferdig.')}</p><a class="knapp" href="#styr/${sone}">Styr ${NAVN[sone]}</a>`;
 }
 
 export function kamper() {

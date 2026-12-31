@@ -99,17 +99,23 @@ const kl = ms => klokke(new Date(ms).toTimeString().slice(0, 5));
 let beholdt = null;   // runden admin sist valgte å beholde alle rundene i
 
 /** Hvor lenge det er til de er ferdige, og et forslag når de ligger etter. */
-function tempo(runder) {
+function tempo(runder, bareSent) {
   const { okt, okt2 } = tilstand, d = dyn(), r = runder.at(-1), naa = Date.now(), slutt = ferdigTid(runder, d, naa);
   if (!slutt || okt.sosial.siste || (r.nr === antallRunder(d) && erFerdig(r))) return '';
   const plan = new Date(`${okt.dato}T${okt.til}:00`).getTime(), kuttet = kuttRunde(d, r.nr), idag = new Date(naa).toDateString() === new Date(plan).toDateString();
   // Er det en del til etterpå, er det ikke denne delen som skal være ferdig til sluttiden.
   const sent = idag && !okt2 && slutt > plan + 3 * 60e3;
+  if (bareSent && (!sent || !kuttet || beholdt === `${okt.id}/${r.nr}`)) return '';
   if (!sent || !kuttet || beholdt === `${okt.id}/${r.nr}`) return `<p class="dempet liten">Med dette tempoet er dere ferdige omtrent ${kl(slutt)}.</p>`;
   return `<section class="kort stabel varselkort"><div><h3>Dere ligger etter</h3><p>Med dette tempoet er dere ferdige ${kl(slutt)}, og treningen slutter ${klokke(okt.til)}. Kutter du én runde før finalen, blir det omtrent ${kl(ferdigTid(runder, kuttet, naa))}.</p></div>
     <div class="tolag"><button class="knapp" data-gjor="dynKutt" data-id="${r.nr}">Kutt én runde</button><button class="knapp" data-gjor="dynBehold" data-id="${r.nr}">Behold alle</button></div></section>`;
 }
-/** Kortet om Dynamisk Americano på styringssiden når treningen er i gang. */
+/** Det admin må ta stilling til nå i Dynamisk Americano, øverst på styringssiden. Ellers tom. */
+export function dynamiskVarsel() {
+  const runder = runderI('sosial'), r = runder.at(-1), igjen = r.kamper.filter(k => !res(r, k)).map(k => k.bane);
+  return `${sisteBall(r, `${banetekst(igjen)} spiller ferdig ballvekslingen og fører stillingen slik den er.`)}${stopp('sosial') === 'finale' ? '<a class="knapp hoved" href="#finalen">Se banene og start finalerundene</a>' : ''}${tempo(runder, true)}`;
+}
+/** Alt om Dynamisk Americano på siden til aktiviteten når treningen er i gang. */
 export function dynamiskStyr() {
   const runder = runderI('sosial'), r = runder.at(-1), snitt = jevnhet(runder), igjen = r.kamper.filter(k => !res(r, k)).map(k => k.bane);
   const ball = sisteBall(r, `${banetekst(igjen)} spiller ferdig ballvekslingen og fører stillingen slik den er. Appen deler resten av poengene likt.`);

@@ -83,6 +83,10 @@ function ferdig() {
 }
 
 // ---------- Styring ----------
+/** Hvorfor Teknikk ikke kan startes, eller null. */
+export const teknikkfeil = () => settOpp(pameldte(), baner(), rating).feil ?? null;
+/** '8 spillere på Dink og Volley' */
+export const teknikkstatus = () => { const { grupper } = tilstand.okt.teknikk; return `${grupper.flatMap(g => g.baner.flatMap(b => b.spillere)).length} spillere på ${og(grupper.map(g => ovelse(g.ovelse)))}`; };
 export function teknikkkort() {
   const { okt } = tilstand, t = okt.teknikk, ramme = inne => `<section class="kort stabel"><h2 class="teknikktekst">Teknikk</h2>${inne}</section>`;
   if (!t) {
@@ -94,7 +98,7 @@ export function teknikkkort() {
   if (t.status === 'ferdig') return ramme('<p>Avsluttet.</p><a class="knapp" href="#teknikkbane">Se resultatet</a><button class="knapp" data-gjor="gjenapne" data-id="teknikk">Åpne igjen for å rette</button>');
   const n = t.grupper.flatMap(g => g.baner.flatMap(b => b.spillere)).length;
   return ramme(`<p>${n} spillere på ${t.grupper.length} ${t.grupper.length === 1 ? 'kategori' : 'kategorier'}: ${og(t.grupper.map(g => ovelse(g.ovelse)))}.</p>
-    <a class="knapp" href="#teknikkslutt">Avslutt og registrer</a><a class="knapp" href="#styr/teknikk">Rediger</a>`);
+    <a class="knapp" href="#teknikkslutt">Avslutt og registrer</a><a class="knapp" href="#styr/teknikk">Mer om Teknikk</a>`);
 }
 
 function endringstekst({ nye, borte }) {
@@ -141,7 +145,7 @@ export function teknikkslutt() {
   const halvferdig = grupper.some(g => r[g.ovelse].length && r[g.ovelse].length < antall(g)), noen = grupper.some(g => r[g.ovelse].length);
   return `${topp('Hvor endte de?', 'Teknikk', '#styr/teknikk')}
   <p>Trykk på spillerne i rekkefølge. Start med dem på den øverste banen, (1), og gå nedover. Hvem du tar først på samme bane, har ingenting å si.</p>
-  ${e.nye.length + e.borte.length ? `<p class="kort varsel">${endringstekst(e)} Oppdater banene under Rediger før du registrerer.</p>` : ''}
+  ${e.nye.length + e.borte.length ? `<p class="kort varsel">${endringstekst(e)} Gå tilbake og oppdater banene før du registrerer.</p>` : ''}
   ${grupper.map(g => {
     const rekke = r[g.ovelse], slutt = sluttbaner(g, rekke), neste = g.baner.flatMap(b => b.spillere.map(() => b.bane))[rekke.length];
     return `<section class="stabel"><div class="rad"><h2 class="vokser teknikktekst">${ovelse(g.ovelse)}</h2><span class="dempet liten">${rekke.length} av ${antall(g)}</span></div>

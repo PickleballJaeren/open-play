@@ -207,7 +207,7 @@ export function folgFase(skjerm) {
   const naa = `${okt.kveld ?? okt.id}/${fase}`, [kveld] = (sistFase ?? '').split('/');
   const nytt = sistFase && sistFase !== naa && kveld === naa.split('/')[0] && fase !== 'del1';
   sistFase = naa;
-  if (nytt && min && ['hjem', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'testbane', 'pameldt', 'pameldte', 'meld', 'arkiv'].includes(skjerm) && !(tilstand.admin && skjerm === 'pameldte')) location.hash = '#del2';
+  if (nytt && min && ['hjem', 'mer', 'banene', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'testbane', 'pameldt', 'pameldte', 'meld', 'arkiv'].includes(skjerm) && !(tilstand.admin && skjerm === 'pameldte')) location.hash = '#del2';
 }
 
 // ---------- Admin: del 2 under Styr treningen ----------

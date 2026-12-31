@@ -3,14 +3,15 @@
 import { data, PROVEMODUS } from './data.js';
 import { tilstand } from './tilstand.js';
 import { dialog, toast, feiltekst, brukerfeil, esc } from './ui.js';
-import { hjem, dag, dagslinje } from './skjerm-hjem.js';
+import { banene } from './skjerm-naa.js';
+import { hjem, mer, dag, dagslinje } from './skjerm-hjem.js';
 import { hvem, treff, hvemValg } from './skjerm-hvem.js';
 import { spillere, fjernede, spillereValg } from './skjerm-spillere.js';
 import { arkiv, arkivValg } from './skjerm-arkiv.js';
 import { aktivitet, sosial, teknikk, meldtest, pameldt, pameldte, pameldingValg } from './skjerm-pamelding.js';
 import { meldflere, oppdaterFlere, sokFlere, flereValg } from './skjerm-flere.js';
-import { trening, baner, treningValg } from './skjerm-trening.js';
-import { leggut, ny, flere, ukedag, folgUke, ukeValg } from './skjerm-uke.js';
+import { trening, baner, visTilpass, treningValg } from './skjerm-trening.js';
+import { ny, flere, ukedag, folgUke, ukeValg } from './skjerm-uke.js';
 import { bane, stilling } from './skjerm-bane.js';
 import { nivabane, nivaresultat } from './skjerm-niva.js';
 import { teknikkbane, teknikkslutt, teknikkbytt, teknikkValg } from './skjerm-teknikk.js';
@@ -21,7 +22,7 @@ import { profil, profilteknikk, profilValg } from './skjerm-profil.js';
 import { profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, skriverTester, testInn, testValg } from './skjerm-tester.js';
 import { poeng, poengValg } from './skjerm-poeng.js';
 import { kamper, visSist, kamperValg } from './skjerm-kamper.js';
-import { styr, styrValg } from './skjerm-styr.js';
+import { styr, innstillinger, styrValg } from './skjerm-styr.js';
 import { bytt, oppsett, endreValg } from './skjerm-endre.js';
 import { ovelser, ovelse, egentrening, velgovelser, ovelserValg } from './skjerm-ovelser.js';
 import { gaar, flytt, underveisValg } from './skjerm-underveis.js';
@@ -37,7 +38,7 @@ import { fordelt, del2, fase } from './deler.js';
 import { meld, del2side, fordel, meldside, pauselinje, folgFase, delerValg } from './skjerm-deler.js';
 
 const app = document.getElementById('app');
-const skjermer = { startniva, finalen, hjem, dag, leggut, ny, flere, ukedag, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, kamper, styr, bytt, oppsett };
+const skjermer = { startniva, finalen, hjem, mer, banene, innstillinger, dag, ny, flere, ukedag, egentrening, hvem, spillere, fjernede, arkiv, aktivitet: (id, ny) => (meldside() === 'meld' ? meld(id, ny) : aktivitet(id)), sosial, teknikk, meld, del2: del2side, fordel, pameldt, pameldte, meldflere, trening, baner, grupper, bane, stilling, nivabane, nivaresultat, teknikkbane, teknikkslutt, teknikkbytt, ovelser, ovelse, velgovelser, meldtest, testbane, testbytt, rating, profil, profilteknikk, profiltester, testhistorikk, tatest, testregler, testfor, testresultat, testkveld, testgrenser, live, gaar, flytt, storskjerm, poeng, kamper, styr, bytt, oppsett };
 
 const valg = {
   ...dynamiskValg, ...liveValg, ...hvemValg, ...spillereValg, ...arkivValg, ...pameldingValg, ...flereValg, ...treningValg, ...ukeValg, ...poengValg, ...kamperValg, ...teknikkValg, ...profilValg, ...tvValg, ...styrValg, ...endreValg, ...delerValg, ...testValg, ...testbaneValg, ...grupperValg, ...ovelserValg, ...underveisValg,
@@ -62,7 +63,14 @@ function gjeldende() {
   try { return [navn, id && decodeURIComponent(id)]; } catch { return [navn]; }
 }
 // Sidene som gjelder én trening. Er flere lagt ut, går Tilbake til den treningen i stedet for forsiden.
-const DAGSIDER = new Set(['aktivitet', 'sosial', 'teknikk', 'meld', 'del2', 'fordel', 'pameldt', 'pameldte', 'meldflere', 'trening', 'baner', 'grupper', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'teknikkslutt', 'teknikkbytt', 'velgovelser', 'meldtest', 'testbane', 'testbytt', 'live', 'gaar', 'flytt', 'poeng', 'kamper', 'styr', 'bytt', 'oppsett', 'startniva', 'finalen']);
+const DAGSIDER = new Set(['aktivitet', 'sosial', 'teknikk', 'meld', 'del2', 'fordel', 'pameldt', 'pameldte', 'meldflere', 'trening', 'baner', 'grupper', 'bane', 'stilling', 'nivabane', 'nivaresultat', 'teknikkbane', 'teknikkslutt', 'teknikkbytt', 'velgovelser', 'meldtest', 'testbane', 'testbytt', 'live', 'gaar', 'flytt', 'poeng', 'kamper', 'styr', 'bytt', 'oppsett', 'startniva', 'finalen', 'banene', 'innstillinger']);
+// Åpnes en side fra en av disse, går Tilbake dit i stedet for til forsiden eller Styr treningen.
+const SAMLESIDER = new Set(['mer', 'innstillinger', 'banene']), kom = new Map();
+function husk(navn, forrige) {
+  if (!forrige || forrige === navn) return;
+  if (SAMLESIDER.has(forrige) && kom.get(forrige) !== navn && navn !== 'styr') kom.set(navn, forrige);
+  else if (['hjem', 'dag', 'styr'].includes(forrige)) kom.delete(navn);
+}
 let sist = null, skjemaFor = null;
 
 function tegn() {
@@ -92,7 +100,10 @@ function tegn() {
   const f = document.activeElement?.closest?.('#app [data-gjor]')?.dataset;
   // Åpnede runder i stillingen forblir åpne.
   const apne = sist === sted ? [...app.querySelectorAll('details')].map(d => d.open) : null;
-  const her = DAGSIDER.has(navn), side = pauselinje(navn) + (her ? dagslinje(navn) : '') + skjermer[navn](id, sist !== sted);
+  if (sist !== sted) husk(navn, sist?.split('/')[0]);
+  let side = pauselinje(navn) + (DAGSIDER.has(navn) ? dagslinje(navn) : '') + skjermer[navn](id, sist !== sted);
+  if (kom.has(navn)) side = side.replace(/<a class="ikon" href="#(hjem|styr)"/, `<a class="ikon" href="#${kom.get(navn)}"`);
+  const her = DAGSIDER.has(navn);
   app.innerHTML = her && hentValgt() ? side.replaceAll('href="#hjem"', `href="#dag/${encodeURIComponent(hentValgt())}"`) : side;
   if (apne) app.querySelectorAll('details').forEach((d, i, alle) => { const f = i - (alle.length - apne.length); if (f >= 0) d.open = apne[f]; });
   if (sist !== null && sist !== sted) { if (navn !== 'kamper' || !visSist()) scrollTo(0, 0); app.focus({ preventScroll: true }); }
@@ -111,6 +122,7 @@ app.addEventListener('input', e => {
   if (e.target.id === 'flersok') sokFlere(e.target.value);
   if (e.target.id === 'sok') document.getElementById('treff').innerHTML = treff(e.target.value);
 });
+app.addEventListener('change', e => { if (e.target.closest('#treningsskjema')) visTilpass(); });
 app.addEventListener('submit', e => e.preventDefault());
 addEventListener('hashchange', () => { document.getElementById('dialog').close(); velgFraAdressen(); });
 

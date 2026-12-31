@@ -140,6 +140,10 @@ export async function nullstillRating(id, soner, historikk) {
 export async function hentArkiv() {
   return (await getDocsFromServer(query(okter, where('aktiv', '==', false)))).docs.map(d => ({ ...d.data(), id: d.id }));
 }
+/** Treningene fra og med en dato, også dem som er avsluttet. */
+export async function hentSiden(dato) {
+  return (await getDocsFromServer(query(okter, where('dato', '>=', dato)))).docs.map(d => ({ ...d.data(), id: d.id }));
+}
 export async function hentRunder(oktId) {
   return (await getDocsFromServer(runderTil(oktId))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.nr - b.nr);
 }
@@ -396,6 +400,9 @@ export async function lagreTester(liste) {
 }
 export async function slettTest(id) { await runTransaction(db, async tx => { tx.delete(doc(testene, id)); }); }
 export async function hentTestgrenser() { return (await getDocs(innstillinger)).docs.find(d => d.id === 'testkategorier')?.data().grenser ?? null; }
+/** De faste oppsettene admin kan legge ut treninger fra. */
+export async function hentOppsett() { return (await getDocs(innstillinger)).docs.find(d => d.id === 'oppsett')?.data().liste ?? []; }
+export async function lagreOppsett(liste) { await runTransaction(db, async tx => { tx.set(doc(innstillinger, 'oppsett'), { liste }); }); }
 export async function lagreTestgrenser(g) { await runTransaction(db, async tx => { tx.set(doc(innstillinger, 'testkategorier'), { grenser: g }); }); }
 
 export async function laasOpp(pin) {

@@ -504,6 +504,16 @@ test('en test kan slettes av den som la den inn samme dag, og av admin', async (
   await assertFails(deleteDoc(doc(spiller('a'), T('gammel'))));
   await assertSucceeds(deleteDoc(doc(admin(), T('gammel'))));
 });
+test('faste oppsett: alle kan lese, bare admin kan lagre, og høyst tolv', async () => {
+  await klargjor();
+  const F = `klubber/${K}/innstillinger/oppsett`, o = { navn: 'Vanlig tirsdag', dato: '2027-01-05', fra: '19:30', til: '21:30', baner: 6 };
+  await assertFails(setDoc(doc(spiller('a'), F), { liste: [o] }));
+  await assertSucceeds(setDoc(doc(admin(), F), { liste: [o] }));
+  await assertSucceeds(getDoc(doc(spiller('a'), F)));
+  await assertFails(setDoc(doc(admin(), F), { liste: 'nei' }));
+  await assertFails(setDoc(doc(admin(), F), { liste: [o], annet: 1 }));
+  await assertFails(setDoc(doc(admin(), F), { liste: Array(13).fill(o) }));
+});
 test('bare admin endrer grensene for kategoriene', async () => {
   const G = `klubber/${K}/innstillinger/testkategorier`, g = { grenser: [20, 28, 34, 37] };
   await assertFails(setDoc(doc(spiller('a'), G), g));

@@ -1,6 +1,6 @@
 // Gjør at appen åpner med en gang, også uten nett eller med dårlig nett.
 // Appen leses alltid fra kopien på telefonen. Øk derfor VERSJON hver gang en fil endres, ellers får ingen endringen.
-const VERSJON = 40;
+const VERSJON = 41;
 const CACHE = `openplay-${VERSJON}`;
 const FAST = 'openplay-fast';   // Firebase-biblioteket: adressen har versjon og endres aldri
 const BIBLIOTEK = ['app', 'auth', 'firestore', 'functions'].map(d => `https://www.gstatic.com/firebasejs/13.4.0/firebase-${d}.js`);   // samme adresser som i data-firebase.js
@@ -9,7 +9,7 @@ const SKALL = [
   'bebas-neue.woff2', 'dm-mono.woff2', 'dm-sans.woff2',
   'app.js', 'nyversjon.js', 'konfig.js', 'navn.js', 'pamelding.js', 'deler.js', 'treninger.js', 'ovelsesbank.js', 'tester.js', 'testbane.js', 'nivagrupper.js', 'dynamisk.js', 'autobaner.js', 'underveis.js', 'runde.js', 'americano.js', 'nivaspill.js', 'teknikk.js', 'profil.js', 'rydd.js', 'feil.js', 'ui.js', 'lager.js', 'tilstand.js',
   'data.js', 'data-lokal.js', 'data-firebase.js',
-  'skjerm-hjem.js', 'skjerm-uke.js', 'skjerm-hvem.js', 'skjerm-spillere.js',
+  'skjerm-hjem.js', 'skjerm-naa.js', 'skjerm-uke.js', 'skjerm-hvem.js', 'skjerm-spillere.js',
   'skjerm-pamelding.js', 'skjerm-trening.js', 'skjerm-bane.js', 'skjerm-niva.js', 'skjerm-live.js', 'skjerm-underveis.js', 'skjerm-poeng.js', 'skjerm-kamper.js', 'skjerm-teknikk.js', 'skjerm-rating.js', 'skjerm-profil.js', 'skjerm-tv.js', 'skjerm-arkiv.js', 'skjerm-flere.js', 'skjerm-endre.js', 'skjerm-deler.js', 'skjerm-tester.js', 'testtegning.js', 'skjerm-ovelser.js', 'ovelsestegning.js', 'skjerm-grupper.js', 'skjerm-dynamisk.js', 'skjerm-testbane.js', 'qr.svg', 'skjerm-styr.js', 'neste-runde.js', 'storskjerm.js',
 ];
 

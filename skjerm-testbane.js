@@ -133,6 +133,9 @@ function ferdig(tester, mine, andre, styr) {
 const antallFerdige = () => tilstand.okt.test.grupper.flatMap(g => g.spillere).filter(id => erFerdigMed(resultater, id, tilstand.okt.tester, testkrav(tilstand.okt))).length;
 const spillerne = () => tilstand.okt.test.grupper.flatMap(g => g.spillere);
 
+/** Hvorfor Ferdighetstest ikke kan startes, eller null. */
+export const testfeil = () => settOppTest(pameldte(), baner(), rating).feil ?? null;
+export const teststatus = () => (feil ? esc(feil) : resultater ? `${antallFerdige()} av ${spillerne().length} er ferdige` : 'Pågår');
 export function testaktivitet() {
   const { okt } = tilstand, ramme = inne => `<section class="kort stabel"><h2 class="testtekst">Ferdighetstest</h2>${inne}</section>`;
   if (!okt.test) {

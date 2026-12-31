@@ -28,8 +28,8 @@ export function treningsskjema(t, p2, { deler, laast = false, sistDel = false })
     <div class="tre"><div><label for="fra">Fra</label><input id="fra" type="time" value="${esc(t.fra)}"></div>
       <div><label for="til">Til</label><input id="til" type="time" value="${esc(t.til)}"></div>
       <div><label for="antallbaner">Baner</label><input id="antallbaner" type="number" inputmode="numeric" min="1" max="20" value="${esc(t.baner)}"></div></div>
-    ${sistDel ? '<input type="hidden" name="deler" value="1">' : `<div><h3 class="over">Hvor mange deler har treningen?</h3>${radio('deler', [[1, 'Én del'], [2, 'To deler']], deler)}</div>`}
-    ${delskjema(1, t, laast, sistDel ? 'Del 2' : null)}
+    ${sistDel ? '<input type="hidden" name="deler" value="1">' : ''}
+    ${delskjema(1, t, laast, sistDel ? 'Del 2' : null, sistDel ? null : deler)}
     ${sistDel ? '' : delskjema(2, p2, false, 'Del 2')}
   </form>`;
 }
@@ -39,7 +39,7 @@ export function trening() {
   const { admin, okt } = tilstand;
   if (!admin) return bareAdmin('Trening');
   if (okt === undefined) return `${topp('Trening', 'Admin')}<p class="laster">Henter …</p>`;
-  if (!okt) return `${topp('Trening', 'Admin')}<p>Ingen trening er lagt ut.</p><a class="knapp" href="#leggut">Legg ut treninger</a>`;
+  if (!okt) return `${topp('Trening', 'Admin')}<p>Ingen trening er lagt ut.</p><a class="knapp" href="#ny">Legg ut trening</a>`;
   const okt2 = tilstand.okt2 ?? null, f = hentForrige();
   return `${topp('Dag, tid og aktiviteter', datotekst(okt.dato), '#styr')}
   ${treningsskjema(okt, okt2 ?? { valg: 'admin', antallTester: ANTALL, ...f.del2, ...TOMT }, { deler: okt2 ? 2 : 1, laast: erStartet(okt), sistDel: okt.del === 2 })}
@@ -49,12 +49,14 @@ export function trening() {
 const radio = (navn, valg, naa, laast) => `<div class="velgere">${valg.map(([v, tekst]) => `<label><input type="radio" name="${navn}" value="${v}" ${String(naa) === String(v) ? 'checked' : ''} ${laast ? 'disabled' : ''}>${tekst}</label>`).join('')}</div>`;
 
 /** Planen for én del. Hvilke felter som vises, styres av valgene i styles.css. Er delen i gang, kan ikke valg endres. */
-function delskjema(d, o, laast, tittel) {
+function delskjema(d, o, laast, tittel, deler = null) {
   const admin = o.valg === 'admin', kryss = (navn, liste, valgt, type = 'checkbox') => liste.map(x => `<label class="kryss"><input type="${type}" name="${navn}" value="${x.id}" ${valgt.includes(x.id) ? 'checked' : ''}>${x.navn}</label>`).join('');
   return `<fieldset class="kort del del${d}"><legend><span class="${tittel ? '' : 'baretodelt'}">${tittel ?? 'Del 1'}</span></legend>
-    ${radio(`valg${d}`, [['fri', 'Valgfri'], ['admin', 'Admin bestemmer']], admin ? 'admin' : 'fri', laast)}
-    <p class="dempet liten barefri">Spillerne kan velge mellom:</p><p class="dempet liten bareadmin">Velg én for alle, eller flere hvis du vil fordele spillerne. Velger du ingen, ser spillerne at planen kommer senere.</p>
-    ${kryss(`soner${d}`, SONER, o.soner)}
+    <h3>Aktiviteter</h3><div class="aktiviteter">${kryss(`soner${d}`, SONER, o.soner)}</div>
+    <p class="dempet liten bareadmin">Velg én for alle, eller flere hvis du vil fordele spillerne. Velger du ingen, ser spillerne at planen kommer senere.</p>
+    <details class="tilpass"><summary><span class="vokser">Tilpass<br><small id="tilpass${d}">${tilpasstekst(o, deler)}</small></span></summary><div class="tilpassinne">
+    ${deler === null ? '' : `<h3>Hvor mange deler har treningen?</h3>${radio('deler', [[1, 'Én del'], [2, 'To deler']], deler)}`}
+    <h3>Hvem velger aktivitet?</h3>${radio(`valg${d}`, [['fri', 'Spillerne'], ['admin', 'Admin bestemmer']], admin ? 'admin' : 'fri', laast)}
     <div class="nivarating"><h3>Skal Nivåspill telle på ratingen?</h3>${radio(`rating${d}`, [['ja', 'Ja'], ['nei', 'Nei']], o.utenRating ? 'nei' : 'ja', o.niva?.status === 'ferdig')}
       <p class="dempet liten">${o.niva?.status === 'ferdig' ? 'Nivåspill er avsluttet. Åpne det igjen under Styr treningen hvis du vil endre dette.' : 'Velger du nei, spiller dere som vanlig og får plasseringer, men ingen får ny rating. Spillerne ser det på forhånd. Du kan endre det til du avslutter Nivåspill.'}</p></div>
     <div class="americano"><h3>Hvordan skal Americano spilles?</h3>${radio(`delt${d}`, [['nei', 'Miks alle'], ['ja', 'Delt i nivåer'], ['dyn', 'Dynamisk']], o.dynamisk ? 'dyn' : o.delt ? 'ja' : 'nei', !!o.sosial)}
@@ -66,7 +68,19 @@ function delskjema(d, o, laast, tittel) {
       <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
     <div class="testene"><h3>Hvilke tester kan de velge mellom?</h3>${kryss(`tester${d}`, TESTER.map(t => (t.teip ? { ...t, navn: `<span class="vokser">${t.navn}</span><span class="dempet liten">Krever teip</span>` } : t)), o.tester?.length ? o.tester : TESTVALG)}
       <h3>Hvor mange skal hver ta?</h3>${radio(`antall${d}`, [[1, '1'], [2, '2'], [3, '3'], [TESTER.length, 'Alle']], o.soner.includes('test') || o.antallTester ? o.antallTester ?? TESTER.length : ANTALL)}
-      <p class="dempet liten">Paret velger selv hvilke. Regn med omtrent 15–20 minutter per test. Skal alle ta de samme, krysser du bare av for dem og velger Alle.</p></div></fieldset>`;
+      <p class="dempet liten">Paret velger selv hvilke. Regn med omtrent 15–20 minutter per test. Skal alle ta de samme, krysser du bare av for dem og velger Alle.</p></div></div></details></fieldset>`;
+}
+/** Det som er valgt under Tilpass, i én linje, så admin ser det uten å åpne. deler er null når det ikke kan velges. */
+function tilpasstekst(o, deler) {
+  const har = s => o.soner.includes(s), n = o.ovelser?.length ?? 0;
+  return [deler === null ? '' : Number(deler) === 2 ? 'To deler' : 'Én del', o.valg === 'admin' ? 'admin bestemmer' : 'spillerne velger selv', har('niva') ? `rating ${o.utenRating ? 'av' : 'på'}` : '',
+    har('sosial') ? `Americano: ${o.dynamisk ? `Dynamisk, ${o.dynamisk.faser.reduce((s, x) => s + x, 0)} runder` : o.delt ? 'Delt i nivåer' : 'Miks alle'}` : '', har('teknikk') ? (n === OVELSER.length ? 'alle kategorier' : `${n} ${n === 1 ? 'kategori' : 'kategorier'}`) : '',
+    har('test') ? `${o.tester?.length ?? 0} ${o.tester?.length === 1 ? 'test' : 'tester'} å velge mellom` : ''].filter(Boolean).join(', ').replace(/^./, t => t.toUpperCase());
+}
+/** Oppdaterer linjene når noe endres i skjemaet. */
+export function visTilpass() {
+  const deler = document.querySelector('#treningsskjema [name=deler][type=radio]:checked')?.value ?? null;
+  for (const d of [1, 2]) { const el = document.getElementById(`tilpass${d}`); if (el) el.textContent = tilpasstekst(lesDel(d, null), d === 1 ? deler : null); }
 }
 /** Antall runder og poeng i de tre fasene i Dynamisk Americano. */
 function dynamiskfelt(d, o) {
@@ -182,7 +196,7 @@ export const treningValg = {
         // Velger spillerne selv, kan ikke det de har valgt fjernes. Bestemmer admin, følger alle med.
         ?? (okt && (erStartet(okt) || (!bestemt(okt) && !bestemt(en))) ? ibruk(en, pameldte ?? []) : null)
         ?? (okt2 && tto && !bestemt(okt2) && !bestemt(tto) ? ibruk(tto, (pameldte ?? []).map(p => kart2?.[p.id]).filter(p => egetValg(okt2, p))) : null);
-      if (feil) throw brukerfeil(feil);
+      if (feil) { if (en.soner.length) document.querySelectorAll('.tilpass').forEach(x => { x.open = true; }); throw brukerfeil(feil); }
       if (!okt && tilstand.kvelder?.some(k => k.okt.dato === felles.dato && k.okt.fra === felles.fra)) throw brukerfeil('Det ligger alt ute en trening på samme dag og tid.');
       if (okt && !okt2 && !tto) return data.lagreOkt(okt.id, { ...felles, ...en, fordeling: behold(okt, en) });
       return data.lagreDeler(okt?.id ?? null, { ...felles, ...en, ...(okt ? { fordeling: behold(okt, en) } : ny) }, okt2?.id ?? null, tto && { ...felles, ...tto, ...(okt2 ? { fordeling: behold(okt2, tto) } : ny) });

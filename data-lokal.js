@@ -91,6 +91,7 @@ export async function nullstillRating(id, soner, medHistorikk) {
   lagre();
 }
 export async function hentArkiv() { return Object.values(les('arkiv')).map(a => a.okt); }
+export async function hentSiden(dato) { return [...Object.values(les('arkiv')).map(a => a.okt), ...Object.values(les('trening').treninger ?? {}).map(t => t.okt)].filter(o => o.dato >= dato); }
 export async function hentRunder(id) { return les('arkiv')[id]?.runder ?? []; }
 export async function slettTrening(id) {
   krevAdmin();
@@ -221,6 +222,8 @@ export async function lagreTester(liste) {
 }
 export async function slettTest(id) { const { [id]: _, ...resten } = les('tester'); skriv('tester', resten); testLyttere.forEach(f => f()); }
 export async function hentTestgrenser() { return les('testkategorier').grenser ?? null; }
+export async function hentOppsett() { return les('oppsett').liste ?? []; }
+export async function lagreOppsett(liste) { krevAdmin(); skriv('oppsett', { liste }); }
 export async function lagreTestgrenser(g) { krevAdmin(); skriv('testkategorier', { grenser: g }); }
 export async function laasOpp(pin) {
   if (pin !== PROVEPIN) throw brukerfeil('Feil PIN. I prøvemodus er den 123456.');

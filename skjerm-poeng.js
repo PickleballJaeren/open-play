@@ -13,7 +13,7 @@ let utkast = null;
 const annet = l => (l === 'a' ? 'b' : 'a');
 const erMin = k => [...k.a, ...k.b, k.hviler].includes(hentMeg());
 
-const apnet = apnetFra(/^#poeng\b/, /^#(kamper|styr|bane|stilling|nivabane|nivaresultat)\b/, null);
+const apnet = apnetFra(/^#poeng\b/, /^#(hjem|dag|kamper|styr|bane|stilling|nivabane|nivaresultat)\b/, null);
 /** Dit spilleren eller admin kom fra. Er siden lastet på nytt, vet vi det ikke, og da er det banen eller listen over kampene. */
 function tilbake(sone, k) {
   if (apnet()) return apnet();
@@ -22,9 +22,9 @@ function tilbake(sone, k) {
 }
 
 export function poeng(id, ny) {
-  const side = tekst => `${topp('Registrer poeng', '')}<p>${tekst}</p><a class="knapp" href="#hjem">Til forsiden</a>`;
+  const side = tekst => `${topp('Før poeng', '')}<p>${tekst}</p><a class="knapp" href="#hjem">Til forsiden</a>`;
   const { okt, runder, spillere, admin } = tilstand;
-  if (okt === undefined || (okt && !(runder && spillere))) return `${topp('Registrer poeng', '')}<p class="laster">Henter …</p>`;
+  if (okt === undefined || (okt && !(runder && spillere))) return `${topp('Før poeng', '')}<p class="laster">Henter …</p>`;
   const [sone, nr, ...rest] = (id ?? '').split('-');
   const r = runderI(sone).find(x => x.nr === Number(nr)), k = r?.kamper.find(x => nokkel(x) === rest.join('-'));
   if (!k || !okt?.[sone]) return side('Fant ikke kampen.');
@@ -50,7 +50,7 @@ export function poeng(id, ny) {
   utkast.kan = !!r.fase && kanStoppes(r);
   if (utkast.kan && utkast.stoppet === null && !f && !utkast.lagrer) utkast.stoppet = true;
   const under = `Bane ${k.bane}, runde ${r.nr}${k.nr ? `, kamp ${kampnr(r, k)} av ${r.kamper.filter(x => x.bane === k.bane).length}` : ''}`;
-  return `<div class="stabel ${sone}farge">${topp(utkast.forrige ? 'Rett poeng' : r.format === 'best3' ? 'Best av 3' : 'Registrer poeng', under, tilbake(sone, k))}
+  return `<div class="stabel ${sone}farge">${topp(utkast.forrige ? 'Rett poeng' : r.format === 'best3' ? 'Best av 3' : 'Før poeng', under, tilbake(sone, k))}
     ${r.format === 'best3' ? tre(k) : `${utkast.kan ? stoppvalg() : ''}${utkast.kan && utkast.stoppet ? stoppet(r, k) : enkel(k)}`}</div>`;
 }
 

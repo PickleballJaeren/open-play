@@ -71,7 +71,7 @@ export function nivabane() {
     ${kamprader(r, b)}
     ${b.ider.length === 5 ? `<p class="kort liten">${r.format === 'best3' ? 'Dere er fem på banen. Én hviler i hver kamp.' : 'Dere er fem på banen, så kampene er kortere. Én hviler i hver kamp.'}</p>` : ''}
     <p class="dempet liten">Etter ${b.kamper.length} kamper rangeres dere etter seire, så poengforskjell.${utenRating(okt) ? ` ${TELLER_IKKE} i kveld.` : ''}</p>
-    <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, naa)}">Registrer kamp ${kampnr(r, naa)}</a><a class="knapp" href="#nivaresultat">Alle banene og tidligere runder</a></div>`;
+    <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, naa)}">Før kamp ${kampnr(r, naa)}</a><a class="knapp" href="#nivaresultat">Alle banene og tidligere runder</a></div>`;
   }
   const venterPa = banerI(r).filter(x => x.kamper.some(k => !res(r, k))).map(x => x.bane);
   return `${topp(min ? { opp: 'Du rykker opp', ned: 'Du rykker ned', blir: 'Du blir', venter: 'Du venter' }[min.vei] : `Bane ${b.bane}`, `Bane ${b.bane}, runde ${r.nr} er ferdig`)}

@@ -264,6 +264,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['grenser']) && request.resource.data.keys().hasAll(['grenser'])
         && gyldigeGrenser(request.resource.data.grenser);
     }
+    // De faste oppsettene admin legger ut treninger fra.
+    match /klubber/{klubbId}/innstillinger/oppsett {
+      allow create, update: if kjentKlubb(klubbId) && erAdmin(klubbId)
+        && request.resource.data.keys().hasOnly(['liste']) && request.resource.data.keys().hasAll(['liste'])
+        && request.resource.data.liste is list && request.resource.data.liste.size() <= 12;
+    }
     match /klubber/{klubbId}/innstillinger/{navn} {
       allow read: if innlogget() && kjentKlubb(klubbId);
     }

@@ -82,7 +82,7 @@ export function bane() {
     <p class="dempet liten midt">Ditt lag</p></div>
   ${sisteBall(r) ? '' : `<p class="midt">Spill til dere har ${kampsum(r, k)} poeng til sammen. Én på banen fører for alle fire.</p>`}
   ${!okt.dynamisk ? '' : `<p class="dempet liten midt">${r.fase === 3 ? 'Bare finalerundene teller nå. Flest poeng vinner kvelden.' : `${r.fase === 1 ? 'Nå spiller dere på tvers av nivå.' : 'Banene settes etter nivå, ikke etter plassen på tabellen.'} Poengene teller ved likhet i finalen.`}</p>`}
-  <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, k)}">Registrer poeng</a>${stillinglenke}</div>
+  <div class="bunn"><a class="knapp hoved" href="${poenglenke(r, k)}">Før poeng</a>${stillinglenke}</div>
   ${okt.delt && min && r.nr > 1 ? `<section class="stabel"><h2>Stilling${hvilken}</h2>${tabell(min.liste)}</section>` : ''}`;
 }
 

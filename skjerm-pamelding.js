@@ -225,7 +225,7 @@ export function pameldt() {
 }
 
 // ---------- Hvem kommer ----------
-const listeFra = apnetFra(/^#pameldte\b/, /^#(hjem|dag|styr|pameldt)\b/, '#hjem');
+const listeFra = apnetFra(/^#pameldte\b/, /^#(hjem|mer|dag|styr|innstillinger|pameldt)\b/, '#hjem');
 export function pameldte(del) {
   const { okt2, fase, admin } = tilstand, to = okt2 && (del ? del === '2' : fase === 'pause');
   const okt = to ? okt2 : tilstand.okt, alle = to ? tilstand.pameldte2 : tilstand.pameldte;
