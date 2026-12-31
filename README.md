@@ -122,7 +122,7 @@ Enheter som alt er låst opp, beholder tilgangen til den går ut. Den varer i 30
 | Gjøre slettede spillere anonyme (testet) | `rydd.js` |
 | Nedtellingen som starter neste runde | `neste-runde.js` |
 | Storskjermen | `skjerm-tv.js` |
-| Storskjermen: vekslingen, skriftstørrelse, fordeling av tabellene og resultatene, og pallen i Americano (testet) | `storskjerm.js` |
+| Storskjermen: vekslingen, skriftstørrelse, fordeling av tabellene og resultatene, og de fem beste i Americano (testet) | `storskjerm.js` |
 | Eneste fil som snakker med Firebase | `data-firebase.js` |
 | Prøvemodus uten Firebase | `data-lokal.js` |
 | PIN-sjekk på serveren | `server.js` og `server-pin.js` |

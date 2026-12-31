@@ -9,7 +9,7 @@ import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banetekst, utenRatin
 import { NAVN, runderI, sekunder, nedtelling, trekk, rating, stopp } from './neste-runde.js';
 import { erFerdig, res, resultattekst, kanStoppes } from './runde.js';
 import { baneneNaa, rangering, flytting } from './nivaspill.js';
-import { rundetekst } from './dynamisk.js';
+import { rundetekst, iFinalen } from './dynamisk.js';
 import { flestPoeng } from './skjerm-dynamisk.js';
 import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
 import { pluss } from './skjerm-niva.js';
@@ -20,7 +20,7 @@ import { banenr } from './testbane.js';
 import { medPlass } from './teknikk.js';
 import { nivaliste, forrigeliste } from './skjerm-live.js';
 import { hentTabeller, settTabeller } from './lager.js';
-import { VEKSLE, side as tabellside, merkRunder, erNy, HOYDE, rutenett, skrift, storst, delTabeller, navneliste, utfall, pallen, fordelResultat, sluttid } from './storskjerm.js';
+import { VEKSLE, side as tabellside, merkRunder, erNy, HOYDE, rutenett, skrift, storst, delTabeller, navneliste, utfall, pallen, femBeste, fordelResultat, sluttid } from './storskjerm.js';
 
 /** Fullt navn når det er plass, ellers fornavn og etternavn, og til slutt fornavn og forbokstav. */
 export function kortnavn(navn, plass = 19) {
@@ -156,9 +156,10 @@ function tabeller() {
     ut.push(...(forrige ? forrigeliste() : nivaliste()).map(b => ({ sone: 'niva', forrige, bane: b.bane, tittel: `Bane ${b.bane}`, info: forrige ? 'forrige runde' : b.spilt === b.antall ? 'ferdig' : `${b.spilt} av ${b.antall} kamper`, hoder: ['Seire', '+/−'], ulikt: new Set(b.liste.map(x => x.kamper)).size > 1,
       rader: b.liste.map((x, i) => rad(b.spilt ? i + 1 : '–', x.id, x.seire, { m: vei(x.flytt), diff: x.diff })) })));
   }
+  const finale = okt.dynamisk && iFinalen(runderI('sosial'));
   if (okt.sosial && runderI('sosial').length) stillinger(runderI('sosial'), okt).forEach(({ navn: tittel, liste }) => {
     const ferdig = okt.sosial.status === 'ferdig';
-    if (liste.some(x => x.poeng)) ut.push({ sone: 'sosial', nivaa: nivaanr(tittel), tittel: tittel ?? NAVN.sosial, info: ferdig ? 'ferdig' : tittel ? '' : rundenavn(runderI('sosial').at(-1)).toLowerCase(), smal: true, rader: (ferdig ? pallen(liste) : liste).map(x => rad(x.plass, x.id, x.poeng, { kl: x.kl })) });
+    if (liste.some(x => x.poeng)) ut.push({ sone: 'sosial', nivaa: nivaanr(tittel), tittel: finale ? 'Finalen' : tittel ?? NAVN.sosial, info: ferdig ? 'ferdig' : finale ? 'alle startet på 0' : tittel ? '' : rundenavn(runderI('sosial').at(-1)).toLowerCase(), smal: true, rader: (ferdig ? pallen(liste) : liste).map(x => rad(x.plass, x.id, x.poeng, { kl: x.kl })) });
   });
   return delTabeller(ut);
 }
@@ -233,31 +234,37 @@ const radbredde = liste => Math.max(8, ...liste.map(x => {
   return x.kl === 'vinner' ? 1.35 * navnet + 2 : (x.kl ? 1.2 : 1) * (navnet + (x.plass === '' ? 0 : 1.8)) + (x.diff === undefined ? 0 : 3.4);
 }));
 const poengrad = x => `<li class="${x.kl ?? ''}">${x.kl === 'vinner' ? `<em>${x.delt ? 'Delt vinner' : 'Vinner'}</em>` : ''}<i>${x.plass}</i><span>${n(x.id, NAVNEPLASS)}</span><b>${x.tall}</b>${x.diff === undefined ? '' : `<b class="tvdiff ${farge(x.diff)}">${pluss(x.diff)}</b>`}</li>`;
-/** Sosial Americano alene på skjermen: vinneren stort, nummer to og tre under, og resten i en liste ved siden av. */
+/** Americano alene på skjermen: vinneren stort, og plass to til fem ved siden av. Flere vinnere står under hverandre. */
 function pallvisning(liste, plass) {
-  const topp = liste.filter(x => x.kl), rest = liste.filter(x => !x.kl), { rad, skrift: f, kolonner: [deler] } = fordelResultat([rest], plass, 46.9, [radbredde(rest)]);
-  const andel = x => (x.kl === 'vinner' ? 2 : 1), del = (plass - topp.length + 1) / topp.reduce((t, x) => t + andel(x), 0), vekter = topp.map(x => `${andel(x)}fr`).join(' ');
-  return `<div class="tvpall"><div class="tvtopp3" style="grid-template-rows:${vekter};--n:${Math.min(3.2, del * 2 / 4.4).toFixed(2)}">${topp.map(x => `<div class="${x.kl}">${x.kl === 'vinner' ? `<em>${x.delt ? 'Delt vinner' : 'Vinner'}</em><strong>${n(x.id, KORT)}</strong><b>${x.tall} poeng</b>` : `<i>${x.plass}</i><strong>${n(x.id, KORT)}</strong><b>${x.tall}</b>`}</div>`).join('')}</div>
-  ${rest.length ? `<div class="tvresultat" style="--r:${rad.toFixed(2)};--f:${f.toFixed(2)}">${deler.map(d => `<ol>${d.map(x => poengrad(x)).join('')}</ol>`).join('')}</div>` : ''}</div>`;
+  const vinnere = liste.filter(x => x.kl === 'vinner'), resten = liste.filter(x => x.kl !== 'vinner'), tegn = l => Math.max(9, ...l.map(x => lengde(x.id)));
+  const stor = Math.min(6.2, 41 / (tegn(vinnere) * 0.6), (plass - vinnere.length + 1) / vinnere.length / 3), skrift_ = Math.min(3.3, 30 / (tegn(resten) * 0.6), (plass - resten.length + 1) / Math.max(1, resten.length) * 0.5);
+  return `<div class="tvpall"><div class="tvvinnere" style="--n:${stor.toFixed(2)}">${vinnere.map(x => `<div><em>${x.delt ? 'Delt vinner' : 'Vinner'}</em><strong>${n(x.id, KORT)}</strong><b>${x.tall} poeng</b></div>`).join('')}</div>
+  ${resten.length ? `<div class="tvresten" style="--n:${skrift_.toFixed(2)}">${resten.map(x => `<div class="${x.kl}"><i>${x.plass}</i><strong>${n(x.id, KORT)}</strong><b>${x.tall}</b></div>`).join('')}</div>` : ''}</div>`;
 }
+/** Resultatene. Americano viser de fem beste, og de andre finner plassen sin i appen. */
 function etterSlutt(tittel = 'Takk for i kveld!', band = 0) {
   const { okt } = tilstand, ut = [], plass = hoyde() - band * 5.8 - 4.6;
+  let skjult = false, likt = false;
   if (okt.niva) ut.push({ sone: 'niva', tittel: NAVN.niva, ...(utenRating(okt) ? { hoder: [''], liste: (okt.niva.resultat ?? []).map(r => ({ plass: r.plass, id: r.id, tall: '' })) } : { hoder: ['Rating', '+/−'], liste: (okt.niva.resultat ?? []).map(r => ({ plass: r.plass, id: r.id, tall: r.til, diff: r.til - r.fra })) }) });
   if (okt.sosial) for (const { navn: gruppe, liste } of stillinger(runderI('sosial'), okt)) {
-    const delt = liste.filter(x => x.plass === 1).length > 1;
-    ut.push({ sone: 'sosial', nivaa: nivaanr(gruppe), tittel: gruppe ?? NAVN.sosial, hoder: ['Poeng'], liste: pallen(liste).map(x => ({ plass: x.plass, id: x.id, tall: x.poeng, kl: x.kl, delt })) });
+    const delt = liste.filter(x => x.plass === 1).length > 1, beste = femBeste(liste);
+    skjult ||= beste.length < liste.length;
+    likt ||= !!okt.dynamisk && beste.some((x, i) => i && x.poeng === beste[i - 1].poeng && x.plass !== beste[i - 1].plass);
+    ut.push({ sone: 'sosial', nivaa: nivaanr(gruppe), tittel: gruppe ?? NAVN.sosial, hoder: ['Poeng'], liste: pallen(beste).map(x => ({ plass: x.plass, id: x.id, tall: x.poeng, kl: x.kl, delt })) });
   }
   if (okt.teknikk) ut.push({ sone: 'teknikk', tittel: NAVN.teknikk, hoder: ['Bane', 'Rating'], liste: (okt.teknikk.resultat ?? []).map(r => ({ plass: '', id: r.id, tall: medPlass(okt.teknikk.grupper?.find(g => g.ovelse === r.ovelse), r.slutt), diff: r.til - r.fra })) });
   const mest = okt.dynamisk && okt.sosial ? flestPoeng(runderI('sosial')) : null;
-  const med = ut.filter(x => x.liste.length), test = mest ? `<p class="tvforklar tvmest">Tabellen gjelder finalerundene. Står noen likt, avgjør poengene fra hele kvelden. Flest poeng hele kvelden: <strong>${mest.ider.map(id => n(id)).join(' og ')}, ${mest.poeng}</strong></p>` : okt.test ? `<p class="tvforklar">${NAVN.test}: Resultatet ditt ligger under Min utvikling i appen.</p>` : '';
-  const alene = med.length === 1 && med[0].sone === 'sosial' && med[0].nivaa < 0, topp = alene ? med[0].liste.filter(x => x.kl) : [];
-  const hode = `<h2 class="tvtid">${alene ? `<span class="tv-sosial tvfarge">${NAVN.sosial}:</span> ` : ''}${tittel}</h2>`, h = plass - (test ? 2.7 : 0);
-  if (alene && topp.length && topp.length < 5) return `${hode}${pallvisning(med[0].liste, h)}${test}`;
-  if (!med.length) return `${hode}${test.replace('tvforklar', 'tvmidt')}`;
-  const { rad, skrift: f, kolonner } = fordelResultat(med.map(x => x.liste), h - 6.6, 96.9 - 2 * med.length, med.map(x => radbredde(x.liste)));
+  const med = ut.filter(x => x.liste.length), tekst = [mest ? 'Poeng i finalerundene.' : '', likt ? 'Står noen likt, avgjør poengene fra hele kvelden.' : '', skjult ? 'Hele tabellen ligger i appen.' : '', okt.test ? `${NAVN.test}: Resultatet ditt ligger under Min utvikling i appen.` : ''].filter(Boolean).join(' ');
+  const test = tekst || mest ? `<p class="tvforklar tvfot"><span>${tekst}</span>${mest ? `<span>Flest poeng hele kvelden: <strong>${mest.ider.map(id => n(id)).join(' og ')}, ${mest.poeng}</strong></span>` : ''}</p>` : '';
+  const bare = med.length && med.every(x => x.sone === 'sosial'), alene = bare && med.length === 1 && med[0].nivaa < 0, vinnere = alene ? med[0].liste.filter(x => x.kl === 'vinner').length : 0;
+  const hode = `<h2 class="tvtid">${bare ? `<span class="tv-sosial tvfarge">${sonenavn('sosial', okt)}:</span> ` : ''}${tittel}</h2>`, h = plass - (test ? 3.4 : 0);
+  if (vinnere && vinnere < 4 && med[0].liste.length - vinnere < 9) return `${hode}${pallvisning(med[0].liste, h)}${test}`;
+  if (!med.length) return `${hode}${test.replace('tvforklar tvfot', 'tvmidt')}`;
+  const { rad, skrift: f, kolonner } = fordelResultat(med.map(x => x.liste), h - 6.6, 96.9 - 2 * med.length, med.map(x => radbredde(x.liste)), bare ? { rad: 6, skrift: 3 } : undefined);
   return `${hode}<div class="tvresultater" style="--r:${rad.toFixed(2)};--f:${f.toFixed(2)}">${med.map((x, i) => `<section class="tv-${x.sone} ${x.nivaa >= 0 ? `tv-nivaa${x.nivaa}` : ''}" style="flex:${kolonner[i].length}"><h2>${x.tittel}</h2><div class="tvresultat">${kolonner[i].map(k => `<ol><li class="tvhoder"><span></span>${x.hoder.map((t, j) => `<b class="${j ? 'tvdiff' : ''}">${t}</b>`).join('')}</li>${k.map(y => poengrad(y)).join('')}</ol>`).join('')}</div></section>`).join('')}</div>${test}`;
 }
 
+const stor = t => t[0].toUpperCase() + t.slice(1);
 export function storskjerm() {
   startTv();
   const { okt, runder, pameldte, spillere, feil } = tilstand, klar = okt && runder && pameldte && spillere;
@@ -268,7 +275,8 @@ export function storskjerm() {
   const teller = klar && !tabell ? ['niva', 'sosial'].filter(s => gang.includes(s) && sekunder(s) !== null) : [];
   const info = teller.length ? teller.map(s => `<strong class="tv-${s} tvfarge">${gang.length > 1 ? `${NAVN[s]}, runde` : 'Runde'} ${runderI(s).at(-1).nr + 1} om ${nedtelling(s)} sek</strong>`).join(' ')
     : tabell && gang.length === 1 && tabell.nett?.baner[0].forrige ? `<strong>Forrige runde</strong> ${NAVN.niva}`
-    : tabell ? `<strong>Livetabell${gang.length > 1 ? 'er' : ''}</strong>${gang.length === 1 ? (r?.fase ? ` ${rundenavn(r).toLowerCase()}` : ` ${NAVN[gang[0]]}${r ? `, ${rundenavn(r).toLowerCase()}` : ''}`) : ''}`
+    : tabell && gang.length === 1 && gang[0] === 'sosial' ? `<strong class="${r.fase === 3 ? 'tvgul' : ''}">${stor(rundenavn(r))}</strong>, til ${r.poeng} poeng`
+    : tabell ? `<strong>Livetabell${gang.length > 1 ? 'er' : ''}</strong>${gang.length === 1 ? ` ${NAVN[gang[0]]}, runde ${r?.nr}` : ''}`
     : gang.length === 1 && r?.fase ? `<strong class="${r.fase === 3 ? 'tvgul' : ''}">${rundenavn(r)}</strong>${erFerdig(r) ? ' ferdig' : `, til ${r.poeng} poeng`}`
     : gang.length === 1 ? `<strong>${NAVN[gang[0]]}</strong>${r ? ` ${okt.del === 2 ? 'del 2, ' : ''}runde ${r.nr}${erFerdig(r) ? ' ferdig' : gang[0] === 'sosial' ? `, til ${r.poeng}` : ''}` : ''}` : gang.length ? `<strong>${['', '', 'To', 'Tre', 'Fire'][gang.length]} aktiviteter i gang</strong>` : '';
   const topp = `<header class="tvtopp"><h1>Open Play</h1><span class="tvinfo">${info}</span><span class="tvinfo" id="tvslutt">${gang.length && !teller.length ? sluttid(okt, new Date()) : ''}</span>${gang.some(s => s === 'niva' || s === 'sosial') ? `<button class="tvknapp" data-gjor="tvTabeller">Tabeller: ${hentTabeller() ? 'på' : 'av'}</button>` : ''}<button class="tvknapp" data-gjor="tvFull">Fullskjerm</button><a class="tvknapp" href="#hjem">Lukk</a><time id="tvklokke">${naa()}</time></header>`;

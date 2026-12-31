@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { side, merkRunder, erNy, rutenett, skrift, storst, delTabeller, navneliste, pallen, fordelResultat, vekt, sluttid, NY, utfall } from './storskjerm.js';
+import { side, merkRunder, erNy, rutenett, skrift, storst, delTabeller, navneliste, pallen, femBeste, fordelResultat, vekt, sluttid, NY, utfall } from './storskjerm.js';
 
 const T = (antall, smal = false) => ({ smal, rader: Array.from({ length: antall }, (_, i) => i) });
 test('banene kommer tilbake mellom hver tabell, 20 sekunder på hver', () => {
@@ -32,7 +32,8 @@ test('rutenettet og skriften', () => {
 test('alle spillerne får plass i tabellene, på så få sider som mulig', () => {
   const sider = l => delTabeller(l), ant = l => sider(l).map(s => s.kolonner.map(k => k.map(t => t.rader.length)));
   assert.deepEqual(ant([T(9, true), T(9, true), T(8, true)]), [[[9], [9], [8]]]);
-  assert.deepEqual(ant([T(26, true)]), [[[12], [12], [2]]]);
+  assert.deepEqual([24, 26, 27, 28, 29].map(n => ant([T(n, true)])[0]), [[[12], [12]], [[13], [13]], [[14], [13]], [[14], [14]], [[12], [12], [5]]]);
+  assert.ok(sider([T(26, true)])[0].skala > 0.9 && sider([T(28, true)])[0].skala > 0.85);
   assert.equal(sider([T(8, true), T(8, true), T(8, true), T(8, true)])[0].kolonner.length, 4);
   assert.equal(sider([]).length, 0);
 });
@@ -69,9 +70,13 @@ test('alle spillerne er med i resultatene, og får plass i høyden', () => {
     assert.ok(skrift > 0.95 && kolonner.flat().every(k => k.reduce((t, x) => t + vekt(x), 0) * rad <= 40.01));
   }
 });
-test('tiden som er igjen', () => {
-  const o = { dato: '2027-01-07', til: '20:00' }, t = (h, m, d = 7) => sluttid(o, new Date(2027, 0, d, h, m));
-  assert.deepEqual([t(19, 25), t(18, 0), t(18, 30), t(20, 5), t(19, 0, 8)], ['Slutt 20.00, 35 min igjen', 'Slutt 20.00, 2 t igjen', 'Slutt 20.00, 1 t 30 min igjen', 'Slutt 20.00', '']);
+test('de fem beste i Americano vises til slutt, og alle som deler femteplassen, er med', () => {
+  const l = (...plasser) => femBeste(plasser.map(plass => ({ plass }))).length;
+  assert.deepEqual([l(1, 2, 3, 4, 5, 6, 7), l(1, 2, 3, 4, 5, 5, 5, 8), l(1, 1, 3, 4, 4, 6), l(1, 2, 3)], [5, 7, 5, 3]);
+});
+test('sluttiden vises bare den dagen treningen er', () => {
+  const o = { dato: '2027-01-07', til: '20:00' };
+  assert.deepEqual([7, 8].map(d => sluttid(o, new Date(2027, 0, d, 19, 25))), ['Slutt 20.00', '']);
 });
 test('vinnerne løftes fram på ferdige baner, men ikke ved uavgjort eller strøket kamp', () => {
   assert.deepEqual(utfall({ a: 9, b: 6 }), { a: 'tvvant', b: 'tvtapte' });

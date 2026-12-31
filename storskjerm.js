@@ -113,6 +113,11 @@ export function delTabeller(tabeller) {
     return [forst, { ...forst, nett: { ...forst.nett, baner: baner.slice(8) } }];
   }
   if (!biter.length) return [];
+  // 25–28 spillere i én liste får to kolonner med litt mindre skrift, så ikke bare noen få står alene i en tredje.
+  if (tabeller.length === 1 && tabeller[0].smal && tabeller[0].rader.length > 2 * FLEST && tabeller[0].rader.length <= 28) {
+    const [t] = tabeller, halv = Math.ceil(t.rader.length / 2), deler = [t.rader.slice(0, halv), t.rader.slice(halv)].map((rader, i) => ({ ...t, fortsetter: i > 0, rader }));
+    return [{ skala: Math.floor(100 * PLASS / hoyde(deler[0])) / 100, kolonner: deler.map(x => [x]) }];
+  }
   const maater = [[1, 3], ...(tabeller.every(t => t.smal) ? [[1, 4]] : []), [0.9, 3], [0.77, 3]];
   for (const [skala, kol] of maater) { const s = pakk(biter, kol, PLASS / skala); if (s.length === 1) return [{ skala, kolonner: s[0] }]; }
   return pakk(biter, 3, PLASS).map(kolonner => ({ skala: 1, kolonner }));
@@ -123,12 +128,15 @@ const VEKT = { vinner: 2.1, topp: 1.3 };
 export const vekt = x => VEKT[x.kl === 'vinner' ? 'vinner' : x.kl ? 'topp' : ''] ?? 1;
 /** Hvordan de tre beste i Americano skal se ut. Er det likt på topp, er begge vinnere. Har ingen fått poeng, er det ingen vinner. */
 export const pallen = liste => liste.map(x => ({ ...x, kl: !liste.some(y => y.poeng) ? '' : { 1: 'vinner', 2: 'solv', 3: 'bronse' }[x.plass] ?? '' }));
+/** De som vises når Americano er ferdig: plass 1 til 5. Deler flere femteplassen, er alle med. */
+export const femBeste = liste => liste.filter(x => x.plass <= 5);
 /**
  * Alle spillerne på én skjerm, med så stor skrift som mulig. lister er [[rad]], og hver liste deles i så mange kolonner som trengs.
  * plass er høyden og bredde er bredden de har til sammen, og em er hvor bred en rad i hver liste er, i skriftstørrelser.
+ * storst er den største høyden på en linje og den største skriften.
  * Svaret er { rad: høyden på en linje, skrift, kolonner: [[[rad]]] }.
  */
-export function fordelResultat(lister, plass, bredde, em) {
+export function fordelResultat(lister, plass, bredde, em, storst = { rad: 4, skrift: 2.5 }) {
   const hoyde = k => k.reduce((t, x) => t + vekt(x), 0), del = (liste, maks) => {
     const ut = [[]];
     for (const x of liste) {
@@ -139,17 +147,15 @@ export function fordelResultat(lister, plass, bredde, em) {
   };
   let best = null;
   for (let maks = 4; maks <= Math.max(4, ...lister.map(hoyde)) + 1; maks++) {
-    const kolonner = lister.map(l => del(l, maks)), alle = kolonner.flat(), rad = Math.min(4, plass / Math.max(...alle.map(hoyde)));
-    const skrift = Math.min(2.5, rad * 0.62, (bredde / alle.length - 2.2) / Math.max(...em));
+    const kolonner = lister.map(l => del(l, maks)), alle = kolonner.flat(), rad = Math.min(storst.rad, plass / Math.max(...alle.map(hoyde)));
+    const skrift = Math.min(storst.skrift, rad * 0.62, (bredde / alle.length - 2.2) / Math.max(...em));
     if (!best || skrift > best.skrift + 0.01 || (skrift > best.skrift - 0.01 && alle.length < best.kolonner.flat().length)) best = { rad, skrift, kolonner };
   }
   return best;
 }
 
-/** 'Slutt 20.00, 35 min igjen'. Tom når treningen er en annen dag. */
+/** 'Slutt 20.00'. Tom når treningen er en annen dag. */
 export function sluttid(okt, naa) {
-  const [a, m, d] = okt.dato.split('-').map(Number), [t, min] = okt.til.split(':').map(Number);
-  if (naa.getFullYear() !== a || naa.getMonth() !== m - 1 || naa.getDate() !== d) return '';
-  const igjen = t * 60 + min - naa.getHours() * 60 - naa.getMinutes();
-  return `Slutt ${okt.til.replace(':', '.')}${igjen > 0 ? `, ${igjen >= 60 ? `${Math.floor(igjen / 60)} t ${igjen % 60 ? `${igjen % 60} min ` : ''}` : `${igjen} min `}igjen` : ''}`;
+  const [a, m, d] = okt.dato.split('-').map(Number);
+  return naa.getFullYear() === a && naa.getMonth() === m - 1 && naa.getDate() === d ? `Slutt ${okt.til.replace(':', '.')}` : '';
 }
