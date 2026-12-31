@@ -70,6 +70,9 @@ test('bare admin åpner og endrer en trening', async () => {
   await assertFails(updateDoc(doc(admin(), O), { format: { niva: 'poeng', poengNiva: 51, poengSosial: 15 } }));
   await assertFails(updateDoc(doc(admin(), O), { soner: ['noe'] }));
   await assertFails(deleteDoc(doc(admin(), O)));
+  await assertFails(updateDoc(doc(admin(), O), { avsluttet: 'nå' }));
+  await assertFails(updateDoc(doc(spiller('a'), O), { avsluttet: 1 }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { aktiv: false, avsluttet: Date.now() }));
 });
 test('en spiller kan melde på, bytte og melde av', async () => {
   await klargjor();

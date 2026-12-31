@@ -121,7 +121,7 @@ export function hjem() {
   const liste = (kvelder ?? []).filter(k => !erGammel(k, idag()) && !(iGang && k === naa));
   const treningene = !flere() ? (gammel && !admin ? INGEN(admin) : trening(meg))
     : `${iGang ? trening(meg) : ''}${liste.length ? `<section class="stabel"><h2>${iGang ? 'Neste treninger' : 'Treninger'}</h2>${liste.map(k => rad(k, meg)).join('')}</section>` : iGang ? '' : INGEN(admin)}`;
-  // Resultatet fra sist står til dagen etter, men aldri mens en trening pågår.
+  // Resultatet fra sist står i to timer, men aldri mens en trening pågår.
   return `
   <header><h1 class="stor">Open Play</h1><div class="dempet">${meg ? `Hei, ${esc(meg.navn.split(' ')[0])} · ` : ''}${esc(KLUBB.navn)}</div></header>
   ${admin && okt && (!flere() || iGang) ? styring() : ''}

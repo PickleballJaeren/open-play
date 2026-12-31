@@ -218,7 +218,7 @@ export const treningValg = {
     for (const [sone, navn] of [['niva', 'Nivåspill'], ['teknikk', 'Teknikk']]) {
       if (tilstand.okt[sone]?.status === 'spiller') throw brukerfeil(`${navn} pågår. Avslutt det under Styr treningen først, ellers blir ikke resultatet lagret.`);
     }
-    const { okt, okt2 } = tilstand, slutt = { aktiv: false, apen: false };
+    const { okt, okt2 } = tilstand, slutt = { aktiv: false, apen: false, avsluttet: Date.now() };
     await (okt2 ? data.lagreDeler(okt.id, slutt, okt2.id, slutt) : data.lagreOkt(okt.id, slutt));
     toast('Treningen er avsluttet');
     location.hash = '#hjem';

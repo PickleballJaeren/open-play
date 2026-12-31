@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { samleKvelder, velgKveld, annenStartet, treningsdag, plussDager, kopier, ledigDag } from './treninger.js';
+import { samleKvelder, velgKveld, annenStartet, treningsdag, plussDager, kopier, ledigDag, resultatTil, glemtFra } from './treninger.js';
 
 const o = (id, dato, mer = {}) => ({ id, dato, fra: '18:00', til: '20:00', baner: 7, soner: ['niva'], ovelser: [], aktiv: true, ...mer });
 const spiller = { status: 'spiller', siste: false };
@@ -65,4 +65,13 @@ test('det som alt står i listen, hentes ikke igjen', () => {
 });
 test('en ny dag får den første ledige datoen', () => {
   assert.equal(ledigDag('2027-01-04', ['2027-01-04', '2027-01-05']), '2027-01-06');
+});
+
+test('resultatet står på forsiden i to timer etter at treningen ble avsluttet', () => {
+  const t = 3600e3, a = { id: 'a' }, del1 = { id: 'b', kveld: 'k', del: 1 }, del2 = { id: 'c', kveld: 'k', del: 2, avsluttet: 10 * t };
+  assert.equal(resultatTil({ ...a, avsluttet: 5 * t }, [{ ...a, avsluttet: 5 * t }, del2]), 7 * t);
+  assert.equal(resultatTil(del1, [a, del1, del2]), 12 * t);   // del 1 følger kvelden
+  assert.equal(resultatTil(a, [a, del2]), 0);                 // avsluttet før versjon 42
+  assert.equal(glemtFra({ dato: '2026-12-31', fra: '19:30', til: '21:30' }), new Date('2026-12-31T23:30').getTime());
+  assert.equal(glemtFra({ dato: '2026-12-31', fra: '22:00', til: '00:30' }), new Date('2027-01-01T02:30').getTime());
 });

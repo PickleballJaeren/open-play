@@ -34,6 +34,15 @@ export const annenStartet = (kvelder, id) => kvelder.find(k => k.id !== id && er
 
 // ---------- Kopiere tidligere treninger ----------
 const tilDato = d => { const [a, m, dag] = d.split('-').map(Number); return new Date(a, m - 1, dag, 12); };
+/** Så lenge står resultatet på forsiden etter treningen. */
+const RESULTATTID = 2 * 3600e3;
+/** Når resultatet skal bort fra forsiden. Del 1 følger tidspunktet hele kvelden ble avsluttet. 0 når det ikke er kjent. */
+export const resultatTil = (o, okter) => {
+  const kveld = x => x.kveld ?? x.id, tid = Math.max(0, ...okter.filter(x => kveld(x) === kveld(o)).map(x => x.avsluttet ?? 0));
+  return tid ? tid + RESULTATTID : 0;
+};
+/** Er treningen glemt, regnes de to timene fra tiden den skulle slutte. */
+export const glemtFra = o => new Date(`${o.til < o.fra ? plussDager(o.dato, 1) : o.dato}T${o.til}`).getTime() + RESULTATTID;
 export const plussDager = (dato, n) => { const d = tilDato(dato); d.setDate(d.getDate() + n); return lokalDato(d); };
 /** Ingen aktivitet er valgt. Da melder spillerne seg på med «Jeg kommer». */
 export const tomPlan = () => ({ valg: 'admin', soner: [], delt: false, ovelser: [], tester: [] });

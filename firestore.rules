@@ -79,7 +79,9 @@ service cloud.firestore {
       }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr', 'etter', 'tabell', 'utenRating', 'dynamisk'])) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr', 'etter', 'tabell', 'utenRating', 'dynamisk', 'avsluttet'])) && o.keys().hasAll(felter)
+          // avsluttet: når admin avsluttet treningen. Resultatet står på forsiden i to timer etterpå.
+          && o.get('avsluttet', 0) is int
           && o.get('antallTester', 1) is int && o.get('antallTester', 1) >= 1 && o.get('antallTester', 1) <= 4
           // utelatt: øvelsene i Teknikk som admin har krysset bort. Se ovelsesbank.js.
           && o.get('utelatt', []) is list && o.get('utelatt', []).size() <= 40

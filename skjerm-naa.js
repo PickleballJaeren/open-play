@@ -19,7 +19,7 @@ import { livelenke } from './skjerm-live.js';
 import { medPlass } from './teknikk.js';
 import { testplan } from './tester.js';
 import { banenr, halvdel } from './testbane.js';
-import { treningsdag, plussDager } from './treninger.js';
+import { treningsdag, plussDager, resultatTil, glemtFra } from './treninger.js';
 
 const SIDE = { sosial: 'bane', niva: 'nivabane', teknikk: 'teknikkbane', test: 'testbane' };
 const RESULTAT = { sosial: 'stilling', niva: 'nivaresultat', teknikk: 'teknikkbane', test: 'testbane' };
@@ -104,30 +104,33 @@ const resultatkort = (o, r, href, tekst) => `<section class="stabel" aria-label=
 /** Resultatet ditt i treningen som fortsatt ligger ute, eller tom. */
 export function ferdigkort(min) {
   const { okt } = tilstand, s = min?.sone;
-  if (okt?.[s]?.status !== 'ferdig') return '';
+  if (okt?.[s]?.status !== 'ferdig' || Date.now() >= glemtFra(okt)) return '';
   const r = resultatFor({ ...okt, ...Object.fromEntries(['niva', 'sosial', 'teknikk', 'test'].filter(x => x !== s).map(x => [x, null])) }, runderI('sosial'), min.id);
   return r ? resultatkort(okt, r, `#${RESULTAT[s]}`, 'Se tabellen') : '';
 }
 
-// Etter at treningen er avsluttet, hentes den én gang, og resultatet står på forsiden til dagen etter.
-let siste = { nokkel: null, o: null, r: null };
+// Etter at treningen er avsluttet, hentes den én gang, og resultatet står på forsiden i to timer.
+let siste = { nokkel: null, o: null, r: null, til: 0 };
 async function hentSiste(nokkel, id, fra) {
-  const denne = siste = { nokkel, o: null, r: null };
+  const denne = siste = { nokkel, o: null, r: null, til: 0 };
   try {
-    const okter = (await data.hentSiden(fra)).filter(o => o.aktiv === false).sort((a, b) => (`${b.dato}${b.fra}${b.del ?? 1}` < `${a.dato}${a.fra}${a.del ?? 1}` ? -1 : 1));
+    const alle = (await data.hentSiden(fra)).filter(o => o.aktiv === false), til = o => resultatTil(o, alle);
+    const okter = alle.filter(o => til(o) > Date.now()).sort((a, b) => til(b) - til(a) || (b.del ?? 1) - (a.del ?? 1));
     for (const o of okter) {
       const r = resultatFor(o, o.sosial ? (await data.hentRunder(o.id)).filter(x => x.sone === 'sosial') : null, id);
-      if (r) { denne.o = o; denne.r = r; break; }
+      if (r) { Object.assign(denne, { o, r, til: til(o) }); break; }
     }
   } catch { /* forsiden vises uten */ }
-  if (siste === denne && denne.r) tilstand.tegn();
+  if (siste !== denne || !denne.r) return;
+  tilstand.tegn();
+  setTimeout(() => { if (siste === denne) tilstand.tegn(); }, denne.til - Date.now() + 500);
 }
 export function sistekort() {
   const id = hentMeg(), { kvelder, spillere } = tilstand;
   if (!id || !kvelder || !spillere) return '';
   const idag = treningsdag(new Date()), nokkel = `${id}/${idag}/${kvelder.map(k => k.okt.id).join()}`;
   if (siste.nokkel !== nokkel) hentSiste(nokkel, id, plussDager(idag, -1));
-  return siste.r ? resultatkort(siste.o, siste.r, `#arkiv/${encodeURIComponent(siste.o.kveld ?? siste.o.id)}`, 'Se alle resultatene') : '';
+  return siste.r && Date.now() < siste.til ? resultatkort(siste.o, siste.r, `#arkiv/${encodeURIComponent(siste.o.kveld ?? siste.o.id)}`, 'Se alle resultatene') : '';
 }
 
 // ---------- Alle banene ----------
