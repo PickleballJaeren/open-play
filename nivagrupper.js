@@ -163,5 +163,7 @@ export function gruppestilling(runder, grupper) {
   const ut = (grupper ?? []).map((g, i) => del(gruppenavn(i), samlet.filter(x => g.spillere.includes(x.id))));
   return [...ut, del('Uten nivå', samlet.filter(x => gruppeAv(grupper, x.id) < 0))].filter(x => x.liste.length);
 }
-/** Stillingen i Americano som én eller flere lister: [{ navn, liste }]. navn er null når alle spiller mot alle. */
-export const stillinger = (runder, okt) => (okt?.dynamisk ? [{ navn: null, liste: dynamiskTabell(runder) }] : okt?.delt ? gruppestilling(runder, okt.grupper) : [{ navn: null, liste: stilling(runder) }]);
+/** Ser spillerne nivåene? I Åpen Americano (felles) er alle med i samme tabell, og bare admin ser hvem som er på hvilket nivå. */
+export const visNiva = okt => !!okt?.delt && !okt.felles;
+/** Stillingen i Americano som én eller flere lister: [{ navn, liste }]. navn er null når alle er med i samme tabell. */
+export const stillinger = (runder, okt) => (okt?.dynamisk ? [{ navn: null, liste: dynamiskTabell(runder) }] : visNiva(okt) ? gruppestilling(runder, okt.grupper) : [{ navn: null, liste: stilling(runder) }]);

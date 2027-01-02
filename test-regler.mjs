@@ -315,6 +315,10 @@ test('Dynamisk Americano: bare admin setter opp formatet, og det må være gyldi
   await assertSucceeds(updateDoc(doc(admin(), O), { dynamisk: DYN }));
   await assertSucceeds(updateDoc(doc(admin(), O), { dynamisk: { ...DYN, start: [{ id: 'aa', tall: 1200 }], juster: [{ id: 'aa', tall: -20, nr: 7 }] } }));
   await assertSucceeds(updateDoc(doc(admin(), O), { dynamisk: null }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { delt: true, felles: true }));
+  await assertFails(updateDoc(doc(admin(), O), { felles: 'ja' }));
+  await assertFails(updateDoc(doc(spiller('a'), O), { felles: false }));
+  await assertSucceeds(updateDoc(doc(admin(), O), { delt: false, felles: false }));
   await assertFails(updateDoc(doc(admin(), O), { dynamisk: { ...DYN, poeng: [11, 13] } }));
   await assertFails(updateDoc(doc(admin(), O), { dynamisk: { ...DYN, poeng: [11, 13, 99] } }));
   await assertFails(updateDoc(doc(admin(), O), { dynamisk: { ...DYN, annet: 1 } }));

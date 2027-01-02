@@ -85,16 +85,18 @@ export function planinfo(o) {
   if (!o.soner.length) return 'Planen kommer senere, og du ser den her.';
   if (o.soner.length > 1) return `Spillerne fordeles på aktivitetene${utenRating(o) ? '. Nivåspill teller ikke på ratingen' : ''}`;
   if (o.soner[0] === 'test') return testplan(o);
-  if (etterTabell(o)) return 'Tabellen i del 1 avgjør nivået ditt';
+  if (etterTabell(o)) return avgjor(o);
   if (o.dynamisk && o.soner[0] === 'sosial') return 'Starter blandet og blir jevnere for hver runde';
   if (utenRating(o)) return TELLER_IKKE;
   return o.soner[0] === 'teknikk' ? finn(OVELSER, o.ovelser[0])?.navn ?? '' : '';
 }
 /** Endres denne, har planen endret seg på en måte spillerne bør få vite om. */
-export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}/${o.antallTester ?? ''}` : ''}${o.soner.includes('sosial') && o.delt ? '/delt' : ''}${o.soner.includes('sosial') && o.dynamisk ? '/dynamisk' : ''}${etterTabell(o) ? '/del1' : ''}${o.utenRating && o.soner.includes('niva') ? '/utenrating' : ''}` : 'fri');
+export const planmerke = o => (bestemt(o) ? `admin/${[...o.soner].sort()}/${o.soner.includes('teknikk') ? o.ovelser : ''}${o.soner.includes('test') ? `/${o.tester}/${o.antallTester ?? ''}` : ''}${o.soner.includes('sosial') && o.delt ? `/delt${o.felles ? '/felles' : ''}` : ''}${o.soner.includes('sosial') && o.dynamisk ? '/dynamisk' : ''}${etterTabell(o) ? '/del1' : ''}${o.utenRating && o.soner.includes('niva') ? '/utenrating' : ''}` : 'fri');
 
 /** Bestemmer tabellen fra del 1 nivåene i denne delen? */
 export const etterTabell = o => !!o?.delt && o.soner.includes('sosial') && o.etter === 'del1';
+/** Det spillerne får vite om det. I Åpen Americano nevnes ikke nivåene. */
+export const avgjor = o => `Tabellen i del 1 avgjør ${o.felles ? 'hvem du møter' : 'nivået ditt'}`;
 
 /** null når delen er i orden, ellers en forklaring til admin. */
 export function planfeil(o) {

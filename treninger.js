@@ -48,7 +48,7 @@ export const plussDager = (dato, n) => { const d = tilDato(dato); d.setDate(d.ge
 export const tomPlan = () => ({ valg: 'admin', soner: [], delt: false, ovelser: [], tester: [] });
 /** Det admin har valgt for en del, uten det som hører til kvelden den ble spilt. */
 const planAv = o => ({
-  valg: o.valg ?? 'fri', soner: o.soner, delt: !!o.delt && o.soner.includes('sosial'), ovelser: o.soner.includes('teknikk') ? o.ovelser : [],
+  valg: o.valg ?? 'fri', soner: o.soner, delt: !!o.delt && o.soner.includes('sosial'), ...(o.delt && o.felles && o.soner.includes('sosial') ? { felles: true } : {}), ovelser: o.soner.includes('teknikk') ? o.ovelser : [],
   tester: o.soner.includes('test') ? o.tester ?? [] : [], ...(o.soner.includes('test') ? { antallTester: o.antallTester ?? TESTER.length } : {}),
   ...(o.dynamisk && o.soner.includes('sosial') ? { dynamisk: planDynamisk(o.dynamisk) } : {}),
 });

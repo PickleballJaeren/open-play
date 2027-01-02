@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { foreslaGruppebaner, storrelser, testsnitt, foreslaGrupper, flyttTil, gruppebaner, gruppehindring, trekkGrupper, gruppestilling, stillinger, gruppeAv, utenGruppe, nivatall, medStyrke, flyttGrense, venter, naerGrensen, deltabell, tabelltall } from './nivagrupper.js';
+import { foreslaGruppebaner, storrelser, testsnitt, foreslaGrupper, flyttTil, gruppebaner, gruppehindring, trekkGrupper, gruppestilling, stillinger, gruppeAv, utenGruppe, nivatall, medStyrke, flyttGrense, venter, naerGrensen, deltabell, tabelltall, visNiva } from './nivagrupper.js';
 import { ryddPameldte, sonenavn } from './pamelding.js';
 import { byttId } from './rydd.js';
 
@@ -142,4 +142,17 @@ test('nivåene følger tabellen, og Allround skiller bare dem som står likt', (
   assert.deepEqual([grense.over, grense.under], ['e', 'd']);
   assert.equal(naerGrensen([{ spillere: ['a', 'b'] }, { spillere: ['c', 'd'] }], tall, 1).length, 0);
   assert.ok(tall.get('e').tall < 31 && tall.get('c').tall > tall.get('e').tall);
+});
+
+test('Åpen Americano: alle nivåene er med i samme tabell', () => {
+  const grupper = [{ baner: 1, spillere: ['a', 'b', 'c', 'd'] }, { baner: 1, spillere: ['e', 'f', 'g', 'h'] }], delt = { delt: true, grupper }, felles = { ...delt, felles: true };
+  const runder = [{ sone: 'sosial', nr: 1, poeng: 15, kamper: [{ bane: 1, a: ['a', 'b'], b: ['c', 'd'] }, { bane: 2, a: ['e', 'f'], b: ['g', 'h'] }], hviler: [], resultat: { 1: { a: 8, b: 7 }, 2: { a: 12, b: 3 } } }];
+  const [alle, ...resten] = stillinger(runder, felles);
+  assert.equal(resten.length, 0);
+  assert.equal(alle.navn, null);
+  assert.deepEqual(alle.liste.map(x => x.plass), [1, 1, 3, 3, 5, 5, 7, 7]);
+  assert.deepEqual(alle.liste.slice(0, 2).map(x => x.id).sort(), ['e', 'f']);
+  assert.equal(stillinger(runder, delt).length, 2);
+  assert.deepEqual([felles, delt, { felles: true }, null].map(visNiva), [false, true, false, false]);
+  assert.equal(sonenavn('sosial', felles), 'Åpen Americano');
 });

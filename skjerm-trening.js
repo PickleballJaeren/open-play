@@ -33,7 +33,7 @@ export function treningsskjema(t, p2, { deler, laast = false, sistDel = false })
     ${sistDel ? '' : delskjema(2, p2, false, 'Del 2')}
   </form>`;
 }
-export const TOMT = { delt: false, dynamisk: null, etter: 'allround', utenRating: false, soner: [], ovelser: OVELSER.map(o => o.id), tester: TESTVALG };
+export const TOMT = { delt: false, felles: false, dynamisk: null, etter: 'allround', utenRating: false, soner: [], ovelser: OVELSER.map(o => o.id), tester: TESTVALG };
 
 export function trening() {
   const { admin, okt } = tilstand;
@@ -61,9 +61,11 @@ function delskjema(d, o, laast, tittel, deler = null) {
       <p class="dempet liten">${o.niva?.status === 'ferdig' ? 'Nivåspill er avsluttet. Åpne det igjen under Styr treningen hvis du vil endre dette.' : 'Velger du nei, spiller dere som vanlig og får plasseringer, men ingen får ny rating. Spillerne ser det på forhånd. Du kan endre det til du avslutter Nivåspill.'}</p></div>
     <div class="americano"><h3>Hvordan skal Americano spilles?</h3>${radio(`delt${d}`, [['nei', 'Miks alle'], ['ja', 'Delt i nivåer'], ['dyn', 'Dynamisk']], o.dynamisk ? 'dyn' : o.delt ? 'ja' : 'nei', !!o.sosial)}
       ${dynamiskfelt(d, o)}
-      <p class="dempet liten baredelt">Spillerne ser Nivå Americano og melder seg på alene. Appen foreslår nivåer, og du kan flytte spillere før start.</p>
+      <p class="dempet liten baredelt">Spillerne melder seg på alene. Appen foreslår nivåer, og du kan flytte spillere før start.</p>
+      <div class="baredelt"><h3>Hvem kjemper om seieren?</h3>${radio(`felles${d}`, [['nei', 'Én vinner per nivå'], ['ja', 'Én vinner for alle']], o.felles ? 'ja' : 'nei', o.sosial?.status === 'ferdig')}
+        <p class="dempet liten">Med én vinner per nivå heter det Nivå Americano. Med én vinner for alle heter det Åpen Americano. Da er alle med i samme tabell, og bare du ser nivåene. Du kan endre det til du avslutter.</p></div>
       ${d === 2 ? `<div class="etter"><h3>Hva skal nivåene settes etter?</h3>${radio('etter', [['allround', 'Allround'], ['del1', 'Tabellen i del 1']], o.etter ?? 'allround')}
-        <p class="dempet liten">Allround er ratingen fra Teknikk. Velger du tabellen, ser spillerne på forhånd at resultatet i del 1 avgjør nivået. Alle begynner på 0 poeng i del 2.</p></div>` : ''}</div>
+        <p class="dempet liten">Allround er ratingen fra Teknikk. Velger du tabellen, ser spillerne på forhånd at resultatet i del 1 avgjør hvem de møter. Alle begynner på 0 poeng i del 2.</p></div>` : ''}</div>
     <div class="ovelser"><h3>Kategorier i Teknikk</h3><div class="barefri">${kryss(`ovelser${d}`, OVELSER, admin ? OVELSER.map(x => x.id) : o.ovelser)}</div>
       <div class="bareadmin">${kryss(`ovelse${d}`, OVELSER, admin && o.ovelser.length === 1 ? o.ovelser : [], 'radio')}</div></div>
     <div class="testene"><h3>Hvilke tester kan de velge mellom?</h3>${kryss(`tester${d}`, TESTER.map(t => (t.teip ? { ...t, navn: `<span class="vokser">${t.navn}</span><span class="dempet liten">Krever teip</span>` } : t)), o.tester?.length ? o.tester : TESTVALG)}
@@ -74,7 +76,7 @@ function delskjema(d, o, laast, tittel, deler = null) {
 function tilpasstekst(o, deler) {
   const har = s => o.soner.includes(s), n = o.ovelser?.length ?? 0;
   return [deler === null ? '' : Number(deler) === 2 ? 'To deler' : 'Én del', o.valg === 'admin' ? 'admin bestemmer' : 'spillerne velger selv', har('niva') ? `rating ${o.utenRating ? 'av' : 'på'}` : '',
-    har('sosial') ? `Americano: ${o.dynamisk ? `Dynamisk, ${o.dynamisk.faser.reduce((s, x) => s + x, 0)} runder` : o.delt ? 'Delt i nivåer' : 'Miks alle'}` : '', har('teknikk') ? (n === OVELSER.length ? 'alle kategorier' : `${n} ${n === 1 ? 'kategori' : 'kategorier'}`) : '',
+    har('sosial') ? `Americano: ${o.dynamisk ? `Dynamisk, ${o.dynamisk.faser.reduce((s, x) => s + x, 0)} runder` : o.delt ? `Delt i nivåer, én vinner ${o.felles ? 'for alle' : 'per nivå'}` : 'Miks alle'}` : '', har('teknikk') ? (n === OVELSER.length ? 'alle kategorier' : `${n} ${n === 1 ? 'kategori' : 'kategorier'}`) : '',
     har('test') ? `${o.tester?.length ?? 0} ${o.tester?.length === 1 ? 'test' : 'tester'} å velge mellom` : ''].filter(Boolean).join(', ').replace(/^./, t => t.toUpperCase());
 }
 /** Oppdaterer linjene når noe endres i skjemaet. */
@@ -99,7 +101,7 @@ function lesDynamisk(d, gammel) {
 function lesDel(d, gammel) {
   const valgt = navn => [...document.querySelectorAll(`#treningsskjema [name=${navn}]:checked`)].map(x => x.value);
   const valg = valgt(`valg${d}`)[0] ?? gammel?.valg ?? 'fri', soner = valgt(`soner${d}`);
-  return { valg, soner, utenRating: soner.includes('niva') && valgt(`rating${d}`)[0] === 'nei', delt: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'ja', dynamisk: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'dyn' ? lesDynamisk(d, gammel) : null, ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [], antallTester: Number(valgt(`antall${d}`)[0] ?? gammel?.antallTester ?? TESTER.length) };
+  return { valg, soner, utenRating: soner.includes('niva') && valgt(`rating${d}`)[0] === 'nei', delt: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'ja', felles: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'ja' && valgt(`felles${d}`)[0] === 'ja', dynamisk: soner.includes('sosial') && valgt(`delt${d}`)[0] === 'dyn' ? lesDynamisk(d, gammel) : null, ovelser: soner.includes('teknikk') ? valgt(valg === 'admin' ? `ovelse${d}` : `ovelser${d}`) : [], tester: soner.includes('test') ? valgt(`tester${d}`) : [], antallTester: Number(valgt(`antall${d}`)[0] ?? gammel?.antallTester ?? TESTER.length) };
 }
 
 /** Alt som står i skjemaet: { felles, to, en, tto }. okt og okt2 er treningen fra før, når det er en. */

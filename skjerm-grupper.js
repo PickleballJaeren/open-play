@@ -64,15 +64,15 @@ const uten_ = g => JSON.stringify(g.map(({ baner, spillere }) => [baner, spiller
 const endret = () => uten_(utkast.grupper) !== uten_(JSON.parse(utkast.fra));
 
 export function grupper(_, ny) {
-  const { admin, okt, spillere, runder } = tilstand, tilbake = okt?.sosial ? '#styr/sosial' : '#baner', side = tekst => `${topp('Nivåene', 'Nivå Americano', '#styr')}<p>${tekst}</p>`;
+  const { admin, okt, spillere, runder } = tilstand, tilbake = okt?.sosial ? '#styr/sosial' : '#baner', side = tekst => `${topp('Nivåene', NAVN.sosial, '#styr')}<p>${tekst}</p>`;
   if (!admin) return `${topp('Nivåene', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
   if (okt === null) return side('Ingen trening er åpnet.');
   if (!okt || !tilstand.pameldte || !spillere || !runder) return `${topp('Nivåene', '', '#styr')}<p class="laster">Henter …</p>`;
   if (!okt.delt) return side('Americano er ikke delt i nivåer i dag. Du kan endre det under Dag, tid og aktiviteter.');
-  if (okt.sosial?.status === 'ferdig') return side('Nivå Americano er avsluttet.');
+  if (okt.sosial?.status === 'ferdig') return side(`${NAVN.sosial} er avsluttet.`);
   if (!okt.grupper?.length) return `${side('Velg først hvor mange baner hvert nivå skal ha.')}<a class="knapp hoved" href="#baner">Baner og poeng</a>`;
   if (ny) feil = null;
-  if (!klargjor(ny)) return `${topp('Nivåene', 'Nivå Americano', tilbake)}<p class="laster">Henter testene …</p>`;
+  if (!klargjor(ny)) return `${topp('Nivåene', NAVN.sosial, tilbake)}<p class="laster">Henter testene …</p>`;
   const med = pameldte(), g = utkast.grupper, uten = utenGruppe(g, med), i_gang = !!okt.sosial, numre = gruppebaner(numreI(okt).sosial, g), tall = tallene(), del1 = utkast.etter === 'del1', jevne = naerGrensen(g, tall, del1 ? 1 : undefined);
   const verdi = id => { const x = tall.get(id); if (del1) return x ? `${x.runder < x.av ? `<span class="anslag">${x.runder} av ${x.av} runder</span> ` : ''}${x.poeng} poeng` : 'Ikke i tabellen'; return x ? `${x.anslag ? '<span class="anslag">anslag</span> ' : ''}${x.tall}` : 'Uten nivåtall'; };
   const her = i => med.filter(p => g[i].spillere.includes(p.id)).map(p => p.id).sort((a, b) => (tall.get(b)?.tall ?? -1) - (tall.get(a)?.tall ?? -1));
@@ -93,7 +93,7 @@ export function grupper(_, ny) {
   <p class="dempet liten">${del1 ? 'Tallet er poengene fra Sosial Americano i del 1. Står to likt, går den med høyest Allround foran. Den som var med på færre runder enn de andre, har fått færre sjanser til poeng, så vurder selv.' : 'Tallet er Allround fra Teknikk, uten Skinny Singles. Står det anslag, er det regnet ut fra ferdighetstestene.'} Med + og − flyttes den som er nærmest grensen. Er det flere enn fire per bane, bytter de på å hvile.</p>
   ${i_gang ? '' : '<button class="knapp" data-gjor="grupperForslag">Foreslå på nytt</button>'}<a class="knapp" href="#baner">Endre antall nivåer og baner</a>
   <div class="bunn festet">${nei ? `<p class="varsel liten midt">${nei}</p>` : ''}${i_gang ? `<button class="knapp hoved" data-gjor="grupperLagre" ${endringer ? '' : 'disabled'}>Lagre</button>`
-    : `<button class="knapp hoved" data-gjor="grupperStart" ${nei ? 'disabled' : ''}>Start Nivå Americano</button>${endringer ? '<button class="knapp" data-gjor="grupperLagre">Lagre uten å starte</button>' : ''}`}</div>`;
+    : `<button class="knapp hoved" data-gjor="grupperStart" ${nei ? 'disabled' : ''}>Start ${NAVN.sosial}</button>${endringer ? '<button class="knapp" data-gjor="grupperLagre">Lagre uten å starte</button>' : ''}`}</div>`;
 }
 
 /** Påmeldte som ikke har gruppe, til Styr treningen. Tom når alle har det. */

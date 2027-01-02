@@ -11,7 +11,7 @@ import { erFerdig, res, resultattekst, kanStoppes } from './runde.js';
 import { baneneNaa, rangering, flytting } from './nivaspill.js';
 import { rundetekst, iFinalen } from './dynamisk.js';
 import { flestPoeng } from './skjerm-dynamisk.js';
-import { stillinger, gruppeAv, gruppenavn } from './nivagrupper.js';
+import { stillinger, gruppeAv, gruppenavn, visNiva } from './nivagrupper.js';
 import { pluss } from './skjerm-niva.js';
 import { navn } from './skjerm-pamelding.js';
 import { KOMMER, bestemt, plantekst, etterTabell } from './deler.js';
@@ -69,7 +69,7 @@ function nivafliser() {
 function americanofliser() {
   const { okt } = tilstand, r = runderI('sosial').at(-1);
   return r.kamper.map(k => {
-    const x = res(r, k), nivaa = okt.delt ? gruppeAv(okt.grupper, k.a[0]) : -1;
+    const x = res(r, k), nivaa = visNiva(okt) ? gruppeAv(okt.grupper, k.a[0]) : -1;
     return kampflis('sosial', k.bane, nivaa >= 0 ? medNavn('Americano', '') : medNavn('Americano', x ? 'Ferdig' : sisteBall() ? 'Siste ball' : `Til ${k.poeng ?? r.poeng}`), k, x, { nivaa });
   });
 }

@@ -79,7 +79,7 @@ service cloud.firestore {
       }
       function gyldigOkt(o) {
         let felter = ['dato', 'fra', 'til', 'baner', 'soner', 'ovelser', 'fordeling', 'format', 'apen', 'aktiv', 'opprettet'];
-        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr', 'etter', 'tabell', 'utenRating', 'dynamisk', 'avsluttet'])) && o.keys().hasAll(felter)
+        return o.keys().hasOnly(felter.concat(['sosial', 'niva', 'teknikk', 'test', 'tester', 'valg', 'del', 'kveld', 'delt', 'grupper', 'antallTester', 'utelatt', 'banenr', 'etter', 'tabell', 'utenRating', 'dynamisk', 'avsluttet', 'felles'])) && o.keys().hasAll(felter)
           // avsluttet: når admin avsluttet treningen. Resultatet står på forsiden i to timer etterpå.
           && o.get('avsluttet', 0) is int
           && o.get('antallTester', 1) is int && o.get('antallTester', 1) >= 1 && o.get('antallTester', 1) <= 4
@@ -89,6 +89,8 @@ service cloud.firestore {
           && (o.get('banenr', null) == null || (o.banenr is map && o.banenr.keys().hasOnly(['niva', 'sosial', 'teknikk', 'test'])))
           // Nivå Americano: delt sier at Americano er delt i nivåer, og grupper hvem som er i hver gruppe.
           && o.get('delt', false) is bool && o.get('grupper', []) is list && o.get('grupper', []).size() <= 4
+          // felles: alle nivåene er med i samme tabell, og nivåene vises bare for admin.
+          && o.get('felles', false) is bool
           // etter: om nivåene settes etter Allround eller tabellen fra del 1, som ligger i tabell.
           && o.get('etter', 'allround') in ['allround', 'del1'] && o.get('tabell', []) is list && o.get('tabell', []).size() <= 100
           // utenRating: Nivåspill teller ikke på ratingen.

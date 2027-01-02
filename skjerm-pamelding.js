@@ -15,7 +15,7 @@ import { minTest } from './skjerm-tester.js';
 import { synligeBaner } from './autobaner.js';
 import { SONER, MAATER, OVELSER, finn, datotekst, klokke, banetekst, opptatt, medMakker, sonenavn, sonetekst, alene, utenRating, TELLER_IKKE } from './pamelding.js';
 import { slikBlirKvelden } from './skjerm-dynamisk.js';
-import { gruppeAv, gruppenavn } from './nivagrupper.js';
+import { gruppeAv, gruppenavn, visNiva } from './nivagrupper.js';
 
 export const navn = id => tilstand.alle?.find(s => s.id === id)?.navn ?? (id?.startsWith(SLETTET) ? 'Slettet spiller' : 'Spilleren');
 const fornavn = id => navn(id).split(' ')[0];
@@ -99,7 +99,7 @@ export function sosial(id = hentMeg(), ny) {
     <div class="bunn"><button class="knapp hoved" data-gjor="meldNivaAmericano" data-id="${esc(id)}">${knapp(id, 'sosial')}</button></div>`;
   }
   if (tilstand.okt.delt) {
-    return `${topp('Nivå Americano', forHvem(id, datotekst(tilstand.okt.dato)), lenke('aktivitet', id))}<p class="kort">${sonetekst('sosial', tilstand.okt)}</p>
+    return `${topp(sonenavn('sosial', tilstand.okt), forHvem(id, datotekst(tilstand.okt.dato)), lenke('aktivitet', id))}<p class="kort">${sonetekst('sosial', tilstand.okt)}</p>
     <div class="bunn"><button class="knapp hoved" data-gjor="meldNivaAmericano" data-id="${esc(id)}">${knapp(id, 'sosial')}</button></div>`;
   }
   if (ny || utkast.id !== id || utkast.sone) {
@@ -200,6 +200,8 @@ const SLIK = {
   niva: 'De med høyest rating starter på bane 1. På banen spiller du én kamp sammen med hver av de andre. Vinneren av banen rykker opp, og den siste rykker ned.',
   sosial: 'Når admin starter treningen, viser appen bane og motstandere. Dere trenger ikke avtale noe på forhånd.',
   tabell: 'Tabellen fra del 1 avgjør nivået ditt. Du spiller Americano mot dem som havnet omtrent like høyt, med ny makker i hver kamp og så jevne lag som mulig. Alle begynner på 0 poeng.',
+  tabellfelles: 'Tabellen fra del 1 avgjør hvem du møter. Du får ny makker i hver kamp, og lagene blir så jevne som mulig. Alle begynner på 0 poeng og kjemper om å vinne kvelden.',
+  felles: 'Du møter spillere som er omtrent like gode som deg. Du får ny makker i hver kamp, og lagene blir så jevne som mulig. Alle er med i samme tabell og kjemper om å vinne kvelden.',
   delt: 'Spillerne deles i nivåer etter Allround-ratingen i Teknikk. Du spiller Americano på nivået ditt, med ny makker i hver kamp og så jevne lag som mulig. Når admin starter, viser appen nivå, bane og motstandere.',
   teknikk: 'To par deler en pickleballbane, med hver sin halvdel. Når admin starter treningen, ser du hvilken halvdel du begynner på.',
   test: 'To og to deler en halv bane. Når admin starter, ser du banen og makkeren din. Dere fører hver deres resultat på hver sin telefon.',
@@ -211,12 +213,12 @@ export function pameldt() {
   }
   if (harPlan()) return pameldtDelt(min);
   const s = finn(SONER, min.sone), baner = banetekst(synligeBaner(okt)[min.sone]);
-  const linje = { niva: `Du får bane etter rating${utenRating(okt) ? `. ${TELLER_IKKE}` : ''}`, teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.dynamisk ? 'Kampene blir jevnere for hver runde' : okt.delt ? 'Du møter spillere på ditt nivå' : finn(MAATER, min.maate)?.navn, test: testplan(okt) }[min.sone];
+  const linje = { niva: `Du får bane etter rating${utenRating(okt) ? `. ${TELLER_IKKE}` : ''}`, teknikk: finn(OVELSER, min.ovelse)?.navn, sosial: okt.dynamisk ? 'Kampene blir jevnere for hver runde' : okt.delt ? (okt.felles ? 'Alle kjemper om å vinne kvelden' : 'Du møter spillere på ditt nivå') : finn(MAATER, min.maate)?.navn, test: testplan(okt) }[min.sone];
   return `${topp('Du er påmeldt', `${datotekst(okt.dato)}, ${klokke(okt.fra)}`)}
   <section class="plakat ${min.sone}"><div class="plakattittel">${sonenavn(s.id, okt)}</div><strong>${esc(linje)}</strong>
     ${baner ? `<span class="plakatbane">${baner}</span>` : ''}</section>
   ${makkerkort(min)}
-  ${min.sone === 'sosial' && okt.dynamisk ? `<h2>Slik blir kvelden</h2>${slikBlirKvelden(okt.dynamisk)}` : `<section class="kort stabel"><h3>Slik blir det</h3><p>${min.sone === 'sosial' && okt.delt ? (etterTabell(okt) ? SLIK.tabell : SLIK.delt) : SLIK[min.sone]}</p></section>`}
+  ${min.sone === 'sosial' && okt.dynamisk ? `<h2>Slik blir kvelden</h2>${slikBlirKvelden(okt.dynamisk)}` : `<section class="kort stabel"><h3>Slik blir det</h3><p>${min.sone === 'sosial' && okt.delt ? SLIK[etterTabell(okt) ? (okt.felles ? 'tabellfelles' : 'tabell') : okt.felles ? 'felles' : 'delt'] : SLIK[min.sone]}</p></section>`}
   ${okt[min.sone] ? `<a class="knapp hoved" href="#${{ niva: 'nivabane', sosial: 'bane', teknikk: 'teknikkbane', test: 'testbane' }[min.sone]}">${okt[min.sone].status === 'ferdig' ? 'Se resultatet' : 'Se banen min'}</a>` : ''}
   <a class="knapp" href="#pameldte">Se hvem som kommer</a>
   ${okt.apen || admin ? `<div class="bunn"><a class="knapp" href="#aktivitet">Bytt aktivitet</a>
@@ -231,7 +233,7 @@ export function pameldte(del) {
   const okt = to ? okt2 : tilstand.okt, alle = to ? tilstand.pameldte2 : tilstand.pameldte;
   if (!okt || !alle) return `${topp('Påmeldte', '')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   const rad = p => {
-    const info = p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? (p.med.length ? `Med ${og(p.med.map(fornavn))}` : !alene(okt) ? 'Miks meg' : okt.dynamisk ? '' : (admin || okt.sosial) && gruppeAv(okt.grupper, p.id) >= 0 ? gruppenavn(gruppeAv(okt.grupper, p.id)) : '') : p.sone === 'test' && p.med.length ? `Med ${og(p.med.map(fornavn))}` : '';
+    const info = p.sone === 'teknikk' ? finn(OVELSER, p.ovelse)?.navn : p.sone === 'sosial' ? (p.med.length ? `Med ${og(p.med.map(fornavn))}` : !alene(okt) ? 'Miks meg' : okt.dynamisk ? '' : (admin || (okt.sosial && visNiva(okt))) && gruppeAv(okt.grupper, p.id) >= 0 ? gruppenavn(gruppeAv(okt.grupper, p.id)) : '') : p.sone === 'test' && p.med.length ? `Med ${og(p.med.map(fornavn))}` : '';
     const inne = `<span class="vokser">${esc(p.navn)}</span><span class="dempet liten">${esc(info)}</span>`;
     return `<li>${admin ? `<button class="valg" data-gjor="endrePameldt" data-id="${esc(p.id)}">${inne}</button>` : `<div class="valg">${inne}</div>`}</li>`;
   };
