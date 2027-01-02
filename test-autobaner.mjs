@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { medAutoBaner, laasBaner, synligeBaner, passerIkke } from './autobaner.js';
+import { medAutoBaner, laasBaner, synligeBaner, passerIkke, banefeil } from './autobaner.js';
 
 const p = (sone, n) => Array.from({ length: n }, (_, i) => ({ id: `${sone}${i}`, sone, ovelse: sone === 'teknikk' ? 'dink' : null, med: [] }));
 const okt = { baner: 7, soner: ['niva', 'sosial', 'teknikk'], fordeling: null, apen: true };
@@ -41,4 +41,11 @@ test('varsel når banene admin har bestemt, ikke passer lenger', () => {
   assert.equal(passerIkke(egen, p('niva', 16)), true);
   assert.equal(passerIkke(egen, [...p('niva', 8), ...p('sosial', 4)]), true);
   assert.equal(passerIkke(medAutoBaner(okt, p('niva', 8)), p('niva', 8)), false);
+});
+
+test('advarselen sier hva som ikke passer i banene admin har satt opp', () => {
+  const egen = { ...okt, soner: ['niva', 'sosial'], fordeling: { niva: 3, sosial: 1, teknikk: 0, test: 0 } };
+  assert.deepEqual(banefeil(egen, [...p('niva', 16), ...p('sosial', 4)]), [{ sone: 'niva', tekst: '16 spillere, 1 hviler hver runde' }]);
+  assert.deepEqual(banefeil(egen, [...p('niva', 12), ...p('sosial', 4)]), []);
+  assert.deepEqual(banefeil(medAutoBaner({ ...egen, fordeling: null }, p('niva', 16)), p('niva', 16)), []);
 });

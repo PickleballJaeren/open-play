@@ -132,16 +132,18 @@ addEventListener('offline', visNett);
 visNett();
 document.getElementById('provelinje').hidden = !PROVEMODUS;
 
+let lagret2 = null;   // det samme for del 2
 let lagret;   // treningen slik den ligger i databasen, uten de automatiske banene
 const karter = new Map(), lyttere = new Map();   // påmeldingene til hver åpne trening, og det som følger dem
 let avlytt = null;
 const rydd = () => {
   const { spillere: alle } = tilstand, t = tilstand, okt = lagret;
   t.kart = karter.get(okt?.id) ?? null;
-  t.kart2 = karter.get(t.okt2?.id) ?? null;
+  t.kart2 = karter.get(lagret2?.id) ?? null;
   t.pameldte = okt && t.kart && alle ? ryddPameldte(fordelt(okt, t.kart), alle, alene(okt)) : null;
   t.okt = medAutoBaner(lagret, t.pameldte);
-  t.pameldte2 = t.okt2 && t.kart2 && t.pameldte ? ryddPameldte(del2(okt, t.okt2, t.pameldte, t.kart2), alle, alene(t.okt2)) : null;
+  t.pameldte2 = lagret2 && t.kart2 && t.pameldte ? ryddPameldte(del2(okt, lagret2, t.pameldte, t.kart2), alle, alene(lagret2)) : null;
+  t.okt2 = medAutoBaner(lagret2, t.pameldte2);
   t.fase = fase(t.okt, t.okt2, t.pameldte ?? []);
   for (const k of t.kvelder ?? []) k.pameldte = karter.has(k.okt.id) && alle ? ryddPameldte(fordelt(k.okt, karter.get(k.okt.id)), alle, alene(k.okt)) : null;
   tegn();
@@ -151,7 +153,7 @@ function brukValgt() {
   if (!tilstand.kvelder) return tegn();
   const k = velgKveld(tilstand.kvelder, hentValgt(), treningsdag(new Date())), okt = k?.okt ?? null;
   if (hentValgt() && k?.id !== hentValgt()) settValgt(null);   // den er avsluttet
-  tilstand.okt2 = k?.okt2 ?? null;
+  tilstand.okt2 = lagret2 = k?.okt2 ?? null;
   const bytte = okt?.id !== tilstand.okt?.id;
   tilstand.okt = lagret = okt;
   if (bytte) {

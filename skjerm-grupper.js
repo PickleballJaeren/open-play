@@ -2,14 +2,19 @@
 import { esc, topp, toast, dialog, lagre, brukerfeil, feiltekst } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { data } from './data.js';
-import { banetekst } from './pamelding.js';
+import { banetekst, sonenavn } from './pamelding.js';
+import { etterTabell } from './deler.js';
 import { laasBaner, numreI } from './autobaner.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { NAVN, runderI, trekk, hindring, krevAlene } from './neste-runde.js';
 import { alle } from './runde.js';
-import { gruppenavn, gruppeAv, utenGruppe, testsnitt, foreslaGrupper, flyttTil, gruppebaner, nivatall, tabelltall, medStyrke, flyttGrense, venter, naerGrensen } from './nivagrupper.js';
+import { gruppenavn, gruppeAv, utenGruppe, testsnitt, foreslaGrupper, flyttTil, gruppebaner, nivatall, tabelltall, medStyrke, flyttGrense, venter, naerGrensen, gruppehindring } from './nivagrupper.js';
 
-const pameldte = () => tilstand.pameldte.filter(p => p.sone === 'sosial');
+let del2 = false;   // siden gjelder del 2, som ikke er startet ennå
+const iDel2 = () => del2 && !!tilstand.okt2;
+const trening = () => (iDel2() ? tilstand.okt2 : tilstand.okt);
+const americano = liste => liste.filter(p => p.sone === 'sosial');
+const pameldte = () => americano(iDel2() ? tilstand.pameldte2 : tilstand.pameldte);
 
 // ---------- Testene ----------
 // Leses én gang per spiller mens appen er åpen, og på nytt når admin ber om et nytt forslag.
@@ -27,17 +32,17 @@ async function hentSnitt(ider) {
 
 // ---------- Utkastet ----------
 let utkast = null;   // { okt, etter, fra, satt, grupper, rort, hvem }. etter: 'allround' | 'del1'. fra og satt er det som er lagret, med og uten banene. rort: admin har flyttet noen
-const harTabell = () => !!tilstand.okt.tabell?.length;
-const lagretEtter = () => (harTabell() && tilstand.okt.etter === 'del1' ? 'del1' : 'allround');
-const etterNaa = () => (utkast?.okt === tilstand.okt.id ? utkast.etter : lagretEtter());
+const harTabell = () => !!trening().tabell?.length;
+const lagretEtter = () => (harTabell() && trening().etter === 'del1' ? 'del1' : 'allround');
+const etterNaa = () => (utkast?.okt === trening().id ? utkast.etter : lagretEtter());
 const tallene = () => {
   const ider = pameldte().map(p => p.id), med = new Set(ider), a = nivatall(tilstand.spillere.filter(s => med.has(s.id)), id => snitt.get(id));
-  return etterNaa() === 'del1' ? tabelltall(tilstand.okt.tabell, ider, a) : a;
+  return etterNaa() === 'del1' ? tabelltall(trening().tabell, ider, a) : a;
 };
 const foresla = (grupper, ider, tall = tallene()) => foreslaGrupper(ider, id => tall.get(id)?.tall ?? null, grupper.map(g => g.baner)).map((spillere, i) => ({ baner: grupper[i].baner, spillere }));
 
 function klargjor(ny) {
-  const { okt } = tilstand, ider = pameldte().map(p => p.id), fra = JSON.stringify(okt.grupper ?? []), lagret = JSON.stringify(okt.grupper.map(g => g.spillere));
+  const okt = trening(), ider = pameldte().map(p => p.id), fra = JSON.stringify(okt.grupper ?? []), lagret = JSON.stringify(okt.grupper.map(g => g.spillere));
   if (utkast && utkast.okt !== okt.id) utkast = null;
   // Bestemmer tabellen, trengs ikke testene.
   const mangler = (ny ? lagretEtter() : etterNaa()) === 'del1' ? [] : ider.filter(id => !snitt.has(id));
@@ -63,21 +68,24 @@ function likt(poeng, tall) {
 const uten_ = g => JSON.stringify(g.map(({ baner, spillere }) => [baner, spillere]));
 const endret = () => uten_(utkast.grupper) !== uten_(JSON.parse(utkast.fra));
 
-export function grupper(_, ny) {
-  const { admin, okt, spillere, runder } = tilstand, tilbake = okt?.sosial ? '#styr/sosial' : '#baner', side = tekst => `${topp('Nivåene', NAVN.sosial, '#styr')}<p>${tekst}</p>`;
+export function grupper(del, ny) {
+  del2 = del === '2';
+  const { admin, spillere, runder } = tilstand, okt = trening(), to = iDel2(), banesiden = to ? '#baner/2' : '#baner', tilbake = okt?.sosial ? '#styr/sosial' : banesiden;
+  const navnet = okt ? sonenavn('sosial', okt) : '', side = tekst => `${topp('Nivåene', navnet, '#styr')}<p>${tekst}</p>`;
   if (!admin) return `${topp('Nivåene', 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
   if (okt === null) return side('Ingen trening er åpnet.');
-  if (!okt || !tilstand.pameldte || !spillere || !runder) return `${topp('Nivåene', '', '#styr')}<p class="laster">Henter …</p>`;
-  if (!okt.delt) return side('Americano er ikke delt i nivåer i dag. Du kan endre det under Dag, tid og aktiviteter.');
-  if (okt.sosial?.status === 'ferdig') return side(`${NAVN.sosial} er avsluttet.`);
-  if (!okt.grupper?.length) return `${side('Velg først hvor mange baner hvert nivå skal ha.')}<a class="knapp hoved" href="#baner">Baner og poeng</a>`;
+  if (!okt || !tilstand.pameldte || (to && !tilstand.pameldte2) || !spillere || !runder) return `${topp('Nivåene', '', '#styr')}<p class="laster">Henter …</p>`;
+  if (!okt.delt) return side(`Americano er ikke delt i nivåer${to ? ' i del 2' : ' i dag'}. Du kan endre det under Dag, tid og aktiviteter.`);
+  if (okt.sosial?.status === 'ferdig') return side(`${navnet} er avsluttet.`);
+  if (to && etterTabell(okt)) return `${side('Tabellen i del 1 avgjør hvem som havner på hvilket nivå. Du ser over nivåene når du starter del 2.')}<a class="knapp" href="#baner/2">Antall nivåer og baner</a>`;
+  if (!okt.grupper?.length) return `${side('Velg først hvor mange baner hvert nivå skal ha.')}<a class="knapp hoved" href="${banesiden}">Baner og poeng</a>`;
   if (ny) feil = null;
-  if (!klargjor(ny)) return `${topp('Nivåene', NAVN.sosial, tilbake)}<p class="laster">Henter testene …</p>`;
+  if (!klargjor(ny)) return `${topp('Nivåene', navnet, tilbake)}<p class="laster">Henter testene …</p>`;
   const med = pameldte(), g = utkast.grupper, uten = utenGruppe(g, med), i_gang = !!okt.sosial, numre = gruppebaner(numreI(okt).sosial, g), tall = tallene(), del1 = utkast.etter === 'del1', jevne = naerGrensen(g, tall, del1 ? 1 : undefined);
   const verdi = id => { const x = tall.get(id); if (del1) return x ? `${x.runder < x.av ? `<span class="anslag">${x.runder} av ${x.av} runder</span> ` : ''}${x.poeng} poeng` : 'Ikke i tabellen'; return x ? `${x.anslag ? '<span class="anslag">anslag</span> ' : ''}${x.tall}` : 'Uten nivåtall'; };
   const her = i => med.filter(p => g[i].spillere.includes(p.id)).map(p => p.id).sort((a, b) => (tall.get(b)?.tall ?? -1) - (tall.get(a)?.tall ?? -1));
-  const nei = hindring('sosial', g), endringer = endret();
-  return `${topp('Nivåene', i_gang ? 'Endringer gjelder fra neste runde' : 'Bare admin ser denne siden', tilbake)}
+  const nei = to ? gruppehindring(g, med, false) : hindring('sosial', g), endringer = endret();
+  return `${topp('Nivåene', i_gang ? 'Endringer gjelder fra neste runde' : to ? 'Del 2. Bare admin ser denne siden' : 'Bare admin ser denne siden', tilbake)}
   ${feil ? `<div class="kort stabel"><p class="varsel">Testene ble ikke hentet: ${esc(feil)}</p><button class="knapp" data-gjor="grupperHent">Prøv igjen</button></div>` : ''}
   ${harTabell() && !i_gang ? `<section class="stabel"><h3>Sett nivåene etter</h3><div class="velger to" role="group" aria-label="Sett nivåene etter">${[['allround', 'Allround'], ['del1', 'Tabellen i del 1']].map(([v, tekst]) => `<button data-gjor="grupperEtter" data-id="${v}" aria-pressed="${utkast.etter === v}">${tekst}</button>`).join('')}</div></section>` : okt.etter === 'del1' && !harTabell() ? '<p class="kort">Det finnes ingen tabell fra Sosial Americano i del 1, så Allround brukes i stedet.</p>' : ''}
   ${uten.length ? `<section class="kort varselkort stabel"><div><h3>Ikke plassert: ${uten.length}</h3><p class="liten">${del1 ? 'De spilte ikke Sosial Americano i del 1' : 'De mangler både Allround og tester'}, eller kom etter at nivåene ble satt. Velg nivå for dem.</p></div>
@@ -91,8 +99,8 @@ export function grupper(_, ny) {
       ${grense ? `<p class="grense">${del1 && tall.get(grense.over).poeng === tall.get(grense.under).poeng ? likt(tall.get(grense.over).poeng, tall) : `Nær grensen: ${esc(navn(grense.over))} (${verdi(grense.over)}) og ${esc(navn(grense.under))} (${verdi(grense.under)}). Vurder selv hvem som skal være hvor.`}</p>` : ''}`;
   }).join('')}
   <p class="dempet liten">${del1 ? 'Tallet er poengene fra Sosial Americano i del 1. Står to likt, går den med høyest Allround foran. Den som var med på færre runder enn de andre, har fått færre sjanser til poeng, så vurder selv.' : 'Tallet er Allround fra Teknikk, uten Skinny Singles. Står det anslag, er det regnet ut fra ferdighetstestene.'} Med + og − flyttes den som er nærmest grensen. Er det flere enn fire per bane, bytter de på å hvile.</p>
-  ${i_gang ? '' : '<button class="knapp" data-gjor="grupperForslag">Foreslå på nytt</button>'}<a class="knapp" href="#baner">Endre antall nivåer og baner</a>
-  <div class="bunn festet">${nei ? `<p class="varsel liten midt">${nei}</p>` : ''}${i_gang ? `<button class="knapp hoved" data-gjor="grupperLagre" ${endringer ? '' : 'disabled'}>Lagre</button>`
+  ${i_gang ? '' : '<button class="knapp" data-gjor="grupperForslag">Foreslå på nytt</button>'}<a class="knapp" href="${banesiden}">Endre antall nivåer og baner</a>
+  <div class="bunn festet">${nei ? `<p class="varsel liten midt">${nei}</p>` : ''}${i_gang || to ? `<button class="knapp hoved" data-gjor="grupperLagre" ${endringer ? '' : 'disabled'}>Lagre</button>`
     : `<button class="knapp hoved" data-gjor="grupperStart" ${nei ? 'disabled' : ''}>Start ${NAVN.sosial}</button>${endringer ? '<button class="knapp" data-gjor="grupperLagre">Lagre uten å starte</button>' : ''}`}</div>`;
 }
 
@@ -100,8 +108,8 @@ export function grupper(_, ny) {
 export function gruppevarsel() {
   const { okt } = tilstand;
   if (!okt.delt || !okt.grupper?.length) return '';
-  const uten = utenGruppe(okt.grupper, pameldte()), spilt = okt.sosial?.status === 'spiller';
-  const smaa = spilt ? okt.grupper.map((g, i) => [i, pameldte().filter(p => g.spillere.includes(p.id)).length]).filter(([, n]) => n && n < 4) : [];
+  const med = americano(tilstand.pameldte), uten = utenGruppe(okt.grupper, med), spilt = okt.sosial?.status === 'spiller';
+  const smaa = spilt ? okt.grupper.map((g, i) => [i, med.filter(p => g.spillere.includes(p.id)).length]).filter(([, n]) => n && n < 4) : [];
   return `${spilt && uten.length ? `<p class="varsel">Ikke på noe nivå: ${esc(og(uten.map(navn)))}. De er ikke med før du plasserer dem.</p>` : ''}${smaa.map(([i, n]) => `<p class="varsel">${gruppenavn(i)} har bare ${n} igjen, og hviler til du flytter noen dit.</p>`).join('')}`;
 }
 
@@ -114,7 +122,7 @@ export async function taGruppen(ut, inn) {
 // ---------- Knapper ----------
 /** De som har meldt seg av uten å ha spilt, tas ut av gruppene. De som har spilt, beholder plassen i stillingen. */
 function rensede() {
-  const spilte = new Set(runderI('sosial').flatMap(alle)), med = new Set(pameldte().map(p => p.id));
+  const spilte = new Set(iDel2() ? [] : runderI('sosial').flatMap(alle)), med = new Set(pameldte().map(p => p.id));
   return medStyrke(utkast.grupper.map(g => ({ ...g, spillere: g.spillere.filter(id => med.has(id) || spilte.has(id)) })), tallene());
 }
 const etterFelt = () => (harTabell() ? { etter: utkast.etter } : {});
@@ -148,9 +156,9 @@ export const grupperValg = {
     tilstand.tegn();
   },
   grupperLagre: async el => {
-    if (!await lagre(el, () => data.lagreOkt(tilstand.okt.id, { grupper: rensede(), ...etterFelt() }))) return;
+    if (!await lagre(el, () => data.lagreOkt(trening().id, { grupper: rensede(), ...etterFelt() }))) return;
     toast('Nivåene er lagret');
-    location.hash = tilstand.okt.sosial ? '#styr/sosial' : '#styr';
+    location.hash = trening().sosial ? '#styr/sosial' : '#styr';
   },
   grupperStart: el => lagre(el, async () => {
     const { okt } = tilstand, g = rensede(), nei = hindring('sosial', g), runde = nei ? null : trekk('sosial', g);

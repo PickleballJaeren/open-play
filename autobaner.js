@@ -29,6 +29,13 @@ export const laasBaner = okt => (okt.auto ? { fordeling: okt.fordeling, ...(okt.
 /** Banenumrene spillerne kan se. Før påmeldingen er stengt, kan de endre seg, og da vises ingen. */
 export const synligeBaner = okt => (okt.apen && !startet(okt) ? banenumre(null) : numreI(okt));
 
+/** Hva som ikke passer i banene admin har satt opp selv, én linje per aktivitet: [{ sone, tekst }]. Tom når alt er i orden. */
+export function banefeil(okt, pameldte) {
+  if (!passerIkke(okt, pameldte)) return [];
+  const n = tell(pameldte);
+  return SONER.filter(({ id }) => okt.soner.includes(id)).map(({ id }) => ({ sone: id, ...sonestatus(id, n, okt.fordeling[id] ?? 0) })).filter(x => !x.ok).map(({ sone, tekst }) => ({ sone, tekst }));
+}
+
 /** Har admin bestemt baner som ikke lenger passer, der det automatiske forslaget er bedre? */
 export function passerIkke(okt, pameldte) {
   if (okt.auto || !okt.fordeling || startet(okt)) return false;

@@ -3,7 +3,7 @@ import { esc, topp, toast, dialog, lagre, brukerfeil } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentForrige, settForrige } from './lager.js';
 import { data } from './data.js';
-import { bestemt, egetValg, erStartet, planfeil } from './deler.js';
+import { bestemt, egetValg, erStartet, planfeil, etterTabell } from './deler.js';
 import { TESTER } from './tester.js';
 import { banerUt, nyeNumre } from './underveis.js';
 import { endreNaa, pagaende } from './skjerm-underveis.js';
@@ -119,8 +119,8 @@ export const nyttFormat = () => ({ ...FORMAT, ...hentForrige().format });
 
 // ---------- Fordele baner ----------
 /** Det poengvalget i Nivåspill betyr på banene, også når noen må være fem. */
-function nivaformat(antall, baner, format) {
-  const forrige = tilstand.okt.niva?.status === 'spiller' ? runderI('niva').at(-1) : null;
+function nivaformat(okt, antall, baner, format) {
+  const forrige = okt.niva?.status === 'spiller' ? runderI('niva').at(-1) : null;
   const storrelser = banestorrelser(antall, baner.length, forrige), fem = baner.filter((_, i) => storrelser[i] === 5);
   const hvem = `${banetekst(fem)} får fem spillere`;
   if (format.niva === 'best3') return `<p class="dempet liten">Game til 11, vinn med 2.</p>${fem.length ? `<p class="varsel liten">${hvem} og fem fulle kamper. ${fem.length === baner.length ? 'Runden tar mye lengre tid enn med fire.' : `${fem.length > 1 ? 'De' : 'Den'} bruker mye lengre tid enn de andre.`}</p>` : ''}`;
@@ -131,24 +131,41 @@ function nivaformat(antall, baner, format) {
     ${summer.length ? `<p class="varsel liten">Kampene til ${summer.join(' og ')} kan ende uavgjort. Velg ${velg.join(' eller ')} for å unngå det.</p>` : ''}</div>`;
 }
 
-// auto: appen fordeler banene. fra: om den gjorde det da utkastet ble laget.
+// auto: appen fordeler banene. fra: om den gjorde det da utkastet ble laget. rort: admin har endret noe som ikke er lagret.
 let utkast = null;
+const utkastene = new Map();   // ett for hver del, så ingenting blir borte når admin bytter fane
+let byttetFane = false;
+/** Delen siden gjelder: { okt, pameldte, del, to }. Del 2 kan settes opp helt til den starter. */
+function delen(del) {
+  const { okt, okt2, pameldte, pameldte2, fase } = tilstand, to = !!okt2 && (fase === 'pause' || del === '2');
+  return to ? { okt: okt2, pameldte: pameldte2, del: 2, to } : { okt, pameldte, del: 1, to };
+}
+const denne = () => delen(tilstand.okt2 && utkast?.okt === tilstand.okt2.id ? '2' : '1');
 const startet = okt => SONER.some(s => okt[s.id]);
 
+/** Banene i del 2, til kortet på styringssiden: 'Nivåspill bane 1, 2 og 3, Americano bane 4 og 5' */
+export function baneneIDel2() {
+  const { okt2 } = tilstand, nr = numreI(okt2), f = { ...FORMAT, ...okt2.format }, til = { niva: f.niva === 'best3' ? 'best av 3' : `til ${f.poengNiva} poeng`, sosial: okt2.dynamisk ? '' : `til ${f.poengSosial} poeng` };
+  return SONER.filter(s => okt2.soner.includes(s.id) && nr[s.id].length).map(s => `${sonenavn(s.id, okt2)}: ${banetekst(nr[s.id]).toLowerCase()}${til[s.id] ? `, ${til[s.id]}` : ''}`);
+}
 /** Linjen under Baner og poeng på styringssiden. */
-export function banelinje() {
-  const { okt, pameldte } = tilstand;
+export function banelinje(del) {
+  const { okt, pameldte } = delen(del);
+  if (!pameldte) return 'Baner og poeng per kamp';
   if (startet(okt)) return 'Baner og poeng per kamp';
   if (okt.auto) return 'Fordeles automatisk. Trykk for å endre';
   return passerIkke(okt, pameldte) ? '<span class="varsel">Passer ikke lenger med påmeldingen</span>' : 'Du har bestemt banene selv';
 }
 
-export function baner(_, ny) {
-  const { admin, okt, pameldte } = tilstand;
+export function baner(valgtDel, ny) {
+  const { admin } = tilstand, { okt, pameldte, del, to } = delen(valgtDel);
   if (!admin) return bareAdmin('Baner og poeng');
   if (!okt || !pameldte) return `${topp('Baner og poeng', 'Admin', '#styr')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   const n = tell(pameldte);
-  if (ny || utkast?.okt !== okt.id || utkast.fra !== !!okt.auto) utkast = { okt: okt.id, fra: !!okt.auto, auto: !!okt.auto, f: { test: 0, ...(okt.fordeling ?? foreslaBaner(n, okt.baner)) }, format: { ...FORMAT, ...okt.format } };
+  if (ny && !byttetFane) utkastene.clear();
+  byttetFane = false;
+  utkast = utkastene.get(okt.id) ?? null;
+  if (utkast?.okt !== okt.id || utkast.fra !== !!okt.auto) utkastene.set(okt.id, utkast = { okt: okt.id, fra: !!okt.auto, auto: !!okt.auto, rort: false, f: { test: 0, ...(okt.fordeling ?? foreslaBaner(n, okt.baner)) }, format: { ...FORMAT, ...okt.format } });
   const delt = !!okt.delt && okt.soner.includes('sosial'), i_gang = startet(okt);
   // Så lenge fordelingen er automatisk, følger siden påmeldingen.
   if (utkast.auto) Object.assign(utkast, { f: { ...okt.fordeling }, g: null });
@@ -169,8 +186,11 @@ export function baner(_, ny) {
       ${g.map((b, i) => `<div class="kort rad"><i class="gruppefarge g${i}"></i><div class="vokser"><strong>${gruppenavn(i)}</strong><div class="dempet liten">${antall[i]} spillere, ${banetekst(nr[i]).toLowerCase()}</div></div>${steg('gruppebaner', i, b, `baner til ${gruppenavn(i)}`, 1, b + ledig)}</div>`).join('')}
       ${g.length > 1 && g.includes(1) ? '<p class="varsel liten">Med bare én bane møter de fire de samme hele tiden. To baner gir mer variasjon.</p>' : ''}</div>`;
   };
-  return `${topp('Baner og poeng', `${pameldte.length} påmeldt · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}`, '#styr')}
-  ${i_gang ? '' : utkast.auto ? '<section class="kort"><div class="rad"><h3 class="vokser autotittel">Fordeles automatisk</h3><span class="brikke paa">På</span></div><p class="dempet liten">Endres av seg selv når noen melder seg på eller av. Låses når du starter den første aktiviteten. Trykk på + eller − hvis du vil bestemme selv.</p></section>'
+  const hode = `${topp('Baner og poeng', `${pameldte.length} påmeldt · ${okt.baner} ${okt.baner === 1 ? 'bane' : 'baner'}`, '#styr')}
+  ${tilstand.okt2 && tilstand.fase !== 'pause' ? `<nav class="faner to" aria-label="Del"><a class="delfane" href="#baner/1" data-gjor="baneDel" ${to ? '' : 'aria-current="page"'}>Del 1</a><a class="delfane" href="#baner/2" data-gjor="baneDel" ${to ? 'aria-current="page"' : ''}>Del 2</a></nav>` : ''}`;
+  if (!okt.soner.length) return `${hode}<p class="kort">Velg først hva dere skal gjøre${to ? ' i del 2' : ''}.</p><a class="knapp hoved" href="#trening">Dag, tid og aktiviteter</a>`;
+  return `${hode}
+  ${i_gang ? '' : utkast.auto ? `<section class="kort"><div class="rad"><h3 class="vokser autotittel">Fordeles automatisk</h3><span class="brikke paa">På</span></div><p class="dempet liten">Endres av seg selv når noen melder seg på eller av. Låses når ${to ? 'del 2 starter' : 'du starter den første aktiviteten'}. Trykk på + eller − hvis du vil bestemme selv.</p></section>`
     : '<section class="kort varselkort stabel"><div><h3>Du har bestemt banene selv</h3><p class="liten">Appen endrer dem ikke når påmeldingen endrer seg.</p></div><button class="knapp" data-gjor="autoBaner">Tilbake til automatisk</button></section>'}
   <div class="banekart" role="img" aria-label="${soner.map(s => `${s.navn}: ${f[s.id]}`).join(', ')}. Ledig: ${ledig}">${kart.map((k, i) => `<span class="${k}${k === 'sosial' && delt ? ` g${gruppebaner(numre.sosial, utkast.g.map(b => ({ baner: b }))).findIndex(x => x.includes(i + 1))}` : ''}">${i + 1}</span>`).join('')}</div>
   ${soner.map(s => `<div class="kort rad"><div class="vokser"><strong class="${s.id}tekst">${sonenavn(s.id, okt)}</strong><div class="liten ${status[s.id].ok ? 'dempet' : 'varsel'}">${status[s.id].tekst}</div></div>${s.id === 'sosial' && delt && utkast.g.length ? `<span class="tall stegtall">${f.sosial}</span>` : steg('antall', s.id, f[s.id], `baner til ${s.navn}`, okt[s.id]?.status === 'spiller' ? 1 : 0, f[s.id] + ledig)}</div>${s.id === 'sosial' && delt && utkast.g.length ? gruppene() : ''}`).join('')}
@@ -179,10 +199,11 @@ export function baner(_, ny) {
     ${okt.soner.includes('niva') ? `<div class="velger to" role="group" aria-label="Kampformat i Nivåspill">
       <button data-gjor="format" data-id="poeng" aria-pressed="${format.niva === 'poeng'}">Nivåspill til poeng</button>
       <button data-gjor="format" data-id="best3" aria-pressed="${format.niva === 'best3'}">Nivåspill best av 3</button></div>
-      ${format.niva === 'poeng' ? poengrad('poengNiva', 'Nivåspill') : ''}${nivaformat(n.niva, numre.niva, format)}` : ''}
+      ${format.niva === 'poeng' ? poengrad('poengNiva', 'Nivåspill') : ''}${nivaformat(okt, n.niva, numre.niva, format)}` : ''}
     ${okt.soner.includes('sosial') && okt.dynamisk ? `<p class="dempet liten">Dynamisk Americano spilles til ${okt.dynamisk.poeng.slice(0, 2).join(', ')} og ${okt.dynamisk.poeng[2]} poeng i de tre fasene.${okt.sosial ? '' : ' Du kan endre det under Dag, tid og aktiviteter.'}</p>` : okt.soner.includes('sosial') ? poengrad('poengSosial', sonenavn('sosial', okt)) : ''}</section>` : ''}
-  <div class="bunn"><p class="dempet liten midt">${uenig ? 'Endringene er ikke lagret ennå.' : [okt.sosial, okt.niva].some(x => x?.status === 'spiller') ? 'Endringer gjelder med en gang.' : okt.apen && !i_gang ? 'Spillerne ser banenummeret sitt når påmeldingen er stengt.' : 'Spillerne ser denne fordelingen nå.'}</p>
-    <button class="knapp hoved" data-gjor="visBaner">${delt && f.sosial ? 'Lagre og se nivåene' : 'Lagre'}</button></div>`;
+  ${to && etterTabell(okt) ? '<p class="dempet liten">Hvem som havner på hvilket nivå, avgjøres av tabellen i del 1. Du ser over nivåene når du starter del 2.</p>' : ''}
+  <div class="bunn"><p class="dempet liten midt">${uenig || utkast.rort ? 'Endringene er ikke lagret ennå.' : [okt.sosial, okt.niva].some(x => x?.status === 'spiller') ? 'Endringer gjelder med en gang.' : to ? 'Spillerne ser banene når del 2 starter.' : okt.apen && !i_gang ? 'Spillerne ser banenummeret sitt når påmeldingen er stengt.' : 'Spillerne ser denne fordelingen nå.'}</p>
+    <button class="knapp hoved" data-gjor="visBaner">${delt && f.sosial && !(to && etterTabell(okt)) ? 'Lagre og se nivåene' : tilstand.okt2 && tilstand.fase !== 'pause' ? `Lagre del ${del}` : 'Lagre'}</button></div>`;
 }
 
 // ---------- Knapper ----------
@@ -225,31 +246,33 @@ export const treningValg = {
     toast('Treningen er avsluttet');
     location.hash = '#hjem';
   }),
+  baneDel: () => { byttetFane = true; },
   antall: el => {
-    utkast.auto = false;
+    utkast.auto = false; utkast.rort = true;
     utkast.f[el.dataset.id] += Number(el.dataset.steg);
     if (el.dataset.id === 'sosial') utkast.g = null;
     tilstand.tegn();
   },
   gruppebaner: el => {
     const steg = Number(el.dataset.steg);
-    utkast.auto = false;
+    utkast.auto = false; utkast.rort = true;
     utkast.g[Number(el.dataset.id)] += steg;
     utkast.f.sosial += steg;
     tilstand.tegn();
   },
-  gruppeantall: el => { utkast.auto = false; utkast.g = foreslaGruppebaner(utkast.f.sosial, utkast.g.length + Number(el.dataset.steg)); tilstand.tegn(); },
-  poeng: el => { utkast.format[el.dataset.id] += Number(el.dataset.steg); tilstand.tegn(); },
-  format: el => { utkast.format.niva = el.dataset.id; tilstand.tegn(); },
-  foresla: () => { utkast.f = foreslaBaner(tell(tilstand.pameldte), tilstand.okt.baner); utkast.g = null; tilstand.tegn(); },
+  gruppeantall: el => { utkast.auto = false; utkast.rort = true; utkast.g = foreslaGruppebaner(utkast.f.sosial, utkast.g.length + Number(el.dataset.steg)); tilstand.tegn(); },
+  poeng: el => { utkast.rort = true; utkast.format[el.dataset.id] += Number(el.dataset.steg); tilstand.tegn(); },
+  format: el => { utkast.rort = true; utkast.format.niva = el.dataset.id; tilstand.tegn(); },
+  foresla: () => { const { okt, pameldte } = denne(); utkast.rort = true; utkast.f = foreslaBaner(tell(pameldte), okt.baner); utkast.g = null; tilstand.tegn(); },
   autoBaner: async el => {
-    if (!tilstand.okt.auto && !await lagre(el, () => data.lagreOkt(tilstand.okt.id, { fordeling: null, banenr: null }))) return;
-    utkast = null;
+    const { okt } = denne();
+    if (!okt.auto && !await lagre(el, () => data.lagreOkt(okt.id, { fordeling: null, banenr: null }))) return;
+    utkastene.delete(okt.id);
     toast('Banene fordeles automatisk');
     tilstand.tegn();
   },
   visBaner: async el => {
-    const { f, format, g, auto } = utkast, { okt } = tilstand, delt = okt.delt && okt.soner.includes('sosial');
+    const { f, format, g, auto } = utkast, { okt, del, to } = denne(), delt = okt.delt && okt.soner.includes('sosial');
     // Er banene per gruppe endret før start, foreslår appen gruppene på nytt. Underveis beholder alle gruppen sin.
     const like = g?.join() === (okt.grupper ?? []).map(x => x.baner).join();
     const grupper = delt && f.sosial ? g.map((baner, i) => ({ spillere: [], ...(like || okt.sosial ? okt.grupper?.[i] : {}), baner })) : null;
@@ -258,8 +281,12 @@ export const treningValg = {
       return;
     }
     if (!await lagre(el, () => data.lagreOkt(okt.id, { format, ...(auto ? {} : { fordeling: f, banenr: null, ...(grupper ? { grupper } : {}) }) }))) return;
-    settForrige({ ...hentForrige(), format });
+    if (!to) settForrige({ ...hentForrige(), format });
+    utkastene.delete(okt.id);
+    const igjen = [...utkastene.values()].some(u => u.rort) ? 3 - del : 0;
+    if (grupper && !(to && etterTabell(okt))) { byttetFane = !!igjen; toast(igjen ? `Lagret. Del ${igjen} er ikke lagret ennå` : 'Lagret'); location.hash = to ? '#grupper/2' : '#grupper'; return; }
+    if (igjen) { byttetFane = true; toast(`Del ${del} er lagret. Husk å lagre del ${igjen} også`); location.hash = `#baner/${igjen}`; return; }
     toast('Lagret');
-    location.hash = grupper ? '#grupper' : '#styr';
+    location.hash = '#styr';
   },
 };

@@ -1,12 +1,13 @@
 // Todelt trening, og treninger der admin bestemmer: påmelding, pausen, fordeling av spillere og start av del 2.
-import { esc, topp, toast, dialog, lagre, brukerfeil, feiltekst } from './ui.js';
+import { esc, topp, toast, dialog, lagre, brukerfeil, feiltekst, ikon } from './ui.js';
 import { tilstand } from './tilstand.js';
 import { hentMeg, hentPlan, settPlan } from './lager.js';
 import { data } from './data.js';
-import { synligeBaner, laasBaner } from './autobaner.js';
-import { SONER, MAATER, OVELSER, sonenavn, sonetekst, finn, datotekst, klokke, tell, foreslaBaner, banetekst, sumBaner, opptatt, medMakker, utenRating, TELLER_IKKE } from './pamelding.js';
+import { synligeBaner, laasBaner, banefeil } from './autobaner.js';
+import { SONER, MAATER, OVELSER, sonenavn, sonetekst, finn, datotekst, klokke, tell, banetekst, sumBaner, opptatt, medMakker, utenRating, TELLER_IKKE } from './pamelding.js';
 import { slikBlirKvelden } from './skjerm-dynamisk.js';
 import { deltabell } from './nivagrupper.js';
+import { baneneIDel2 } from './skjerm-trening.js';
 import { KOMMER, bestemt, standard, egetValg, laaste, erStartet, ikkeStartet, plantekst, planinfo, planmerke, foreslaFordeling, etterTabell, avgjor } from './deler.js';
 import { navn, og, valgtekst, makkerkort, velgSpiller, stopp } from './skjerm-pamelding.js';
 import { NAVN, runderI, rating, hindring } from './neste-runde.js';
@@ -227,13 +228,14 @@ export function delkort() {
     ${okt.soner.length ? '' : `<p class="varsel">Bestem hva spillerne skal gjøre før du starter. ${pameldte.length} kommer.</p><a class="knapp" href="#trening">Bestem planen</a>`}${flere(1, okt, pameldte)}</section>` : '';
   if (!okt2) return { en, to: '' };
   const spiller = SONER.filter(s => okt[s.id]?.status === 'spiller').map(s => sonenavn(s.id, okt)), uvalgt = pameldte2.filter(p => p.sone === KOMMER), kan = !spiller.length && erStartet(okt) && (!bestemt(okt2) || okt2.soner.length);
-  const f = foreslaBaner(tell(pameldte2), okt.baner), antall = sumBaner(f);
+  const antall = sumBaner(okt2.fordeling), linjer = baneneIDel2(), feil = banefeil(okt2, pameldte2);
   const to = `<section class="kort stabel ${fase === 'pause' ? 'pausekort' : ''}"><div class="rad"><h2 class="vokser">Del 2</h2><span class="liten ${fase === 'pause' ? 'velgselv' : 'dempet'}">${fase === 'pause' ? 'Klar til start' : 'Etter del 1'}</span></div>
     <p><strong>${bestemt(okt2) ? plantekst(okt2) : 'Spillerne velger selv'}</strong>${bestemt(okt2) && okt2.soner.length === 1 ? `<br>${pameldte2.length} spillere${antall ? ` på ${antall} ${antall === 1 ? 'bane' : 'baner'}` : ''}` : ''}</p>
     ${bestemt(okt2) && okt2.soner.length < 2 || uvalgt.length === pameldte2.length ? '' : `<p>${deltall(pameldte2, okt2)}</p>`}
     ${!bestemt(okt2) && uvalgt.length ? `<p class="varsel">Har ikke valgt: ${esc(og(uvalgt.map(p => p.navn)))}</p>` : ''}${flere(2, okt2, pameldte2)}
     ${etterTabell(okt2) ? `<p class="liten">Nivåene settes etter tabellen i del 1.</p>${(n => (n ? `<p class="varsel liten">${n} spillere er påmeldt fast med fire. De møter bare hverandre, så poengene deres sier lite om nivået.</p>` : ''))(pameldte.filter(p => p.maate === 'fire').length)}` : ''}
     ${kan ? `<button class="knapp hoved" data-gjor="startDel2">Start del 2</button>` : `<p class="dempet liten">${spiller.length ? `Avslutt ${og(spiller)} før du starter del 2.` : !erStartet(okt) ? 'Du kan starte del 2 når del 1 er ferdig.' : 'Bestem planen før du starter.'}</p>`}
+    ${okt2.soner.length ? `<a class="valg" href="#baner/2"><span class="vokser"><strong>Baner og poeng i del 2</strong><br><span class="dempet liten">${linjer.join('<br>') || 'Ingen baner er i bruk ennå'}${okt2.auto ? '<br>Fordeles automatisk' : ''}</span>${feil.map(x => `<br><span class="varsel liten">${sonenavn(x.sone, okt2)}: ${x.tekst}</span>`).join('')}</span>${ikon('videre')}</a>` : ''}
     <a class="knapp" href="#trening">Endre planen for del 2</a></section>`;
   return { en, to };
 }
@@ -339,21 +341,27 @@ export const delerValg = {
       <p>${bestemt(okt2) && okt2.soner.length === 1 ? `<strong>${plantekst(okt2)}</strong>, ${pameldte2.length} spillere.` : deltall(pameldte2, okt2)}</p>
       ${igjen.length ? `<p class="varsel">${og(igjen.map(s => NAVN[s]))} i del 1 er ikke startet, og blir hoppet over.</p>` : ''}
       ${uten.length ? `<p class="varsel">Uten aktivitet: ${esc(og(uten.map(p => p.navn)))}. Du kan sette dem inn under Påmeldte etterpå.</p>` : ''}
+      ${(f => (f.length ? `<p class="varsel">Se over banene du har satt opp. ${f.map(x => `${sonenavn(x.sone, okt2)}: ${x.tekst}`).join('. ')}.</p>` : ''))(banefeil(okt2, pameldte2))}
       <p class="dempet liten">Resultatene fra del 1 kan ikke rettes etterpå. Alle får beskjed på telefonen og storskjermen.</p>
       <button class="knapp hoved" type="submit" value="start">Start med en gang</button>
       <button class="knapp" type="submit" value="baner">Se banene først</button>`, async (f, knapp) => {
       const kart = Object.fromEntries(Object.keys(tilstand.kart2).map(id => [id, null]));
       tilstand.pameldte2.forEach(({ id, sone, maate, ovelse, med }) => { kart[id] = { sone, maate, ovelse, med }; });
-      const fordeling = foreslaBaner(tell(tilstand.pameldte2), okt.baner);
+      // Det admin har satt opp for del 2, blir stående. Ellers fordeles banene automatisk.
+      const plan = tilstand.okt2, { fordeling } = plan;
       // Tabellen følger med til del 2, så nivåene kan settes etter den uten å lese del 1 på nytt.
       const tabell = okt.sosial && !okt.delt && !okt.dynamisk && okt2.delt ? deltabell(runderI('sosial')) : [];
-      await data.startDel2(okt.id, okt2.id, kart, { fordeling: null, format: tilstand.okt.format, baner: tilstand.okt.baner, ...(tabell.length ? { tabell } : {}) });
+      await data.startDel2(okt.id, okt2.id, kart, {
+        ...(plan.auto ? { fordeling: null } : {}), baner: tilstand.okt.baner, ...(tabell.length ? { tabell } : {}),
+        // Bestemmer tabellen nivåene, er det bare antallet nivåer og baner som gjelder fra før.
+        ...(tabell.length && etterTabell(plan) && plan.grupper ? { grupper: plan.grupper.map(({ baner }) => ({ baner, spillere: [] })) } : {}),
+      });
       location.hash = '#styr';
       if (knapp?.value !== 'start') { toast('Del 2 er klar. Start aktivitetene når banene er i orden.'); return; }
       await vent(() => tilstand.okt?.id === okt2.id && tilstand.pameldte && tilstand.runder);
-      const feil = [];
+      const feil = [], satt = !etterTabell(okt2) && !!plan.grupper?.some(g => g.spillere.length);
       for (const s of SONER.map(x => x.id).filter(x => fordeling[x])) {
-        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (s === 'sosial' && okt2.delt) { feil.push(`Sjekk nivåene, og start ${NAVN.sosial}.`); location.hash = '#grupper'; } else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s), laasBaner(tilstand.okt)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
+        try { if (s === 'teknikk') await startTeknikkNaa(); else if (s === 'test') await startTestNaa(); else if (s === 'sosial' && okt2.delt && (!satt || hindring(s))) { feil.push(`Sjekk nivåene, og start ${NAVN.sosial}.`); location.hash = '#grupper'; } else if (!hindring(s)) await data.startSone(okt2.id, krevRunde(s), laasBaner(tilstand.okt)); } catch (e) { feil.push(`${NAVN[s]}: ${feiltekst(e)}`); }
       }
       toast(feil.length ? feil.join(' ') : 'Del 2 er i gang');
     });

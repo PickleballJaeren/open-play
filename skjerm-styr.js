@@ -119,7 +119,7 @@ export function innstillinger() {
   if (!admin) return bareAdmin('Innstillinger');
   if (!okt || !pameldte) return `${topp('Innstillinger', '', '#styr')}<p>${okt === null ? 'Ingen trening er åpnet.' : 'Henter …'}</p>`;
   return `${topp('Innstillinger', datotekst(okt.dato), '#styr')}
-  <div class="stabel">${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${tilstand.fase === 'pause' ? '' : lenke('#baner', 'Baner og poeng', banelinje())}${lenke('#trening', 'Dag, tid og aktiviteter', okt2 ? 'Endre del 1 og del 2' : 'Endre treningen')}
+  <div class="stabel">${lenke('#pameldte', 'Påmeldte', 'Meld på, flytt eller meld av')}${lenke('#baner', 'Baner og poeng', okt2 && tilstand.fase !== 'pause' ? 'Del 1 og del 2' : banelinje())}${lenke('#trening', 'Dag, tid og aktiviteter', okt2 ? 'Endre del 1 og del 2' : 'Endre treningen')}
     ${okt.soner.includes('teknikk') && okt.teknikk?.status !== 'ferdig' ? ovelseslenke(okt) : ''}${okt2?.soner.includes('teknikk') ? ovelseslenke(okt2, 2) : ''}${lenke('#storskjerm', 'Storskjerm', 'Åpne den på TV-en i hallen')}</div>
   <div class="bunn"><button class="knapp" data-gjor="stengApne">${okt.apen ? 'Steng påmeldingen' : 'Åpne påmeldingen igjen'}</button>${erStartet(okt) ? '' : AVSLUTT('fare')}</div>`;
 }
