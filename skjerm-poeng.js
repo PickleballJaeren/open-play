@@ -40,14 +40,15 @@ export function poeng(id, ny) {
       id, sone, runde: r.id, kamp: k, sum, forrige, venstre, lag: venstre,
       a: forrige && !forrige.strok && forrige.a + forrige.b === sum ? forrige.a : null,
       games: [0, 1, 2].map(i => forrige?.games?.[i] ?? null), game: 0, lagrer: false,
-      // Dynamisk Americano: b føres for seg når kampen ble stoppet på siste ball. stoppet er null til spilleren har valgt.
+      // Americano: b føres for seg når kampen ble stoppet på siste ball. stoppet er null til spilleren har valgt.
       b: null, stoppet: null,
     };
   }
   // Er nok baner ferdige, stopper resten etter ballvekslingen. Da føres stillingen slik den er.
   const f = utkast.forrige, delvis = !!f && !f.strok && f.a + f.b < utkast.sum;
-  if (delvis && kanStoppes(r) && utkast.a === null && utkast.stoppet === null) Object.assign(utkast, { stoppet: true, a: f.a, b: f.b });
-  utkast.kan = !!r.fase && kanStoppes(r);
+  const kan = kanStoppes(r) && (delvis || !(okt.sosial?.siste && r === runderI('sosial').at(-1)));
+  if (delvis && kan && utkast.a === null && utkast.stoppet === null) Object.assign(utkast, { stoppet: true, a: f.a, b: f.b });
+  utkast.kan = kan;
   if (utkast.kan && utkast.stoppet === null && !f && !utkast.lagrer) utkast.stoppet = true;
   const under = `Bane ${k.bane}, runde ${r.nr}${k.nr ? `, kamp ${kampnr(r, k)} av ${r.kamper.filter(x => x.bane === k.bane).length}` : ''}`;
   return `<div class="stabel ${sone}farge">${topp(utkast.forrige ? 'Rett poeng' : r.format === 'best3' ? 'Best av 3' : 'Før poeng', under, tilbake(sone, k))}

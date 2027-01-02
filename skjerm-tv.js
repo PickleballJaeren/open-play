@@ -6,8 +6,8 @@ import { tilstand } from './tilstand.js';
 import { KLUBB } from './konfig.js';
 import { synligeBaner, numreI } from './autobaner.js';
 import { SONER, OVELSER, finn, sonenavn, datotekst, klokke, banetekst, utenRating } from './pamelding.js';
-import { NAVN, runderI, sekunder, nedtelling, trekk, rating, stopp } from './neste-runde.js';
-import { erFerdig, res, resultattekst, kanStoppes } from './runde.js';
+import { NAVN, runderI, sekunder, nedtelling, trekk, rating, stopp, sisteBallNaa } from './neste-runde.js';
+import { erFerdig, res, resultattekst } from './runde.js';
 import { baneneNaa, rangering, flytting } from './nivaspill.js';
 import { rundetekst, iFinalen } from './dynamisk.js';
 import { flestPoeng } from './skjerm-dynamisk.js';
@@ -46,8 +46,8 @@ const nesteflis = (sone, bane, info, ider, vei) => rute(sone, bane, info, ider.m
   { linjer: Math.max(5.2, ider.length * LINJE), tegn: Math.max(...ider.map(id => (['opp', 'ned'].includes(vei(id)) ? lengde(id, 10) + 5.4 : lengde(id))), 9) });
 
 // ---------- Banene ----------
-/** Dynamisk Americano: nok baner er ferdige, så resten stopper etter ballvekslingen. */
-const sisteBall = () => { const r = spilles('sosial') && runderI('sosial').at(-1); return !!r?.fase && kanStoppes(r) && !erFerdig(r); };
+/** Americano: nok baner er ferdige, så resten stopper etter ballvekslingen. */
+const sisteBall = () => spilles('sosial') && sisteBallNaa(runderI('sosial').at(-1));
 const rundenavn = r => (r.fase && tilstand.okt.dynamisk ? rundetekst(tilstand.okt.dynamisk, r) : `runde ${r.nr}`);
 let sett = null;   // når skjermen så rundene som pågår, se merkRunder
 const ny = sone => tilstand.okt[sone]?.status === 'spiller' && erNy(sett?.[sone], Date.now());
@@ -121,7 +121,7 @@ function hoyde() {
 function banevisning() {
   const { okt } = tilstand, { ruter, ledige } = fliser(), band = [];
   if (iGang().join() === 'test') band.push(`<div class="tvband tv-test"><span>Ferdighetstest</span><span>${testkrav(okt) < okt.tester.length ? ['', 'Velg én test', 'Velg to tester', 'Velg tre tester'][testkrav(okt)] : testnavn(okt.tester, okt.tester.length > 2 ? 'kort' : 'navn')}</span></div>`);
-  if (sisteBall()) band.push('<div class="tvband tvball"><span>Siste ball!</span><span>Spill ferdig ballvekslingen, og før stillingen</span></div>');
+  if (sisteBall()) band.push(`<div class="tvband tvball"><span>Siste ball${iGang().length > 1 ? ' i Americano' : ''}!</span><span>Spill ferdig ballvekslingen, og før stillingen</span></div>`);
   if (stopp('sosial') === 'finale') band.push('<div class="tvband tvball"><span>Finalerundene starter snart</span><span>Alle begynner på 0 poeng</span></div>');
   const hviler = ['niva', 'sosial'].filter(spilles).map(s => {
     const r = (s === 'niva' && sekunder(s) !== null && trekk(s)) || runderI(s).at(-1);

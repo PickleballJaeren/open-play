@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DYNAMISK, faseFor, rundetekst, kuttRunde, planDynamisk, dynamiskFeil, nivatall, halvdeler, trekkDynamisk, jevnBane, dynamiskTabell, ferdigTid, jevnhet, antallRunder } from './dynamisk.js';
 import { kanStoppes, fylt, forKamp } from './runde.js';
+import { stilling } from './americano.js';
 import { stillinger } from './nivagrupper.js';
 
 // Samme tilfeldige tall hver gang.
@@ -98,7 +99,11 @@ test('siste ball: når nok baner er ferdige, deles de uspilte poengene likt', ()
   const grense = n => numre(n).find(x => kanStoppes(r(n, x)));
   assert.deepEqual([2, 3, 4, 5, 6, 7].map(grense), [2, 2, 3, 3, 4, 5]);
   assert.equal(kanStoppes(r(6, 5, 3)), false, 'finalerundene spilles ferdig');
-  assert.equal(kanStoppes({ ...r(6, 5), fase: undefined }), false, 'gjelder bare Dynamisk Americano');
+  assert.equal(kanStoppes({ ...r(6, 5), fase: undefined }), false, 'runder fra før versjon 45 i de andre formatene');
+  const vanlig = { ...r(6, 4), fase: undefined, ball: true };
+  assert.equal(kanStoppes(vanlig), true, 'gjelder alle Americano-formatene');
+  assert.deepEqual(stilling([{ ...vanlig, kamper: [vanlig.kamper[0]], poeng: 15, resultat: { 1: { a: 7, b: 4 } } }]).map(x => x.poeng), [9, 9, 6, 6]);
+  assert.deepEqual(stilling([{ ...vanlig, ball: undefined, kamper: [vanlig.kamper[0]], poeng: 15, resultat: { 1: { a: 7, b: 4 } } }]).map(x => x.poeng), [7, 7, 4, 4]);
   const del = (poeng, a, b) => { const x = fylt({ fase: 1, poeng, resultat: { 1: { a, b } } }, { bane: 1 }); return [x.a, x.b]; };
   assert.deepEqual([del(11, 3, 2), del(15, 3, 2), del(15, 8, 4), del(11, 6, 5)], [[6, 5], [8, 7], [10, 6], [6, 5]]);
   const x = r(6, 4), k = x.kamper[5];

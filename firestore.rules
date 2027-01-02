@@ -179,11 +179,13 @@ service cloud.firestore {
         }
         // Når så mange baner er ferdige, stopper resten etter ballvekslingen. Den samme regelen står i runde.js.
         function kanStoppes(r) {
-          return r.get('fase', 3) < 3 && (3 * r.resultat.size() >= 2 * r.kamper.size() || (r.kamper.size() == 5 && r.resultat.size() >= 3));
+          return (r.get('ball', false) || r.get('fase', 3) < 3) && (3 * r.resultat.size() >= 2 * r.kamper.size() || (r.kamper.size() == 5 && r.resultat.size() >= 3));
         }
         function gyldigRunde(r) {
           let felter = ['sone', 'nr', 'poeng', 'kamper', 'hviler', 'resultat', 'sist', 'opprettet'];
-          return r.keys().hasOnly(felter.concat(['format', 'delt', 'summer', 'fase'])) && r.keys().hasAll(felter)
+          return r.keys().hasOnly(felter.concat(['format', 'delt', 'summer', 'fase', 'ball'])) && r.keys().hasAll(felter)
+            // ball: Siste ball gjelder. Dynamisk Americano har fase i stedet.
+            && (!('ball' in r) || (r.ball == true && r.sone == 'sosial' && !('fase' in r)))
             && r.sone in ['sosial', 'niva'] && r.nr is int && r.nr >= 1 && rundeId == r.sone + '-' + string(r.nr)
             && r.get('format', 'poeng') in ['poeng', 'best3']
             && r.poeng is int && r.poeng >= 5 && r.poeng <= 50
@@ -203,7 +205,7 @@ service cloud.firestore {
                 && r.games is list && r.games.size() == r.a + r.b
               : r.keys().hasOnly(['a', 'b'])
                 // summer: når admin har endret poengene midt i runden, er flere summer i bruk.
-                && (r.a + r.b == ny.poeng || (kanStoppes(gammel) && r.a + r.b < ny.poeng) || r.a + r.b in ny.get('summer', []) || (ny.sone == 'niva' && r.a + r.b == math.round(ny.poeng * 0.6))));
+                && (r.a + r.b == ny.poeng || (kanStoppes(gammel) && (r.a + r.b < ny.poeng || ('summer' in ny && r.a + r.b <= 50))) || r.a + r.b in ny.get('summer', []) || (ny.sone == 'niva' && r.a + r.b == math.round(ny.poeng * 0.6))));
         }
 
         allow read: if innlogget() && kjentKlubb(klubbId);

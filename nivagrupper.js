@@ -154,7 +154,7 @@ export function trekkGrupper(pameldte, runder, baner, poeng, grupper, tilfeldig 
   });
   if (!kamper.length) return null;
   // delt viser databasereglene at runden er trukket per gruppe, så en telefon med gammel versjon ikke blander gruppene.
-  return { sone: 'sosial', delt: true, nr: (runder.at(-1)?.nr ?? 0) + 1, poeng, kamper: kamper.sort((a, b) => a.bane - b.bane), hviler, resultat: {}, sist: null };
+  return { sone: 'sosial', ball: true, delt: true, nr: (runder.at(-1)?.nr ?? 0) + 1, poeng, kamper: kamper.sort((a, b) => a.bane - b.bane), hviler, resultat: {}, sist: null };
 }
 
 /** Stillingen i hver gruppe: [{ navn, liste }]. Er noen uten gruppe, står de for seg til slutt. */

@@ -352,6 +352,15 @@ test('siste ball: stillingen kan føres slik den er når nok baner er ferdige', 
   await assertFails(forer({ ...to, 6: { a: 3, b: 2 } }, '6'));
   await sett(to, {}, {});
   await assertFails(forer({ ...to, 6: { a: 3, b: 2 } }, '6'));
+  // De andre Americano-formatene, fra versjon 45.
+  await sett(to, { ball: true }, {});
+  await assertFails(forer({ ...to, 6: { a: 12, b: 6 } }, '6'));
+  await assertSucceeds(forer({ ...to, 6: { a: 3, b: 2 } }, '6'));
+  await sett(en, { ball: true }, {});
+  await assertFails(forer({ ...en, 5: { a: 3, b: 2 } }, '5'));
+  await medRunde(SPILLES, FERDIG);
+  await assertFails(setDoc(doc(spiller('a'), rst(2)), runde(2, { ball: 'ja' })));
+  await assertSucceeds(setDoc(doc(spiller('a'), rst(2)), runde(2, { ball: true })));
 });
 
 // ---------- Slette og nullstille ----------

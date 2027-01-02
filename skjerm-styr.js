@@ -6,7 +6,7 @@ import { data } from './data.js';
 import { banetekst, datotekst, utenRating, TELLER_IKKE } from './pamelding.js';
 import { navn, og } from './skjerm-pamelding.js';
 import { NAVN, runderI, sekunder, nedtelling, hindring, rating, krevAlene, stopp } from './neste-runde.js';
-import { erFerdig, avsluttRunde, nokkel, res, kampnr } from './runde.js';
+import { erFerdig, avsluttRunde, nokkel, res, kampnr, deles } from './runde.js';
 import { antallRunder, rundetekst } from './dynamisk.js';
 import { sluttresultat } from './nivaspill.js';
 import { krevRunde } from './skjerm-endre.js';
@@ -18,7 +18,7 @@ import { livelenke } from './skjerm-live.js';
 import { ovelseslenke } from './skjerm-ovelser.js';
 import { testaktivitet, styrTest, testfeil, teststatus, startTestNaa } from './skjerm-testbane.js';
 import { gruppevarsel } from './skjerm-grupper.js';
-import { dynamiskStyr, dynamiskVarsel } from './skjerm-dynamisk.js';
+import { dynamiskStyr, dynamiskVarsel, ballvarsel } from './skjerm-dynamisk.js';
 import { medKamper } from './skjerm-kamper.js';
 import { erStartet, ikkeStartet } from './deler.js';
 
@@ -102,7 +102,7 @@ export function styr(sone) {
   const under = [tilstand.kvelder?.length > 1 ? '' : datotekst(okt.dato), { del1: 'Del 1', pause: 'Pause', klar: 'Del 2', del2: 'Del 2' }[tilstand.fase], erStartet(okt) ? '' : `${pameldte.length} påmeldt`].filter(Boolean).join(' · ') || 'Admin';
   const alt = erStartet(okt) && !okt2 && !gang && !ikkeStartet(okt, pameldte).length, klare = pause ? [] : kanStartes();
   const start = klare.length ? `<button class="knapp ${gang ? '' : 'hoved'}" data-gjor="startAlle">${klare.length === 1 ? `Start ${NAVN[klare[0]]}` : `Start ${TALL[klare.length]}`}</button>` : '';
-  const varsler = `${pagar('sosial') && okt.dynamisk && runderI('sosial').length ? dynamiskVarsel() : ''}${pagar('sosial') && okt.delt ? gruppevarsel() : ''}${!erStartet(okt) && !okt.auto && passerIkke(okt, pameldte) ? lenke('#baner', 'Baner og poeng', banelinje()) : ''}`;
+  const varsler = `${pagar('sosial') && runderI('sosial').length ? (okt.dynamisk ? dynamiskVarsel() : ballvarsel()) : ''}${pagar('sosial') && okt.delt ? gruppevarsel() : ''}${!erStartet(okt) && !okt.auto && passerIkke(okt, pameldte) ? lenke('#baner', 'Baner og poeng', banelinje()) : ''}`;
   return `${topp('Styr treningen', under)}
   ${pause ? to : ''}${en}${alt ? `<p>Alle aktivitetene er ferdige.</p>${AVSLUTT('hoved')}` : ''}${varsler}
   ${medKamper().some(s => !erFerdig(runderI(s).at(-1)) || sekunder(s) !== null) ? FOR_POENG : ''}${gang ? '' : start}
@@ -132,7 +132,7 @@ function aktiviteten(sone) {
   if (sone === 'test') return styrTest();
   const under = r.fase ? rundetekst(okt.dynamisk, r) : `Runde ${r.nr}`;
   return `${topp(NAVN[sone], under, '#styr')}
-  ${dynamisk(sone) ? dynamiskStyr() : ''}${delt(sone) ? gruppevarsel() : ''}
+  ${dynamisk(sone) ? dynamiskStyr() : sone === 'sosial' ? ballvarsel() : ''}${delt(sone) ? gruppevarsel() : ''}
   <section class="kort stabel"><p>${status(sone, r)}</p>${videre(sone, r)}</section>
   <div class="stabel">${erFerdig(r) ? '' : lenke(`#bytt/${sone}`, 'Endre banene', 'Bytt ut, bytt plass eller flytt spillere i denne runden')}
     ${delt(sone) ? lenke('#grupper', 'Nivåene', 'Flytt spillere, eller plasser dem som kom sent') : ''}${lenke('#pameldte', 'Spillere', sone === 'niva' ? 'Legg til eller ta ut. Gjelder med en gang' : 'Legg til eller ta ut')}
@@ -147,7 +147,7 @@ function aktiviteten(sone) {
 const endre = (sone, felter) => data.lagreOkt(tilstand.okt.id, { [sone]: { ...tilstand.okt[sone], ...felter } });
 
 /** Felt for stillingen i kampene som ikke er ført, og avlesning av dem. */
-const stillingsfelt = (r, apne) => `<p>Skriv inn ${r.format === 'best3' ? 'hvor mange game hvert lag har vunnet' : 'stillingen slik den er'}. Lar du begge feltene stå tomme, blir kampen strøket. ${r.sone === 'niva' ? 'Uavgjort teller som uavgjort i ratingen.' : 'Da får alle fire hvilepoeng.'}</p>
+const stillingsfelt = (r, apne) => `<p>Skriv inn ${r.format === 'best3' ? 'hvor mange game hvert lag har vunnet' : 'stillingen slik den er'}.${deles(r) ? ' Poengene som ikke ble spilt, deles likt mellom lagene.' : ''} Lar du begge feltene stå tomme, blir kampen strøket. ${r.sone === 'niva' ? 'Uavgjort teller som uavgjort i ratingen.' : 'Da får alle fire hvilepoeng.'}</p>
   <div class="rull stabel">${apne.map(k => `<fieldset class="tolag"><legend>Bane ${k.bane}${k.nr ? `, kamp ${kampnr(r, k)}` : ''}</legend>${['a', 'b'].map(l => `<div><label for="${l}${nokkel(k)}">${esc(og(k[l].map(navn)))}</label><input id="${l}${nokkel(k)}" class="tallfelt" inputmode="numeric" maxlength="2" autocomplete="off"></div>`).join('')}</fieldset>`).join('')}</div>`;
 function lesStillinger(f, apne) {
   const tall = v => (/^\d+$/.test(v.trim()) ? Number(v) : NaN);

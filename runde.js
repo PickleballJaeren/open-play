@@ -12,6 +12,7 @@
 //   hviler    [id] som ikke er på noen bane
 //   resultat  { nøkkel: { a: 9, b: 6 } } eller { strok: true }. Best av 3: { a: 2, b: 1, games: [{ a, b }] }
 //   fase      1, 2 eller 3, bare i Dynamisk Americano (dynamisk.js)
+//   ball      true i de andre Americano-formatene: Siste ball gjelder. Runder fra før versjon 45 mangler det, og telles som før
 //   sist      nøkkelen som ble ført sist (brukes av databasereglene)
 import { brukerfeil } from './feil.js';
 
@@ -25,16 +26,18 @@ export const minKamp = (r, id) => r?.kamper.find(k => k.a.includes(id) || k.b.in
 export const kampnr = (r, k) => r.kamper.filter(x => x.bane === k.bane).findIndex(x => nokkel(x) === nokkel(k)) + 1;
 export const kampsum = (r, k) => k.poeng ?? r.poeng;
 /**
- * Dynamisk Americano: er så mange baner ferdige at resten skal stoppe etter ballvekslingen? 2 av 3, 3 av 4, 3 av 5, 4 av 6 og 5 av 7.
- * Da kan stillingen føres slik den er. Finalerundene spilles alltid ferdig. Den samme regelen står i firestore.rules.
+ * Americano: er så mange baner ferdige at resten skal stoppe etter ballvekslingen? 2 av 3, 3 av 4, 3 av 5, 4 av 6 og 5 av 7.
+ * Da kan stillingen føres slik den er. Finalerundene i Dynamisk Americano spilles alltid ferdig. Den samme regelen står i firestore.rules.
  */
 export function kanStoppes(r) {
   const n = r.kamper.length, spilt = Object.keys(r.resultat).length;
-  return r.fase < 3 && (3 * spilt >= 2 * n || (n === 5 && spilt >= 3));
+  return (!!r.ball || r.fase < 3) && (3 * spilt >= 2 * n || (n === 5 && spilt >= 3));
 }
-/** Resultatet slik det teller. I Dynamisk Americano deles poengene som ikke ble spilt, likt mellom lagene, rundet opp. */
+/** Deles poengene som ikke ble spilt i runden, mellom lagene? */
+export const deles = r => !!(r.fase || r.ball);
+/** Resultatet slik det teller. I Americano deles poengene som ikke ble spilt, likt mellom lagene, rundet opp. */
 export function fylt(r, k) {
-  const x = res(r, k), igjen = x && !x.strok && r.fase ? kampsum(r, k) - x.a - x.b : 0;
+  const x = res(r, k), igjen = x && !x.strok && deles(r) ? kampsum(r, k) - x.a - x.b : 0;
   return igjen > 0 ? { a: x.a + Math.ceil(igjen / 2), b: x.b + Math.ceil(igjen / 2) } : x;
 }
 export const resultattekst = x => (x.strok ? 'Strøket' : `${x.a}–${x.b}`);

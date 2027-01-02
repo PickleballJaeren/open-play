@@ -4,7 +4,7 @@ import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { sonenavn, datotekst } from './pamelding.js';
 import { numreI } from './autobaner.js';
-import { erFerdig } from './runde.js';
+import { erFerdig, kanStoppes } from './runde.js';
 import { trekkRunde } from './americano.js';
 import { trekkDynamisk, faseFor } from './dynamisk.js';
 import { trekkGrupper, gruppehindring } from './nivagrupper.js';
@@ -52,6 +52,9 @@ export function stopp(sone, naa = false) {
   const neste = faseFor(okt.dynamisk, r.nr + 1);
   return !neste ? 'slutt' : neste === 3 && r.fase !== 3 && (naa || erFerdig(r)) ? 'finale' : null;
 }
+
+/** Siste ball i Americano: nok baner er ferdige, så resten stopper etter ballvekslingen. Har admin krysset av for siste runde, spilles den ferdig. */
+export const sisteBallNaa = r => r?.sone === 'sosial' && kanStoppes(r) && !erFerdig(r) && !tilstand.okt?.sosial?.siste;
 
 /** Stopper starten når en annen trening er startet og ikke avsluttet. */
 export function krevAlene() {

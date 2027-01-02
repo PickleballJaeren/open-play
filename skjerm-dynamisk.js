@@ -5,8 +5,8 @@ import { tilstand } from './tilstand.js';
 import { data } from './data.js';
 import { banetekst, klokke } from './pamelding.js';
 import { navn } from './skjerm-pamelding.js';
-import { NAVN, runderI, rating, trekk, stopp, hindring } from './neste-runde.js';
-import { kanStoppes, erFerdig, res, fylt, byttSpillere, alle } from './runde.js';
+import { NAVN, runderI, rating, trekk, stopp, hindring, sisteBallNaa } from './neste-runde.js';
+import { erFerdig, res, fylt, byttSpillere, alle } from './runde.js';
 import { FASER, antallRunder, forFinalen, rundetekst, nivatall, jevnBane, jevnhet, ferdigTid, kuttRunde, dynamiskTabell, iFinalen } from './dynamisk.js';
 
 const bareAdmin = tittel => `${topp(tittel, 'Bare for admin')}<p>Lås opp admin på forsiden for å se denne siden.</p>`;
@@ -31,7 +31,7 @@ export function slikBlirKvelden(d) {
 }
 /** Beskjeden når så mange baner er ferdige at resten skal stoppe, ellers tom. */
 export function sisteBall(r, tekst = 'Spill ferdig ballvekslingen, og før stillingen slik den er. Poengene som ikke ble spilt, deles likt mellom lagene.') {
-  if (!r?.fase || !kanStoppes(r) || erFerdig(r)) return '';
+  if (!sisteBallNaa(r)) return '';
   return `<section class="kort varselkort sisteball" role="status"><strong>Siste ball!</strong><p>${tekst}</p></section>`;
 }
 /** 'teller 6–5' når kampen ble stoppet før alle poengene var spilt, ellers tom. */
@@ -109,6 +109,11 @@ function tempo(runder, bareSent) {
   if (!sent || !kuttet || beholdt === `${okt.id}/${r.nr}`) return `<p class="dempet liten">Med dette tempoet er dere ferdige omtrent ${kl(slutt)}.</p>`;
   return `<section class="kort stabel varselkort"><div><h3>Dere ligger etter</h3><p>Med dette tempoet er dere ferdige ${kl(slutt)}, og treningen slutter ${klokke(okt.til)}. Kutter du én runde før finalen, blir det omtrent ${kl(ferdigTid(runder, kuttet, naa))}.</p></div>
     <div class="tolag"><button class="knapp" data-gjor="dynKutt" data-id="${r.nr}">Kutt én runde</button><button class="knapp" data-gjor="dynBehold" data-id="${r.nr}">Behold alle</button></div></section>`;
+}
+/** Siste ball til admin i de andre Americano-formatene, med banene det gjelder. Ellers tom. */
+export function ballvarsel() {
+  const r = runderI('sosial').at(-1);
+  return r ? sisteBall(r, `${banetekst(r.kamper.filter(k => !res(r, k)).map(k => k.bane))} spiller ferdig ballvekslingen og fører stillingen slik den er. Appen deler resten av poengene likt.`) : '';
 }
 /** Det admin må ta stilling til nå i Dynamisk Americano, øverst på styringssiden. Ellers tom. */
 export function dynamiskVarsel() {

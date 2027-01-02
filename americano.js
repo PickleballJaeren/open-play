@@ -141,7 +141,7 @@ export function trekkRunde(pameldte, runder, baner, poeng, tilfeldig = Math.rand
   const losse = bland(spiller.filter(e => e.length === 1).flat(), tilfeldig);
   for (const [a, b] of settSammen(spiller.filter(e => e.length === 2), losse, h, tilfeldig, styrker(pameldte))) kamper.push({ bane: resten.pop(), a, b });
   return {
-    sone: 'sosial', nr: (sisteRunde?.nr ?? 0) + 1, poeng,
+    sone: 'sosial', ball: true, nr: (sisteRunde?.nr ?? 0) + 1, poeng,
     kamper: kamper.sort((a, b) => a.bane - b.bane), hviler: hviler.flat(), resultat: {}, sist: null,
   };
 }
